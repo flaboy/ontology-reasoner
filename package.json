@@ -176,6 +176,30 @@
     "./src/reasoner/Node.js": {
       "types": "./lib/reasoner/Node.d.mts",
       "default": "./lib/reasoner/Node.mjs"
+    },
+    "./src/hierarchy/Hierarchy": {
+      "types": "./lib/hierarchy/Hierarchy.d.mts",
+      "default": "./lib/hierarchy/Hierarchy.mjs"
+    },
+    "./src/hierarchy/Hierarchy.js": {
+      "types": "./lib/hierarchy/Hierarchy.d.mts",
+      "default": "./lib/hierarchy/Hierarchy.mjs"
+    },
+    "./src/hierarchy/HierarchyNode": {
+      "types": "./lib/hierarchy/HierarchyNode.d.mts",
+      "default": "./lib/hierarchy/HierarchyNode.mjs"
+    },
+    "./src/hierarchy/HierarchyNode.js": {
+      "types": "./lib/hierarchy/HierarchyNode.d.mts",
+      "default": "./lib/hierarchy/HierarchyNode.mjs"
+    },
+    "./src/hierarchy/HierarchySearch": {
+      "types": "./lib/hierarchy/HierarchySearch.d.mts",
+      "default": "./lib/hierarchy/HierarchySearch.mjs"
+    },
+    "./src/hierarchy/HierarchySearch.js": {
+      "types": "./lib/hierarchy/HierarchySearch.d.mts",
+      "default": "./lib/hierarchy/HierarchySearch.mjs"
     }
   },
   "scripts": {

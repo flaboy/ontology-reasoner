@@ -22,7 +22,7 @@
  */
 
 const { Graph } = require('../../lib/graph/Graph.mjs');
-const { Hierarchy } = require('./Hierarchy');
+const { Hierarchy } = require('../../lib/hierarchy/Hierarchy.mjs');
 const { DeterministicClassification, GraphNode } = require('./DeterministicClassification');
 const { createAnonymousIndividual } = require('../../lib/model/Term.mjs');
 const { createAtom } = require('../../lib/model/Atom.mjs');

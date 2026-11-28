@@ -15,7 +15,7 @@
  * and topologically ordering them.
  */
 
-const { Hierarchy, HierarchyNode } = require('./Hierarchy');
+const { Hierarchy, HierarchyNode } = require('../../lib/hierarchy/Hierarchy.mjs');
 const { createAnonymousIndividual } = require('../../lib/model/Term.mjs');
 const { createAtom } = require('../../lib/model/Atom.mjs');
 

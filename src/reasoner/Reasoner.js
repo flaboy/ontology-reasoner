@@ -58,8 +58,8 @@ const { CountingMonitor } = require('../monitor/CountingMonitor');
 const { Timer } = require('../monitor/Timer');
 const { TimerWithPause } = require('../monitor/TimerWithPause');
 const { TableauMonitorFork } = require('../monitor/TableauMonitorFork');
-const { Hierarchy, HierarchyNode } = require('../hierarchy/Hierarchy');
-const { getAncestorNodes } = require('../hierarchy/HierarchyNode');
+const { Hierarchy, HierarchyNode } = require('../../lib/hierarchy/Hierarchy.mjs');
+const { getAncestorNodes } = require('../../lib/hierarchy/HierarchyNode.mjs');
 const { HierarchyDumperFSS } = require('../hierarchy/HierarchyDumperFSS');
 const { HierarchyPrinterFSS } = require('../hierarchy/HierarchyPrinterFSS');
 // `EntailmentChecker` requires nothing itself, so this top-level require is
@@ -67,7 +67,7 @@ const { HierarchyPrinterFSS } = require('../hierarchy/HierarchyPrinterFSS');
 // `require('./reasoner/Reasoner').EntailmentChecker` works the same way
 // `require('dl-js-reasoner').EntailmentChecker` does.
 const { EntailmentChecker } = require('./EntailmentChecker');
-const HierarchySearch = require('../hierarchy/HierarchySearch');
+const HierarchySearch = require('../../lib/hierarchy/HierarchySearch.mjs');
 const { DeterministicClassification } = require('../hierarchy/DeterministicClassification');
 const { QuasiOrderClassification } = require('../hierarchy/QuasiOrderClassification');
 const { QuasiOrderClassificationForRoles } = require('../hierarchy/QuasiOrderClassificationForRoles');

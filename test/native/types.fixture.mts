@@ -178,3 +178,21 @@ declare const publicReasoner: PublicReasoner;
 publicReasoner.getSameIndividuals(E.namedIndividual('urn:type:a')).getFlattened();
 // @ts-expect-error negative type oracle: the OWLAPI same-individual query accepts named individuals
 publicReasoner.getSameIndividuals(E.anonymousIndividual('anonymous'));
+import {HierarchyNode} from '../../lib/hierarchy/HierarchyNode.mjs';
+import {Hierarchy, SortedSet} from '../../lib/hierarchy/Hierarchy.mjs';
+import {findPosition, search as hierarchySearch} from '../../lib/hierarchy/HierarchySearch.mjs';
+const typedHierarchy = Hierarchy.trivialHierarchy(1, 0);
+// @ts-expect-error negative type oracle: hierarchy representatives must match the element type
+typedHierarchy.getNodeForElement('class');
+// @ts-expect-error negative type oracle: hierarchy edges connect nodes of the same element type
+typedHierarchy.getTopNode().childNodes.add(new HierarchyNode('different'));
+// @ts-expect-error negative type oracle: getters expose read-only edges; construction uses explicit fields
+typedHierarchy.getTopNode().getChildNodes().add(new HierarchyNode(2));
+// @ts-expect-error negative type oracle: a transformer returns one consistent destination element type
+typedHierarchy.transform<string>({transform:value => String(value),determineRepresentative:value => value});
+// @ts-expect-error negative type oracle: hierarchy relations cannot compare string nodes with numeric elements
+findPosition({doesSubsume:(_parent:string,_child:string) => true}, 1, typedHierarchy.getTopNode(), typedHierarchy.getBottomNode());
+// @ts-expect-error negative type oracle: search successor elements must match the seeds and predicate
+hierarchySearch<number>({getSuccessorElements:() => ['invalid'],getPredecessorElements:() => [],trueOf:() => true}, [1], null);
+// @ts-expect-error negative type oracle: sorted hierarchy sets retain their comparator element type
+new SortedSet<number>((a,b) => a-b).add('invalid');
