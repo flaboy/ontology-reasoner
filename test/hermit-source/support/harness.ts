@@ -6,6 +6,8 @@ import { factory,createModelReasoner,AdapterNotSupportedError,EngineContractMism
 import type { Reasoner } from './model-factory.ts';
 import { modelForFunctionalAxioms } from './functional-model.ts';
 import {FixtureOntology} from './fixture-ontology.ts';
+import {expectSourceRuntimeException} from './expected-exceptions.ts';
+import {structuralClauses,assertStructuralStrings} from './structural-results.ts';
 import {SourceNode,SourceNodeSet,nodeQueries,nodeSetQueries} from './query-results.ts';
 import type {SourceReasoner,ResultNode,ResultNodeSet} from './query-results.ts';
 export {InferenceType} from './model-factory.ts';
@@ -88,6 +90,9 @@ export function createReasoner(configuration?:Record<string,string|boolean>,desc
 }
 export const createOWLReasoner=createReasoner;
 export function loadReasonerWithAxioms(source:string):void {loadOntologyWithAxioms(source);createReasoner();}
+export function assertLoadingRuntimeException(source:string):void {assertionCount++;expectSourceRuntimeException(()=>loadReasonerWithAxioms(source));}
+export const getDLClauses=():string[]=>structuralClauses(ontology());
+export function assertStructuralContainsAll(name:string,actual:string[],expected:string[]):void {assertionCount++;assertStructuralStrings(name,actual,expected);}
 export const C=(iri:string)=>factory('owlClass',iri);
 export const DT=(iri:string)=>factory('datatype',iri);
 export const OP=(iri:string)=>factory('objectProperty',iri);
@@ -179,7 +184,11 @@ export function assertDRSatisfiableNEQ(expected:boolean,...arguments_:unknown[])
   const forbidden=arguments_.shift();assert(Array.isArray(forbidden)||forbidden===null,'upstream forbidden value array');
   check(expected,cardinality,forbidden,arguments_);
 }
-export interface SourceMeta {id:string;file:string;startLine:number;endLine:number;sha256:string;assertions:number;configuration:Record<string,string|boolean>}
+export interface SourceMeta {providerId?:string;providerSha256?:string;id:string;file:string;startLine:number;endLine:number;sha256:string;assertions:number;configuration:Record<string,string|boolean>}
+export type SourceArgumentRow=[string,string,string[]];
+export function sourceParameterizedTest(meta:SourceMeta,rows:SourceArgumentRow[],body:(name:string,axioms:string,expected:string[])=>void):void {
+  for(const [index,row] of rows.entries())sourceTest({...meta,id:meta.id+'[arguments:'+index+']'},()=>body(...row));
+}
 export function sourceTest(meta:SourceMeta,body:()=>void):void {
   if(process.env.HERMIT_SOURCE_CASE&&process.env.HERMIT_SOURCE_CASE!==meta.id)return;
   test(meta.id,()=>{

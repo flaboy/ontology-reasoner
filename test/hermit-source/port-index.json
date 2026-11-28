@@ -335,6 +335,13 @@
       "translation": "source-statement-helper-port"
     },
     {
+      "methodId": "org.semanticweb.HermiT.reasoner.DatatypesTest#testLiteralCustomDatatype()",
+      "file": "cases/org/semanticweb/HermiT/reasoner/DatatypesTest.test.ts",
+      "methodSha256": "b52edac2b31d6220d5ce7854d8a948a5ceefa42e30d98b0b00754f02ed7c383a",
+      "assertions": 1,
+      "translation": "source-runtime-exception-port"
+    },
+    {
       "methodId": "org.semanticweb.HermiT.reasoner.DatatypesTest#testINF()",
       "file": "cases/org/semanticweb/HermiT/reasoner/DatatypesTest.test.ts",
       "methodSha256": "35402c4f5de34bccb187007c94676d1e97592961b55c410e6900b7dc4b2fac99",
@@ -347,6 +354,13 @@
       "methodSha256": "f552ad571d3c411db3afee1f9a56b9d943ed79ae8938e21eacdd8620ef37ddaa",
       "assertions": 4,
       "translation": "source-statement-helper-port"
+    },
+    {
+      "methodId": "org.semanticweb.HermiT.reasoner.DatatypesTest#testParsingError()",
+      "file": "cases/org/semanticweb/HermiT/reasoner/DatatypesTest.test.ts",
+      "methodSha256": "755ee87eca4ad8b9fb31f8b387fe55b503d8682b4678d67c7b468ef743180fb2",
+      "assertions": 1,
+      "translation": "source-runtime-exception-port"
     },
     {
       "methodId": "org.semanticweb.HermiT.reasoner.DatatypesTest#testStringAbbreviation()",
@@ -2671,6 +2685,275 @@
       "methodSha256": "cc267a41a9557fdeb95a1c424d1aca01a35c269077c15c737d8875fcfe38dfd8",
       "assertions": 1,
       "translation": "typed-datatype-helper-port"
+    },
+    {
+      "methodId": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest#clausification(String name, String axioms, String[] expected)",
+      "file": "cases/org/semanticweb/HermiT/structural/ClausificationDatatypesTest.test.ts",
+      "methodSha256": "606451f8bf2bbfbf7bfa5aa6587b205aa197f68d378ef8c4e7864f41ff8e3314",
+      "assertions": 1,
+      "translation": "parameterized-clausification-port"
+    }
+  ],
+  "parameterized": [
+    {
+      "methodId": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest#clausification(String name, String axioms, String[] expected)",
+      "providerId": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest#tests()",
+      "providerSha256": "a8b232f0a210676f71da9452c3cfcd8b0a6e5453869f0553a58bbb3506c9fe97",
+      "rows": [
+        [
+          "testDataPropertiesHasValue1",
+          "Declaration(Class(:Eighteen)) Declaration(DataProperty(:hasAge)) SubClassOf(:Eighteen DataHasValue(:hasAge \"18\"^^xsd:integer))",
+          [
+            "atLeast(1 :hasAge { \"18\"^^xsd:integer })(X) :- :Eighteen(X)"
+          ]
+        ],
+        [
+          "testDataPropertiesHasValue2",
+          "Declaration(Class(:Eighteen)) Declaration(DataProperty(:hasAge)) SubClassOf(DataHasValue(:hasAge \"18\"^^xsd:integer) :Eighteen)",
+          [
+            ":Eighteen(X) v not({ \"18\"^^xsd:integer })(Y) :- :hasAge(X,Y)"
+          ]
+        ],
+        [
+          "testDataPropertiesAll1() throws Exception",
+          "Declaration(Class(:A)) Declaration(DataProperty(:dp)) SubClassOf(:A DataAllValuesFrom(:dp xsd:integer))",
+          [
+            "xsd:integer(Y) :- :A(X), :dp(X,Y)"
+          ]
+        ],
+        [
+          "testDataPropertiesAll2",
+          "Declaration(Class(:A)) Declaration(DataProperty(:dp)) SubClassOf(DataAllValuesFrom(:dp xsd:integer) :A)",
+          [
+            ":A(X) v atLeast(1 :dp not(xsd:integer))(X) :- owl:Thing(X)"
+          ]
+        ],
+        [
+          "testDataPropertiesSome1",
+          "Declaration(Class(:A)) Declaration(DataProperty(:dp)) SubClassOf(DataSomeValuesFrom(:dp xsd:string) :A)",
+          [
+            ":A(X) v not(xsd:string)(Y) :- :dp(X,Y)"
+          ]
+        ],
+        [
+          "testDataPropertiesSome2",
+          "Declaration(Class(:A)) Declaration(DataProperty(:dp)) SubClassOf(:A DataSomeValuesFrom(:dp xsd:string))",
+          [
+            "atLeast(1 :dp xsd:string)(X) :- :A(X)"
+          ]
+        ],
+        [
+          "testDataPropertiesDataOneOf1",
+          "Declaration(Class(:A)) Declaration(DataProperty(:dp)) SubClassOf(:A DataAllValuesFrom(:dp DataOneOf(\"Peter\"^^xsd:string \"19\"^^xsd:integer)))",
+          [
+            "{ \"19\"^^xsd:integer \"Peter\"^^xsd:string }(Y) :- :A(X), :dp(X,Y)"
+          ]
+        ],
+        [
+          "testDataPropertiesDataOneOf2",
+          "Declaration(Class(:A)) Declaration(DataProperty(:dp)) SubClassOf(DataAllValuesFrom(:dp DataOneOf(\"18\"^^xsd:integer \"19\"^^xsd:integer)) :A)",
+          [
+            ":A(X) v atLeast(1 :dp not({ \"18\"^^xsd:integer \"19\"^^xsd:integer }))(X) :- owl:Thing(X)"
+          ]
+        ],
+        [
+          "testDataPropertiesDataOneOf3",
+          "Declaration(Class(:A)) Declaration(DataProperty(:dp)) SubClassOf(DataAllValuesFrom(:dp DataOneOf(\"18\"^^xsd:integer \"abc\"^^xsd:string)) :A)",
+          [
+            ":A(X) v atLeast(1 :dp not({ \"18\"^^xsd:integer \"abc\"^^xsd:string }))(X) :- owl:Thing(X)"
+          ]
+        ],
+        [
+          "testDataPropertiesDataOneOf4",
+          "Declaration(Class(:A)) Declaration(DataProperty(:dp)) SubClassOf(:A DataAllValuesFrom(:dp DataOneOf(\"18\"^^xsd:integer \"abc\"^^xsd:string)))",
+          [
+            "{ \"18\"^^xsd:integer \"abc\"^^xsd:string }(Y) :- :A(X), :dp(X,Y)"
+          ]
+        ],
+        [
+          "testDataPropertiesDataComplementOf1",
+          "Declaration(Class(:A)) Declaration(DataProperty(:dp)) SubClassOf(:A DataAllValuesFrom(:dp DataComplementOf(DataComplementOf(DataOneOf(\"18\"^^xsd:integer \"19\"^^xsd:integer)))))",
+          [
+            "{ \"18\"^^xsd:integer \"19\"^^xsd:integer }(Y) :- :A(X), :dp(X,Y)"
+          ]
+        ],
+        [
+          "testDataPropertiesDataComplementOf2",
+          "Declaration(Class(:A)) Declaration(DataProperty(:dp)) SubClassOf(:A DataAllValuesFrom(:dp DataComplementOf(DataOneOf(\"18\"^^xsd:integer \"19\"^^xsd:integer))))",
+          [
+            "not({ \"18\"^^xsd:integer \"19\"^^xsd:integer })(Y) :- :A(X), :dp(X,Y)"
+          ]
+        ],
+        [
+          "testDataPropertiesMax1",
+          "Declaration(Class(:A)) Declaration(DataProperty(:dp)) SubClassOf(:A DataMaxCardinality(1 :dp xsd:string))",
+          [
+            "Y1 == Y2 v not(xsd:string)(Y1) v not(xsd:string)(Y2) :- :A(X), :dp(X,Y1), :dp(X,Y2)"
+          ]
+        ],
+        [
+          "testDataPropertiesMax2",
+          "Declaration(Class(:A)) Declaration(DataProperty(:dp)) SubClassOf(DataMaxCardinality(1 :dp xsd:string) :A)",
+          [
+            ":A(X) v atLeast(2 :dp xsd:string)(X) :- owl:Thing(X)"
+          ]
+        ],
+        [
+          "testDataPropertiesMax3",
+          "Declaration(Class(:A)) Declaration(DataProperty(:dp)) SubClassOf(:A DataMaxCardinality(3 :dp xsd:integer))",
+          [
+            "Y1 == Y2 v Y1 == Y3 v Y1 == Y4 v Y2 == Y3 v Y2 == Y4 v Y3 == Y4 v not(xsd:integer)(Y1) v not(xsd:integer)(Y2) v not(xsd:integer)(Y3) v not(xsd:integer)(Y4) :- :A(X), :dp(X,Y1), :dp(X,Y2), :dp(X,Y3), :dp(X,Y4)"
+          ]
+        ],
+        [
+          "testDataPropertiesMax4",
+          "Declaration(Class(:A)) Declaration(DataProperty(:dp)) SubClassOf(DataMaxCardinality(3 :dp xsd:integer) :A)",
+          [
+            ":A(X) v atLeast(4 :dp xsd:integer)(X) :- owl:Thing(X)"
+          ]
+        ],
+        [
+          "testDataPropertiesMin1",
+          "Declaration(Class(:A)) Declaration(DataProperty(:dp)) SubClassOf(DataMinCardinality(1 :dp xsd:string) :A)",
+          [
+            ":A(X) v not(xsd:string)(Y) :- :dp(X,Y)"
+          ]
+        ],
+        [
+          "testDataPropertiesMin2",
+          "Declaration(Class(:A)) Declaration(DataProperty(:dp)) SubClassOf(DataMinCardinality(3 :dp xsd:string) :A)",
+          [
+            ":A(X) v Y1 == Y2 v Y1 == Y3 v Y2 == Y3 v not(xsd:string)(Y1) v not(xsd:string)(Y2) v not(xsd:string)(Y3) :- :dp(X,Y1), :dp(X,Y2), :dp(X,Y3)"
+          ]
+        ],
+        [
+          "testDataPropertiesMin3",
+          "Declaration(Class(:A)) Declaration(DataProperty(:dp)) SubClassOf(:A DataMinCardinality(1 :dp xsd:string))",
+          [
+            "atLeast(1 :dp xsd:string)(X) :- :A(X)"
+          ]
+        ],
+        [
+          "testDataPropertiesMin4",
+          "Declaration(Class(:A)) Declaration(DataProperty(:dp)) SubClassOf(:A DataMinCardinality(5 :dp xsd:string))",
+          [
+            "atLeast(5 :dp xsd:string)(X) :- :A(X)"
+          ]
+        ],
+        [
+          "testDataPropertiesExact1",
+          "Declaration(Class(:A)) Declaration(DataProperty(:dp)) SubClassOf(:A DataExactCardinality(1 :dp xsd:integer))",
+          [
+            "Y1 == Y2 v not(xsd:integer)(Y1) v not(xsd:integer)(Y2) :- :A(X), :dp(X,Y1), :dp(X,Y2)",
+            "atLeast(1 :dp xsd:integer)(X) :- :A(X)"
+          ]
+        ],
+        [
+          "testDataPropertiesExact2",
+          "Declaration(Class(:A)) Declaration(DataProperty(:dp)) SubClassOf(:A DataExactCardinality(3 :dp xsd:integer))",
+          [
+            "Y1 == Y2 v Y1 == Y3 v Y1 == Y4 v Y2 == Y3 v Y2 == Y4 v Y3 == Y4 v not(xsd:integer)(Y1) v not(xsd:integer)(Y2) v not(xsd:integer)(Y3) v not(xsd:integer)(Y4) :- :A(X), :dp(X,Y1), :dp(X,Y2), :dp(X,Y3), :dp(X,Y4)",
+            "atLeast(3 :dp xsd:integer)(X) :- :A(X)"
+          ]
+        ],
+        [
+          "testDataPropertiesExact3",
+          "Declaration(Class(:A)) Declaration(DataProperty(:dp)) SubClassOf(DataExactCardinality(1 :dp xsd:integer) :A)",
+          [
+            ":A(X) v atLeast(2 :dp xsd:integer)(X) v not(xsd:integer)(Y) :- :dp(X,Y)"
+          ]
+        ],
+        [
+          "testDataPropertiesExact4",
+          "Declaration(Class(:A)) Declaration(DataProperty(:dp)) SubClassOf(DataExactCardinality(3 :dp xsd:integer) :A)",
+          [
+            ":A(X) v Y1 == Y2 v Y1 == Y3 v Y2 == Y3 v atLeast(4 :dp xsd:integer)(X) v not(xsd:integer)(Y1) v not(xsd:integer)(Y2) v not(xsd:integer)(Y3) :- :dp(X,Y1), :dp(X,Y2), :dp(X,Y3)"
+          ]
+        ],
+        [
+          "testDataIntersectionOf",
+          "SubClassOf(owl:Thing DataAllValuesFrom(:dp DataIntersectionOf(xsd:nonNegativeInteger xsd:nonPositiveInteger))) ClassAssertion(DataMinCardinality(2 :dp rdfs:Literal) :a)",
+          [
+            "def:a0(:a)",
+            "xsd:nonNegativeInteger(X) :- defdata:a0(X)",
+            "atLeast(2 :dp rdfs:Literal)(X) :- def:a0(X)",
+            "defdata:a0(Y) :- :dp(X,Y)",
+            "xsd:nonPositiveInteger(X) :- defdata:a0(X)"
+          ]
+        ],
+        [
+          "testDataIntersectionOf2",
+          "SubClassOf(owl:Thing DataAllValuesFrom(:dp DataIntersectionOf(rdfs:Literal DataIntersectionOf(xsd:nonNegativeInteger xsd:nonPositiveInteger)))) ClassAssertion(DataMinCardinality(2 :dp rdfs:Literal) :a)",
+          [
+            "def:a0(:a)",
+            "xsd:nonNegativeInteger(X) :- defdata:a0(X)",
+            "atLeast(2 :dp rdfs:Literal)(X) :- def:a0(X)",
+            "defdata:a0(Y) :- :dp(X,Y)",
+            "xsd:nonPositiveInteger(X) :- defdata:a0(X)"
+          ]
+        ],
+        [
+          "testDataIntersectionOf3",
+          "SubClassOf(owl:Thing DataAllValuesFrom(:dp DataIntersectionOf(xsd:decimal xsd:nonNegativeInteger xsd:nonPositiveInteger))) ClassAssertion(DataMinCardinality(2 :dp rdfs:Literal) :a)",
+          [
+            "def:a0(:a)",
+            "xsd:nonNegativeInteger(X) :- defdata:a0(X)",
+            "xsd:decimal(X) :- defdata:a0(X)",
+            "atLeast(2 :dp rdfs:Literal)(X) :- def:a0(X)",
+            "defdata:a0(Y) :- :dp(X,Y)",
+            "xsd:nonPositiveInteger(X) :- defdata:a0(X)"
+          ]
+        ],
+        [
+          "testDataUnionOf1",
+          "SubClassOf(owl:Thing DataAllValuesFrom(:dp DataUnionOf(xsd:nonNegativeInteger xsd:double)))",
+          [
+            "defdata:a0(Y) :- :dp(X,Y)",
+            "xsd:double(X) v xsd:nonNegativeInteger(X) :- defdata:a0(X)"
+          ]
+        ],
+        [
+          "testDataComplementOf1",
+          "SubClassOf(owl:Thing DataAllValuesFrom(:dp DataComplementOf(DataUnionOf(xsd:nonNegativeInteger xsd:double))))",
+          [
+            "not(xsd:nonNegativeInteger)(X) :- defdata:a0(X)",
+            "defdata:a0(Y) :- :dp(X,Y)",
+            "not(xsd:double)(X) :- defdata:a0(X)"
+          ]
+        ],
+        [
+          "testDataComplementOf2",
+          "SubClassOf(owl:Thing DataAllValuesFrom(:dp DataComplementOf(DataIntersectionOf(xsd:nonNegativeInteger xsd:double))))",
+          [
+            "defdata:a0(Y) :- :dp(X,Y)",
+            "not(xsd:double)(X) v not(xsd:nonNegativeInteger)(X) :- defdata:a0(X)"
+          ]
+        ],
+        [
+          "testDataComplementOf3",
+          "SubClassOf(owl:Thing DataAllValuesFrom(:dp DataComplementOf(DataIntersectionOf(DataOneOf(\"5\"^^xsd:nonNegativeInteger \"4.3\"^^xsd:double) DataOneOf(\"5\"^^xsd:integer)))))",
+          [
+            "defdata:a0(Y) :- :dp(X,Y)",
+            "not({ \"4.3\"^^xsd:double \"5\"^^xsd:nonNegativeInteger })(X) v not({ \"5\"^^xsd:integer })(X) :- defdata:a0(X)"
+          ]
+        ],
+        [
+          "testDataComplementOf4",
+          "SubClassOf(DataAllValuesFrom(:dp DataComplementOf(DataIntersectionOf(DataOneOf(\"5\"^^xsd:nonNegativeInteger \"4.3\"^^xsd:double) DataOneOf(\"5\"^^xsd:integer)))) :A)",
+          [
+            "{ \"4.3\"^^xsd:double \"5\"^^xsd:nonNegativeInteger }(X) :- defdata:a0(X)",
+            "{ \"5\"^^xsd:integer }(X) :- defdata:a0(X)",
+            ":A(X) v atLeast(1 :dp defdata:a0)(X) :- owl:Thing(X)"
+          ]
+        ]
+      ],
+      "code": "\n  loadOntologyWithAxioms(axioms);\n  const clauses = getDLClauses();\n  assertStructuralContainsAll(name, clauses, expected);\n",
+      "assertions": 1,
+      "helpers": [
+        "loadOntologyWithAxioms",
+        "getDLClauses",
+        "assertStructuralContainsAll"
+      ]
     }
   ],
   "translatedExecutions": [
@@ -3239,6 +3522,18 @@
       }
     },
     {
+      "id": "org.semanticweb.HermiT.reasoner.DatatypesTest::testLiteralCustomDatatype()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.DatatypesTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.DatatypesTest#testLiteralCustomDatatype()",
+      "sourceDisabled": false,
+      "inherited": false,
+      "file": "cases/org/semanticweb/HermiT/reasoner/DatatypesTest.test.ts",
+      "assertions": 1,
+      "configuration": {
+        "throwInconsistentOntologyException": false
+      }
+    },
+    {
       "id": "org.semanticweb.HermiT.reasoner.DatatypesTest::testINF()",
       "executionClass": "org.semanticweb.HermiT.reasoner.DatatypesTest",
       "methodId": "org.semanticweb.HermiT.reasoner.DatatypesTest#testINF()",
@@ -3258,6 +3553,18 @@
       "inherited": false,
       "file": "cases/org/semanticweb/HermiT/reasoner/DatatypesTest.test.ts",
       "assertions": 4,
+      "configuration": {
+        "throwInconsistentOntologyException": false
+      }
+    },
+    {
+      "id": "org.semanticweb.HermiT.reasoner.DatatypesTest::testParsingError()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.DatatypesTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.DatatypesTest#testParsingError()",
+      "sourceDisabled": false,
+      "inherited": false,
+      "file": "cases/org/semanticweb/HermiT/reasoner/DatatypesTest.test.ts",
+      "assertions": 1,
       "configuration": {
         "throwInconsistentOntologyException": false
       }
@@ -11356,6 +11663,454 @@
       "configuration": {
         "throwInconsistentOntologyException": false
       }
+    },
+    {
+      "id": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest::clausification(String name, String axioms, String[] expected)[arguments:0]",
+      "executionClass": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest",
+      "methodId": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest#clausification(String name, String axioms, String[] expected)",
+      "sourceDisabled": false,
+      "inherited": false,
+      "file": "cases/org/semanticweb/HermiT/structural/ClausificationDatatypesTest.test.ts",
+      "assertions": 1,
+      "configuration": {},
+      "caseId": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest#clausification(String name, String axioms, String[] expected)[arguments:0]",
+      "parameterIndex": 0,
+      "providerId": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest#tests()",
+      "providerSha256": "a8b232f0a210676f71da9452c3cfcd8b0a6e5453869f0553a58bbb3506c9fe97"
+    },
+    {
+      "id": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest::clausification(String name, String axioms, String[] expected)[arguments:1]",
+      "executionClass": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest",
+      "methodId": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest#clausification(String name, String axioms, String[] expected)",
+      "sourceDisabled": false,
+      "inherited": false,
+      "file": "cases/org/semanticweb/HermiT/structural/ClausificationDatatypesTest.test.ts",
+      "assertions": 1,
+      "configuration": {},
+      "caseId": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest#clausification(String name, String axioms, String[] expected)[arguments:1]",
+      "parameterIndex": 1,
+      "providerId": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest#tests()",
+      "providerSha256": "a8b232f0a210676f71da9452c3cfcd8b0a6e5453869f0553a58bbb3506c9fe97"
+    },
+    {
+      "id": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest::clausification(String name, String axioms, String[] expected)[arguments:2]",
+      "executionClass": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest",
+      "methodId": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest#clausification(String name, String axioms, String[] expected)",
+      "sourceDisabled": false,
+      "inherited": false,
+      "file": "cases/org/semanticweb/HermiT/structural/ClausificationDatatypesTest.test.ts",
+      "assertions": 1,
+      "configuration": {},
+      "caseId": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest#clausification(String name, String axioms, String[] expected)[arguments:2]",
+      "parameterIndex": 2,
+      "providerId": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest#tests()",
+      "providerSha256": "a8b232f0a210676f71da9452c3cfcd8b0a6e5453869f0553a58bbb3506c9fe97"
+    },
+    {
+      "id": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest::clausification(String name, String axioms, String[] expected)[arguments:3]",
+      "executionClass": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest",
+      "methodId": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest#clausification(String name, String axioms, String[] expected)",
+      "sourceDisabled": false,
+      "inherited": false,
+      "file": "cases/org/semanticweb/HermiT/structural/ClausificationDatatypesTest.test.ts",
+      "assertions": 1,
+      "configuration": {},
+      "caseId": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest#clausification(String name, String axioms, String[] expected)[arguments:3]",
+      "parameterIndex": 3,
+      "providerId": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest#tests()",
+      "providerSha256": "a8b232f0a210676f71da9452c3cfcd8b0a6e5453869f0553a58bbb3506c9fe97"
+    },
+    {
+      "id": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest::clausification(String name, String axioms, String[] expected)[arguments:4]",
+      "executionClass": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest",
+      "methodId": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest#clausification(String name, String axioms, String[] expected)",
+      "sourceDisabled": false,
+      "inherited": false,
+      "file": "cases/org/semanticweb/HermiT/structural/ClausificationDatatypesTest.test.ts",
+      "assertions": 1,
+      "configuration": {},
+      "caseId": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest#clausification(String name, String axioms, String[] expected)[arguments:4]",
+      "parameterIndex": 4,
+      "providerId": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest#tests()",
+      "providerSha256": "a8b232f0a210676f71da9452c3cfcd8b0a6e5453869f0553a58bbb3506c9fe97"
+    },
+    {
+      "id": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest::clausification(String name, String axioms, String[] expected)[arguments:5]",
+      "executionClass": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest",
+      "methodId": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest#clausification(String name, String axioms, String[] expected)",
+      "sourceDisabled": false,
+      "inherited": false,
+      "file": "cases/org/semanticweb/HermiT/structural/ClausificationDatatypesTest.test.ts",
+      "assertions": 1,
+      "configuration": {},
+      "caseId": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest#clausification(String name, String axioms, String[] expected)[arguments:5]",
+      "parameterIndex": 5,
+      "providerId": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest#tests()",
+      "providerSha256": "a8b232f0a210676f71da9452c3cfcd8b0a6e5453869f0553a58bbb3506c9fe97"
+    },
+    {
+      "id": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest::clausification(String name, String axioms, String[] expected)[arguments:6]",
+      "executionClass": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest",
+      "methodId": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest#clausification(String name, String axioms, String[] expected)",
+      "sourceDisabled": false,
+      "inherited": false,
+      "file": "cases/org/semanticweb/HermiT/structural/ClausificationDatatypesTest.test.ts",
+      "assertions": 1,
+      "configuration": {},
+      "caseId": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest#clausification(String name, String axioms, String[] expected)[arguments:6]",
+      "parameterIndex": 6,
+      "providerId": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest#tests()",
+      "providerSha256": "a8b232f0a210676f71da9452c3cfcd8b0a6e5453869f0553a58bbb3506c9fe97"
+    },
+    {
+      "id": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest::clausification(String name, String axioms, String[] expected)[arguments:7]",
+      "executionClass": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest",
+      "methodId": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest#clausification(String name, String axioms, String[] expected)",
+      "sourceDisabled": false,
+      "inherited": false,
+      "file": "cases/org/semanticweb/HermiT/structural/ClausificationDatatypesTest.test.ts",
+      "assertions": 1,
+      "configuration": {},
+      "caseId": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest#clausification(String name, String axioms, String[] expected)[arguments:7]",
+      "parameterIndex": 7,
+      "providerId": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest#tests()",
+      "providerSha256": "a8b232f0a210676f71da9452c3cfcd8b0a6e5453869f0553a58bbb3506c9fe97"
+    },
+    {
+      "id": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest::clausification(String name, String axioms, String[] expected)[arguments:8]",
+      "executionClass": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest",
+      "methodId": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest#clausification(String name, String axioms, String[] expected)",
+      "sourceDisabled": false,
+      "inherited": false,
+      "file": "cases/org/semanticweb/HermiT/structural/ClausificationDatatypesTest.test.ts",
+      "assertions": 1,
+      "configuration": {},
+      "caseId": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest#clausification(String name, String axioms, String[] expected)[arguments:8]",
+      "parameterIndex": 8,
+      "providerId": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest#tests()",
+      "providerSha256": "a8b232f0a210676f71da9452c3cfcd8b0a6e5453869f0553a58bbb3506c9fe97"
+    },
+    {
+      "id": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest::clausification(String name, String axioms, String[] expected)[arguments:9]",
+      "executionClass": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest",
+      "methodId": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest#clausification(String name, String axioms, String[] expected)",
+      "sourceDisabled": false,
+      "inherited": false,
+      "file": "cases/org/semanticweb/HermiT/structural/ClausificationDatatypesTest.test.ts",
+      "assertions": 1,
+      "configuration": {},
+      "caseId": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest#clausification(String name, String axioms, String[] expected)[arguments:9]",
+      "parameterIndex": 9,
+      "providerId": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest#tests()",
+      "providerSha256": "a8b232f0a210676f71da9452c3cfcd8b0a6e5453869f0553a58bbb3506c9fe97"
+    },
+    {
+      "id": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest::clausification(String name, String axioms, String[] expected)[arguments:10]",
+      "executionClass": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest",
+      "methodId": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest#clausification(String name, String axioms, String[] expected)",
+      "sourceDisabled": false,
+      "inherited": false,
+      "file": "cases/org/semanticweb/HermiT/structural/ClausificationDatatypesTest.test.ts",
+      "assertions": 1,
+      "configuration": {},
+      "caseId": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest#clausification(String name, String axioms, String[] expected)[arguments:10]",
+      "parameterIndex": 10,
+      "providerId": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest#tests()",
+      "providerSha256": "a8b232f0a210676f71da9452c3cfcd8b0a6e5453869f0553a58bbb3506c9fe97"
+    },
+    {
+      "id": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest::clausification(String name, String axioms, String[] expected)[arguments:11]",
+      "executionClass": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest",
+      "methodId": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest#clausification(String name, String axioms, String[] expected)",
+      "sourceDisabled": false,
+      "inherited": false,
+      "file": "cases/org/semanticweb/HermiT/structural/ClausificationDatatypesTest.test.ts",
+      "assertions": 1,
+      "configuration": {},
+      "caseId": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest#clausification(String name, String axioms, String[] expected)[arguments:11]",
+      "parameterIndex": 11,
+      "providerId": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest#tests()",
+      "providerSha256": "a8b232f0a210676f71da9452c3cfcd8b0a6e5453869f0553a58bbb3506c9fe97"
+    },
+    {
+      "id": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest::clausification(String name, String axioms, String[] expected)[arguments:12]",
+      "executionClass": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest",
+      "methodId": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest#clausification(String name, String axioms, String[] expected)",
+      "sourceDisabled": false,
+      "inherited": false,
+      "file": "cases/org/semanticweb/HermiT/structural/ClausificationDatatypesTest.test.ts",
+      "assertions": 1,
+      "configuration": {},
+      "caseId": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest#clausification(String name, String axioms, String[] expected)[arguments:12]",
+      "parameterIndex": 12,
+      "providerId": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest#tests()",
+      "providerSha256": "a8b232f0a210676f71da9452c3cfcd8b0a6e5453869f0553a58bbb3506c9fe97"
+    },
+    {
+      "id": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest::clausification(String name, String axioms, String[] expected)[arguments:13]",
+      "executionClass": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest",
+      "methodId": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest#clausification(String name, String axioms, String[] expected)",
+      "sourceDisabled": false,
+      "inherited": false,
+      "file": "cases/org/semanticweb/HermiT/structural/ClausificationDatatypesTest.test.ts",
+      "assertions": 1,
+      "configuration": {},
+      "caseId": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest#clausification(String name, String axioms, String[] expected)[arguments:13]",
+      "parameterIndex": 13,
+      "providerId": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest#tests()",
+      "providerSha256": "a8b232f0a210676f71da9452c3cfcd8b0a6e5453869f0553a58bbb3506c9fe97"
+    },
+    {
+      "id": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest::clausification(String name, String axioms, String[] expected)[arguments:14]",
+      "executionClass": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest",
+      "methodId": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest#clausification(String name, String axioms, String[] expected)",
+      "sourceDisabled": false,
+      "inherited": false,
+      "file": "cases/org/semanticweb/HermiT/structural/ClausificationDatatypesTest.test.ts",
+      "assertions": 1,
+      "configuration": {},
+      "caseId": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest#clausification(String name, String axioms, String[] expected)[arguments:14]",
+      "parameterIndex": 14,
+      "providerId": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest#tests()",
+      "providerSha256": "a8b232f0a210676f71da9452c3cfcd8b0a6e5453869f0553a58bbb3506c9fe97"
+    },
+    {
+      "id": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest::clausification(String name, String axioms, String[] expected)[arguments:15]",
+      "executionClass": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest",
+      "methodId": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest#clausification(String name, String axioms, String[] expected)",
+      "sourceDisabled": false,
+      "inherited": false,
+      "file": "cases/org/semanticweb/HermiT/structural/ClausificationDatatypesTest.test.ts",
+      "assertions": 1,
+      "configuration": {},
+      "caseId": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest#clausification(String name, String axioms, String[] expected)[arguments:15]",
+      "parameterIndex": 15,
+      "providerId": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest#tests()",
+      "providerSha256": "a8b232f0a210676f71da9452c3cfcd8b0a6e5453869f0553a58bbb3506c9fe97"
+    },
+    {
+      "id": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest::clausification(String name, String axioms, String[] expected)[arguments:16]",
+      "executionClass": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest",
+      "methodId": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest#clausification(String name, String axioms, String[] expected)",
+      "sourceDisabled": false,
+      "inherited": false,
+      "file": "cases/org/semanticweb/HermiT/structural/ClausificationDatatypesTest.test.ts",
+      "assertions": 1,
+      "configuration": {},
+      "caseId": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest#clausification(String name, String axioms, String[] expected)[arguments:16]",
+      "parameterIndex": 16,
+      "providerId": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest#tests()",
+      "providerSha256": "a8b232f0a210676f71da9452c3cfcd8b0a6e5453869f0553a58bbb3506c9fe97"
+    },
+    {
+      "id": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest::clausification(String name, String axioms, String[] expected)[arguments:17]",
+      "executionClass": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest",
+      "methodId": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest#clausification(String name, String axioms, String[] expected)",
+      "sourceDisabled": false,
+      "inherited": false,
+      "file": "cases/org/semanticweb/HermiT/structural/ClausificationDatatypesTest.test.ts",
+      "assertions": 1,
+      "configuration": {},
+      "caseId": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest#clausification(String name, String axioms, String[] expected)[arguments:17]",
+      "parameterIndex": 17,
+      "providerId": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest#tests()",
+      "providerSha256": "a8b232f0a210676f71da9452c3cfcd8b0a6e5453869f0553a58bbb3506c9fe97"
+    },
+    {
+      "id": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest::clausification(String name, String axioms, String[] expected)[arguments:18]",
+      "executionClass": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest",
+      "methodId": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest#clausification(String name, String axioms, String[] expected)",
+      "sourceDisabled": false,
+      "inherited": false,
+      "file": "cases/org/semanticweb/HermiT/structural/ClausificationDatatypesTest.test.ts",
+      "assertions": 1,
+      "configuration": {},
+      "caseId": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest#clausification(String name, String axioms, String[] expected)[arguments:18]",
+      "parameterIndex": 18,
+      "providerId": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest#tests()",
+      "providerSha256": "a8b232f0a210676f71da9452c3cfcd8b0a6e5453869f0553a58bbb3506c9fe97"
+    },
+    {
+      "id": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest::clausification(String name, String axioms, String[] expected)[arguments:19]",
+      "executionClass": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest",
+      "methodId": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest#clausification(String name, String axioms, String[] expected)",
+      "sourceDisabled": false,
+      "inherited": false,
+      "file": "cases/org/semanticweb/HermiT/structural/ClausificationDatatypesTest.test.ts",
+      "assertions": 1,
+      "configuration": {},
+      "caseId": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest#clausification(String name, String axioms, String[] expected)[arguments:19]",
+      "parameterIndex": 19,
+      "providerId": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest#tests()",
+      "providerSha256": "a8b232f0a210676f71da9452c3cfcd8b0a6e5453869f0553a58bbb3506c9fe97"
+    },
+    {
+      "id": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest::clausification(String name, String axioms, String[] expected)[arguments:20]",
+      "executionClass": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest",
+      "methodId": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest#clausification(String name, String axioms, String[] expected)",
+      "sourceDisabled": false,
+      "inherited": false,
+      "file": "cases/org/semanticweb/HermiT/structural/ClausificationDatatypesTest.test.ts",
+      "assertions": 1,
+      "configuration": {},
+      "caseId": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest#clausification(String name, String axioms, String[] expected)[arguments:20]",
+      "parameterIndex": 20,
+      "providerId": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest#tests()",
+      "providerSha256": "a8b232f0a210676f71da9452c3cfcd8b0a6e5453869f0553a58bbb3506c9fe97"
+    },
+    {
+      "id": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest::clausification(String name, String axioms, String[] expected)[arguments:21]",
+      "executionClass": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest",
+      "methodId": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest#clausification(String name, String axioms, String[] expected)",
+      "sourceDisabled": false,
+      "inherited": false,
+      "file": "cases/org/semanticweb/HermiT/structural/ClausificationDatatypesTest.test.ts",
+      "assertions": 1,
+      "configuration": {},
+      "caseId": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest#clausification(String name, String axioms, String[] expected)[arguments:21]",
+      "parameterIndex": 21,
+      "providerId": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest#tests()",
+      "providerSha256": "a8b232f0a210676f71da9452c3cfcd8b0a6e5453869f0553a58bbb3506c9fe97"
+    },
+    {
+      "id": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest::clausification(String name, String axioms, String[] expected)[arguments:22]",
+      "executionClass": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest",
+      "methodId": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest#clausification(String name, String axioms, String[] expected)",
+      "sourceDisabled": false,
+      "inherited": false,
+      "file": "cases/org/semanticweb/HermiT/structural/ClausificationDatatypesTest.test.ts",
+      "assertions": 1,
+      "configuration": {},
+      "caseId": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest#clausification(String name, String axioms, String[] expected)[arguments:22]",
+      "parameterIndex": 22,
+      "providerId": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest#tests()",
+      "providerSha256": "a8b232f0a210676f71da9452c3cfcd8b0a6e5453869f0553a58bbb3506c9fe97"
+    },
+    {
+      "id": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest::clausification(String name, String axioms, String[] expected)[arguments:23]",
+      "executionClass": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest",
+      "methodId": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest#clausification(String name, String axioms, String[] expected)",
+      "sourceDisabled": false,
+      "inherited": false,
+      "file": "cases/org/semanticweb/HermiT/structural/ClausificationDatatypesTest.test.ts",
+      "assertions": 1,
+      "configuration": {},
+      "caseId": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest#clausification(String name, String axioms, String[] expected)[arguments:23]",
+      "parameterIndex": 23,
+      "providerId": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest#tests()",
+      "providerSha256": "a8b232f0a210676f71da9452c3cfcd8b0a6e5453869f0553a58bbb3506c9fe97"
+    },
+    {
+      "id": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest::clausification(String name, String axioms, String[] expected)[arguments:24]",
+      "executionClass": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest",
+      "methodId": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest#clausification(String name, String axioms, String[] expected)",
+      "sourceDisabled": false,
+      "inherited": false,
+      "file": "cases/org/semanticweb/HermiT/structural/ClausificationDatatypesTest.test.ts",
+      "assertions": 1,
+      "configuration": {},
+      "caseId": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest#clausification(String name, String axioms, String[] expected)[arguments:24]",
+      "parameterIndex": 24,
+      "providerId": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest#tests()",
+      "providerSha256": "a8b232f0a210676f71da9452c3cfcd8b0a6e5453869f0553a58bbb3506c9fe97"
+    },
+    {
+      "id": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest::clausification(String name, String axioms, String[] expected)[arguments:25]",
+      "executionClass": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest",
+      "methodId": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest#clausification(String name, String axioms, String[] expected)",
+      "sourceDisabled": false,
+      "inherited": false,
+      "file": "cases/org/semanticweb/HermiT/structural/ClausificationDatatypesTest.test.ts",
+      "assertions": 1,
+      "configuration": {},
+      "caseId": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest#clausification(String name, String axioms, String[] expected)[arguments:25]",
+      "parameterIndex": 25,
+      "providerId": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest#tests()",
+      "providerSha256": "a8b232f0a210676f71da9452c3cfcd8b0a6e5453869f0553a58bbb3506c9fe97"
+    },
+    {
+      "id": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest::clausification(String name, String axioms, String[] expected)[arguments:26]",
+      "executionClass": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest",
+      "methodId": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest#clausification(String name, String axioms, String[] expected)",
+      "sourceDisabled": false,
+      "inherited": false,
+      "file": "cases/org/semanticweb/HermiT/structural/ClausificationDatatypesTest.test.ts",
+      "assertions": 1,
+      "configuration": {},
+      "caseId": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest#clausification(String name, String axioms, String[] expected)[arguments:26]",
+      "parameterIndex": 26,
+      "providerId": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest#tests()",
+      "providerSha256": "a8b232f0a210676f71da9452c3cfcd8b0a6e5453869f0553a58bbb3506c9fe97"
+    },
+    {
+      "id": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest::clausification(String name, String axioms, String[] expected)[arguments:27]",
+      "executionClass": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest",
+      "methodId": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest#clausification(String name, String axioms, String[] expected)",
+      "sourceDisabled": false,
+      "inherited": false,
+      "file": "cases/org/semanticweb/HermiT/structural/ClausificationDatatypesTest.test.ts",
+      "assertions": 1,
+      "configuration": {},
+      "caseId": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest#clausification(String name, String axioms, String[] expected)[arguments:27]",
+      "parameterIndex": 27,
+      "providerId": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest#tests()",
+      "providerSha256": "a8b232f0a210676f71da9452c3cfcd8b0a6e5453869f0553a58bbb3506c9fe97"
+    },
+    {
+      "id": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest::clausification(String name, String axioms, String[] expected)[arguments:28]",
+      "executionClass": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest",
+      "methodId": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest#clausification(String name, String axioms, String[] expected)",
+      "sourceDisabled": false,
+      "inherited": false,
+      "file": "cases/org/semanticweb/HermiT/structural/ClausificationDatatypesTest.test.ts",
+      "assertions": 1,
+      "configuration": {},
+      "caseId": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest#clausification(String name, String axioms, String[] expected)[arguments:28]",
+      "parameterIndex": 28,
+      "providerId": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest#tests()",
+      "providerSha256": "a8b232f0a210676f71da9452c3cfcd8b0a6e5453869f0553a58bbb3506c9fe97"
+    },
+    {
+      "id": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest::clausification(String name, String axioms, String[] expected)[arguments:29]",
+      "executionClass": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest",
+      "methodId": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest#clausification(String name, String axioms, String[] expected)",
+      "sourceDisabled": false,
+      "inherited": false,
+      "file": "cases/org/semanticweb/HermiT/structural/ClausificationDatatypesTest.test.ts",
+      "assertions": 1,
+      "configuration": {},
+      "caseId": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest#clausification(String name, String axioms, String[] expected)[arguments:29]",
+      "parameterIndex": 29,
+      "providerId": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest#tests()",
+      "providerSha256": "a8b232f0a210676f71da9452c3cfcd8b0a6e5453869f0553a58bbb3506c9fe97"
+    },
+    {
+      "id": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest::clausification(String name, String axioms, String[] expected)[arguments:30]",
+      "executionClass": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest",
+      "methodId": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest#clausification(String name, String axioms, String[] expected)",
+      "sourceDisabled": false,
+      "inherited": false,
+      "file": "cases/org/semanticweb/HermiT/structural/ClausificationDatatypesTest.test.ts",
+      "assertions": 1,
+      "configuration": {},
+      "caseId": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest#clausification(String name, String axioms, String[] expected)[arguments:30]",
+      "parameterIndex": 30,
+      "providerId": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest#tests()",
+      "providerSha256": "a8b232f0a210676f71da9452c3cfcd8b0a6e5453869f0553a58bbb3506c9fe97"
+    },
+    {
+      "id": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest::clausification(String name, String axioms, String[] expected)[arguments:31]",
+      "executionClass": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest",
+      "methodId": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest#clausification(String name, String axioms, String[] expected)",
+      "sourceDisabled": false,
+      "inherited": false,
+      "file": "cases/org/semanticweb/HermiT/structural/ClausificationDatatypesTest.test.ts",
+      "assertions": 1,
+      "configuration": {},
+      "caseId": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest#clausification(String name, String axioms, String[] expected)[arguments:31]",
+      "parameterIndex": 31,
+      "providerId": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest#tests()",
+      "providerSha256": "a8b232f0a210676f71da9452c3cfcd8b0a6e5453869f0553a58bbb3506c9fe97"
     }
   ],
   "pending": [
@@ -11513,18 +12268,6 @@
       "id": "org.semanticweb.HermiT.reasoner.DatalogEngineTest#testQueryWithIndividuals()",
       "file": "src/test/java/org/semanticweb/HermiT/reasoner/DatalogEngineTest.java",
       "line": 83,
-      "reason": "method-body-not-translated"
-    },
-    {
-      "id": "org.semanticweb.HermiT.reasoner.DatatypesTest#testLiteralCustomDatatype()",
-      "file": "src/test/java/org/semanticweb/HermiT/reasoner/DatatypesTest.java",
-      "line": 97,
-      "reason": "method-body-not-translated"
-    },
-    {
-      "id": "org.semanticweb.HermiT.reasoner.DatatypesTest#testParsingError()",
-      "file": "src/test/java/org/semanticweb/HermiT/reasoner/DatatypesTest.java",
-      "line": 129,
       "reason": "method-body-not-translated"
     },
     {
@@ -12144,12 +12887,6 @@
       "file": "src/test/java/org/semanticweb/HermiT/reasoner/RulesTest.java",
       "line": 472,
       "reason": "method-body-not-translated"
-    },
-    {
-      "id": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest#clausification(String name, String axioms, String[] expected)",
-      "file": "src/test/java/org/semanticweb/HermiT/structural/ClausificationDatatypesTest.java",
-      "line": 12,
-      "reason": "parameter-source-and-body-not-translated"
     },
     {
       "id": "org.semanticweb.HermiT.structural.ClausificationTest#clausification(String name, String ontology, String control)",

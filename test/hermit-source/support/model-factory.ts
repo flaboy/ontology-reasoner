@@ -34,10 +34,26 @@ const library=require('../../../src/index.js') as {
 };
 export class AdapterNotSupportedError extends Error {}
 export class EngineContractMismatchError extends Error {}
+export class EngineRuntimeError extends Error {
+  constructor(error:unknown){super(error instanceof Error?error.message:String(error),{cause:error});this.name='EngineRuntimeError';}
+}
 export const InferenceType=library.INFERENCE_TYPE;
 export function factory(name:string,...args:unknown[]):unknown {
   const method=library.E[name];
   if(typeof method!=='function')throw new AdapterNotSupportedError('missing model factory '+name);
   return Reflect.apply(method,library.E,args) as unknown;
 }
-export const createModelReasoner=(model:{getAxioms:()=>unknown[]},configuration:Record<string,string|boolean>={throwInconsistentOntologyException:false})=>library.createReasoner(model,configuration);
+export function createModelReasoner(model:{getAxioms:()=>unknown[]},configuration:Record<string,string|boolean>={throwInconsistentOntologyException:false}):Reasoner {
+  const guarded=new Proxy(model,{get(target,key){
+    const value:unknown=Reflect.get(target,key,target);
+    if(typeof value!=='function'||!['getAxioms','getOntologyID'].includes(String(key)))return value;
+    return (...args:unknown[])=>{
+      try{return Reflect.apply(value,target,args) as unknown;}
+      catch(error){throw new AdapterNotSupportedError('fixture model callback '+String(key)+' failed',{cause:error});}
+    };
+  }});
+  try{return library.createReasoner(guarded,configuration);}catch(error){
+    if(error instanceof AdapterNotSupportedError||error instanceof EngineContractMismatchError)throw error;
+    throw new EngineRuntimeError(error);
+  }
+}

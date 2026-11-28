@@ -1,6 +1,6 @@
 // Translated from HermiT 94bdca96647789de51d9f8c47a20f4b0bb22d076; LGPL-3.0-or-later.
 // Each body preserves the source helper calls, values, statement order and assertions.
-import {sourceTest, loadReasonerWithAxioms, NS_C, assertSatisfiable, m_reasoner, assertABoxSatisfiable, assertTrue, m_dataFactory, IRI, NS, assertFalse} from "../../../../../support/harness.ts";
+import {sourceTest, loadReasonerWithAxioms, NS_C, assertSatisfiable, m_reasoner, assertABoxSatisfiable, assertTrue, assertLoadingRuntimeException, m_dataFactory, IRI, NS, assertFalse} from "../../../../../support/harness.ts";
 
 // src/test/java/org/semanticweb/HermiT/reasoner/DatatypesTest.java:14
 sourceTest({"id":"org.semanticweb.HermiT.reasoner.DatatypesTest#testEnumWithIntPlusFloatRestriction()","file":"src/test/java/org/semanticweb/HermiT/reasoner/DatatypesTest.java","startLine":14,"endLine":21,"sha256":"8f68405e99f27897b282e2b4cf5ac1f11e15c2049be97911ee03b14507e294bd","assertions":1,"configuration":{"throwInconsistentOntologyException":false}}, () => {
@@ -99,6 +99,16 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.DatatypesTest#testDifferentLex
 
 });
 
+// src/test/java/org/semanticweb/HermiT/reasoner/DatatypesTest.java:97
+sourceTest({"id":"org.semanticweb.HermiT.reasoner.DatatypesTest#testLiteralCustomDatatype()","file":"src/test/java/org/semanticweb/HermiT/reasoner/DatatypesTest.java","startLine":97,"endLine":107,"sha256":"b52edac2b31d6220d5ce7854d8a948a5ceefa42e30d98b0b00754f02ed7c383a","assertions":1,"configuration":{"throwInconsistentOntologyException":false}}, () => {
+        let axioms = "Declaration(Datatype(:MyDatatype))" + "Declaration(NamedIndividual(:a))"
+                + "Declaration(DataProperty(:dp))"
+                + "DatatypeDefinition(:MyDatatype DataOneOf(\"1\"^^xsd:string \"1\"^^xsd:integer))"
+                + "DataPropertyAssertion(:dp :a \"1\"^^:MyDatatype)";
+        assertLoadingRuntimeException(axioms);
+
+});
+
 // src/test/java/org/semanticweb/HermiT/reasoner/DatatypesTest.java:109
 sourceTest({"id":"org.semanticweb.HermiT.reasoner.DatatypesTest#testINF()","file":"src/test/java/org/semanticweb/HermiT/reasoner/DatatypesTest.java","startLine":109,"endLine":116,"sha256":"35402c4f5de34bccb187007c94676d1e97592961b55c410e6900b7dc4b2fac99","assertions":1,"configuration":{"throwInconsistentOntologyException":false}}, () => {
         let axioms = "Declaration(NamedIndividual(:a)) Declaration(Class(:A)) Declaration(DataProperty(:dp)) "
@@ -120,6 +130,16 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.DatatypesTest#testFreshEntitie
         assertTrue(m_reasoner.getSuperDataProperties(dp, false).containsEntity(m_dataFactory.getOWLTopDataProperty()));
         assertFalse(m_reasoner.getSuperDataProperties(dp, false).containsEntity(dp2));
         assertFalse(m_reasoner.getSubDataProperties(dp, false).containsEntity(dp2));
+
+});
+
+// src/test/java/org/semanticweb/HermiT/reasoner/DatatypesTest.java:129
+sourceTest({"id":"org.semanticweb.HermiT.reasoner.DatatypesTest#testParsingError()","file":"src/test/java/org/semanticweb/HermiT/reasoner/DatatypesTest.java","startLine":129,"endLine":139,"sha256":"755ee87eca4ad8b9fb31f8b387fe55b503d8682b4678d67c7b468ef743180fb2","assertions":1,"configuration":{"throwInconsistentOntologyException":false}}, () => {
+        let axioms = "Declaration(NamedIndividual(:a)) Declaration(Class(:A)) Declaration(DataProperty(:dp)) SubClassOf(:A DataAllValuesFrom(:dp DataOneOf(\"3\"^^xsd:integer \"4a\"^^xsd:int))) "
+                + "SubClassOf(:A DataAllValuesFrom(:dp DataOneOf(\"2\"^^xsd:short \"3\"^^xsd:integer)))"
+                + "ClassAssertion(:A :a)"
+                + "ClassAssertion(DataSomeValuesFrom(:dp DataComplementOf(DataOneOf(\"3\"^^xsd:integer))) :a)";
+        assertLoadingRuntimeException(axioms);
 
 });
 
