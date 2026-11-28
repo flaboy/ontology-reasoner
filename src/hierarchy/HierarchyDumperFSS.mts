@@ -1,56 +1,28 @@
-'use strict';
-/**
- * src/hierarchy/HierarchyDumperFSS.js — flat functional-syntax dump of a
- * hierarchy, as a set of `SubClassOf` / `EquivalentClasses` (and the role
- * analogues) axioms.
- *
- * Port of `org.semanticweb.HermiT.hierarchy.HierarchyDumperFSS`.
- *
- * This is the `--classify` (non-pretty) output route: one axiom per line, every
- * IRI in full `<...>` form, no prefixes, no nesting.
- *
- * DIVERGENCE FROM HERMIT (deliberate, documented): HermiT iterates
- * `getAllNodesSet()` and `getChildNodes()` over `HashSet`s, so its line order is
- * unspecified. This port sorts both by the same comparator used for the
- * equivalence classes, so the dump is byte-reproducible across runs. The SET of
- * lines emitted is identical.
- */
+// Reference: HermiT 94bdca96647789de51d9f8c47a20f4b0bb22d076; LGPL-3.0-or-later.
 
-const {
-  AtomicRole,
-  InverseRole,
-  THING,
-  NOTHING,
-  TOP_OBJECT_ROLE,
-  BOTTOM_OBJECT_ROLE,
-  TOP_DATA_ROLE,
-  BOTTOM_DATA_ROLE
-} = require('../../lib/model/DLPredicate.mjs');
+import {AtomicRole, InverseRole, THING, NOTHING, TOP_OBJECT_ROLE, BOTTOM_OBJECT_ROLE, TOP_DATA_ROLE, BOTTOM_DATA_ROLE} from '../model/DLPredicate.mjs';
+import type {AtomicConcept, Role} from '../model/DLPredicate.mjs';
+import type {Hierarchy, Comparator} from './Hierarchy.mjs';
+import type {TextWriter} from '../cli/Writer.mjs';
 
-/** Java's `String.compareTo` — UTF-16 code-unit order, same as JS `<`/`>`. */
-function compareStrings(a, b) {
+function compareStrings(a: string, b: string): number {
   if (a === b) return 0;
   return a < b ? -1 : 1;
 }
 
-/** `AtomicConceptComparator`: Nothing < Thing < everything else, then by IRI. */
-function atomicConceptComparator(c1, c2) {
+export function atomicConceptComparator(c1: AtomicConcept, c2: AtomicConcept): number {
   const comparison = atomicConceptClass(c1) - atomicConceptClass(c2);
   if (comparison !== 0) return comparison;
   return compareStrings(c1.iri, c2.iri);
 }
 
-function atomicConceptClass(atomicConcept) {
+function atomicConceptClass(atomicConcept: AtomicConcept): number {
   if (atomicConcept === NOTHING) return 0;
   if (atomicConcept === THING) return 1;
   return 2;
 }
 
-/**
- * `ObjectRoleComparator`: bottom < top < everything else, then atomic before
- * inverse, then by the inner atomic role's IRI.
- */
-function objectRoleComparator(r1, r2) {
+export function objectRoleComparator(r1: Role, r2: Role): number {
   const comparison = objectRoleClass(r1) - objectRoleClass(r2);
   if (comparison !== 0) return comparison;
   const direction = roleDirection(r1) - roleDirection(r2);
@@ -58,60 +30,49 @@ function objectRoleComparator(r1, r2) {
   return compareStrings(innerAtomicRole(r1).iri, innerAtomicRole(r2).iri);
 }
 
-function objectRoleClass(role) {
+function objectRoleClass(role: Role): number {
   if (role === BOTTOM_OBJECT_ROLE) return 0;
   if (role === TOP_OBJECT_ROLE) return 1;
   return 2;
 }
 
-/** `DataRoleComparator`: bottom < top < everything else, then by IRI. */
-function dataRoleComparator(r1, r2) {
+export function dataRoleComparator(r1: AtomicRole, r2: AtomicRole): number {
   const comparison = dataRoleClass(r1) - dataRoleClass(r2);
   if (comparison !== 0) return comparison;
   return compareStrings(r1.iri, r2.iri);
 }
 
-function dataRoleClass(atomicRole) {
+function dataRoleClass(atomicRole: AtomicRole): number {
   if (atomicRole === BOTTOM_DATA_ROLE) return 0;
   if (atomicRole === TOP_DATA_ROLE) return 1;
   return 2;
 }
 
-/** The `AtomicRole` an `InverseRole` wraps; identity for an `AtomicRole`. */
-function innerAtomicRole(role) {
+function innerAtomicRole(role: Role): AtomicRole {
   return role instanceof InverseRole ? role.getInverse() : role;
 }
 
-/** Atomic roles sort before their inverses. */
-function roleDirection(role) {
+function roleDirection(role: Role): number {
   return role instanceof AtomicRole ? 0 : 1;
 }
 
-/** Sort an iterable with `comparator`, returning a fresh array. */
-function sorted(iterable, comparator) {
+function sorted<T>(iterable: Iterable<T>, comparator: Comparator<T>): T[] {
   return [...iterable].sort(comparator);
 }
 
-class HierarchyDumperFSS {
-  /**
-   * @param {{print: function(string): void, println: function(string=): void}} out
-   *        a `java.io.PrintWriter` stand-in — see `src/cli/Writer.js`
-   */
-  constructor(out) {
+export class HierarchyDumperFSS {
+  readonly out: TextWriter;
+
+  constructor(out: TextWriter) {
     this.out = out;
   }
 
-  /**
-   * Emit `EquivalentClasses` / `SubClassOf` axioms covering the whole class
-   * hierarchy, then a blank line.
-   *
-   * @param {import('./Hierarchy').Hierarchy} atomicConceptHierarchy
-   */
-  printAtomicConceptHierarchy(atomicConceptHierarchy) {
+  printAtomicConceptHierarchy(atomicConceptHierarchy: Hierarchy<AtomicConcept>): void {
     for (const node of sorted(atomicConceptHierarchy.getAllNodesSet(),
       (n1, n2) => atomicConceptComparator(n1.getRepresentative(), n2.getRepresentative()))) {
       const equivs = sorted(node.getEquivalentElements(), atomicConceptComparator);
       const representative = equivs[0];
+      if (representative === undefined) throw new TypeError('Hierarchy node has no equivalent representative');
       if (equivs.length > 1) {
         let first = true;
         for (const equiv of equivs) {
@@ -139,17 +100,12 @@ class HierarchyDumperFSS {
     this.out.println();
   }
 
-  /**
-   * Emit `EquivalentObjectProperties` / `SubObjectPropertyOf` axioms, then a
-   * blank line.
-   *
-   * @param {import('./Hierarchy').Hierarchy} objectRoleHierarchy
-   */
-  printObjectPropertyHierarchy(objectRoleHierarchy) {
+  printObjectPropertyHierarchy(objectRoleHierarchy: Hierarchy<Role>): void {
     for (const node of sorted(objectRoleHierarchy.getAllNodesSet(),
       (n1, n2) => objectRoleComparator(n1.getRepresentative(), n2.getRepresentative()))) {
       const equivs = sorted(node.getEquivalentElements(), objectRoleComparator);
       const representative = equivs[0];
+      if (representative === undefined) throw new TypeError('Hierarchy node has no equivalent representative');
       if (equivs.length > 1) {
         let first = true;
         for (const equiv of equivs) {
@@ -183,17 +139,12 @@ class HierarchyDumperFSS {
     this.out.println();
   }
 
-  /**
-   * Emit `EquivalentDataProperties` / `SubDataPropertyOf` axioms, then a blank
-   * line.
-   *
-   * @param {import('./Hierarchy').Hierarchy} dataRoleHierarchy
-   */
-  printDataPropertyHierarchy(dataRoleHierarchy) {
+  printDataPropertyHierarchy(dataRoleHierarchy: Hierarchy<AtomicRole>): void {
     for (const node of sorted(dataRoleHierarchy.getAllNodesSet(),
       (n1, n2) => dataRoleComparator(n1.getRepresentative(), n2.getRepresentative()))) {
       const equivs = sorted(node.getEquivalentElements(), dataRoleComparator);
       const representative = equivs[0];
+      if (representative === undefined) throw new TypeError('Hierarchy node has no equivalent representative');
       if (equivs.length > 1) {
         let first = true;
         for (const equiv of equivs) {
@@ -221,8 +172,7 @@ class HierarchyDumperFSS {
     this.out.println();
   }
 
-  /** `<iri>` for an atomic role, `ObjectInverseOf( ... )` for an inverse. */
-  _printRole(role) {
+  _printRole(role: Role): void {
     if (role instanceof AtomicRole) {
       this.out.print(`<${role.iri}>`);
     } else {
@@ -233,9 +183,3 @@ class HierarchyDumperFSS {
   }
 }
 
-module.exports = {
-  HierarchyDumperFSS,
-  atomicConceptComparator,
-  objectRoleComparator,
-  dataRoleComparator
-};

@@ -58,7 +58,7 @@ const { Reasoner, REASONER_NAME, REASONER_VERSION } = require('../reasoner/Reaso
 const { EntailmentChecker } = require('../reasoner/EntailmentChecker');
 const { logicalAxiomsOf } = require('../../lib/structural/OWLNormalization.mjs');
 const { Timer } = require('../monitor/Timer');
-const { StringWriter, StreamWriter, openWriter } = require('./Writer');
+const { StringWriter, StreamWriter, openWriter } = require('../../lib/cli/Writer.mjs');
 const {
   Arg, OptionCode, options, Getopt, formatOptionHelp
 } = require('./Options');
@@ -87,7 +87,7 @@ class UsageException extends Error {
  * tests and `process.stdout` works in production.
  *
  * @param {{println?: function(string): void, write?: function(string): void}} sink
- * @returns {import('./Writer').Writer}
+ * @returns {import('../../lib/cli/Writer.mjs').Writer}
  */
 function toWriter(sink) {
   if (sink === null || sink === undefined) return new StreamWriter(process.stdout);
@@ -168,7 +168,7 @@ const versionString = `${REASONER_NAME} ${REASONER_VERSION}`;
 /**
  * The action contract.
  *
- * @typedef {{run: function(Reasoner, StatusOutput, import('./Writer').Writer, boolean): void}} Action
+ * @typedef {{run: function(Reasoner, StatusOutput, import('../../lib/cli/Writer.mjs').Writer, boolean): void}} Action
  */
 
 /** `--print-prefixes`: list the prefix names usable in identifiers. */
@@ -187,7 +187,7 @@ class DumpClausesAction {
   /**
    * @param {?string} fileName `null` → the shared `-o` output writer;
    *        `'-'` → stdout; anything else → that file.
-   * @param {import('./Writer').Writer} [stdout]
+   * @param {import('../../lib/cli/Writer.mjs').Writer} [stdout]
    */
   constructor(fileName, stdout) {
     this.file = fileName === undefined ? null : fileName;

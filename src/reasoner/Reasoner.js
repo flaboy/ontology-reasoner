@@ -60,8 +60,8 @@ const { TimerWithPause } = require('../monitor/TimerWithPause');
 const { TableauMonitorFork } = require('../monitor/TableauMonitorFork');
 const { Hierarchy, HierarchyNode } = require('../../lib/hierarchy/Hierarchy.mjs');
 const { getAncestorNodes } = require('../../lib/hierarchy/HierarchyNode.mjs');
-const { HierarchyDumperFSS } = require('../hierarchy/HierarchyDumperFSS');
-const { HierarchyPrinterFSS } = require('../hierarchy/HierarchyPrinterFSS');
+const { HierarchyDumperFSS } = require('../../lib/hierarchy/HierarchyDumperFSS.mjs');
+const { HierarchyPrinterFSS } = require('../../lib/hierarchy/HierarchyPrinterFSS.mjs');
 // `EntailmentChecker` requires nothing itself, so this top-level require is
 // cycle-free. It is re-exported below so that
 // `require('./reasoner/Reasoner').EntailmentChecker` works the same way

@@ -65,10 +65,10 @@ const { TimerWithPause } = require('./monitor/TimerWithPause');
 const { MemoryConsumptionMonitor } = require('./monitor/MemoryConsumptionMonitor');
 const { TableauMonitorFork } = require('./monitor/TableauMonitorFork');
 const { ProtegeAdapter, reasonerFor } = require('./adapter/protege');
-const { HierarchyDumperFSS } = require('./hierarchy/HierarchyDumperFSS');
-const { HierarchyPrinterFSS } = require('./hierarchy/HierarchyPrinterFSS');
+const { HierarchyDumperFSS } = require('../lib/hierarchy/HierarchyDumperFSS.mjs');
+const { HierarchyPrinterFSS } = require('../lib/hierarchy/HierarchyPrinterFSS.mjs');
 const CommandLine = require('./cli/CommandLine');
-const CliWriter = require('./cli/Writer');
+const CliWriter = require('../lib/cli/Writer.mjs');
 const CliOptions = require('./cli/Options');
 
 module.exports = {

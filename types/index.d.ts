@@ -155,3 +155,7 @@ export namespace E {
   function structuralKey(value:unknown):string;function exprEquals(a:unknown,b:unknown):boolean;
 }
 export {E as OWLExpressions};
+
+export {HierarchyDumperFSS} from '../lib/hierarchy/HierarchyDumperFSS.mjs';
+export {HierarchyPrinterFSS} from '../lib/hierarchy/HierarchyPrinterFSS.mjs';
+export * as CliWriter from '../lib/cli/Writer.mjs';

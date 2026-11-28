@@ -224,6 +224,30 @@
     "./src/hierarchy/QuasiOrderClassificationForRoles.js": {
       "types": "./lib/hierarchy/QuasiOrderClassificationForRoles.d.mts",
       "default": "./lib/hierarchy/QuasiOrderClassificationForRoles.mjs"
+    },
+    "./src/hierarchy/HierarchyDumperFSS": {
+      "types": "./lib/hierarchy/HierarchyDumperFSS.d.mts",
+      "default": "./lib/hierarchy/HierarchyDumperFSS.mjs"
+    },
+    "./src/hierarchy/HierarchyDumperFSS.js": {
+      "types": "./lib/hierarchy/HierarchyDumperFSS.d.mts",
+      "default": "./lib/hierarchy/HierarchyDumperFSS.mjs"
+    },
+    "./src/hierarchy/HierarchyPrinterFSS": {
+      "types": "./lib/hierarchy/HierarchyPrinterFSS.d.mts",
+      "default": "./lib/hierarchy/HierarchyPrinterFSS.mjs"
+    },
+    "./src/hierarchy/HierarchyPrinterFSS.js": {
+      "types": "./lib/hierarchy/HierarchyPrinterFSS.d.mts",
+      "default": "./lib/hierarchy/HierarchyPrinterFSS.mjs"
+    },
+    "./src/cli/Writer": {
+      "types": "./lib/cli/Writer.d.mts",
+      "default": "./lib/cli/Writer.mjs"
+    },
+    "./src/cli/Writer.js": {
+      "types": "./lib/cli/Writer.d.mts",
+      "default": "./lib/cli/Writer.mjs"
     }
   },
   "scripts": {

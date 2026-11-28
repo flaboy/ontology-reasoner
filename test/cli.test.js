@@ -33,7 +33,7 @@ const {
   SubsAction, SupersAction, ClassifyAction, SatisfiabilityAction,
   EquivalentsAction, EntailsAction, DumpClausesAction, DumpPrefixesAction
 } = require('../src/cli/CommandLine');
-const { StringWriter } = require('../src/cli/Writer');
+const { StringWriter } = require('../lib/cli/Writer.mjs');
 const { Prefixes } = require('../lib/Prefixes.mjs');
 const {
   DIRECT_BLOCKING_TYPE, BLOCKING_STRATEGY_TYPE, BLOCKING_SIGNATURE_CACHE_TYPE,

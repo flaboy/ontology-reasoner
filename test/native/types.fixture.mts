@@ -223,3 +223,24 @@ new QuasiOrderClassificationForRoles(quasiTableau,null,internAtomicConcept('urn:
 // @ts-expect-error negative type oracle: model nodes expose canonical dependency and lifecycle capabilities
 const incompleteClassificationNode:ClassificationNode={getCanonicalNode:() => modelClassificationNode};
 void incompleteClassificationNode;
+import {HierarchyDumperFSS as PublicHierarchyDumper, HierarchyPrinterFSS as PublicHierarchyPrinter, CliWriter} from '../../types/index.js';
+import {IdentityTransformer} from '../../lib/hierarchy/HierarchyPrinterFSS.mjs';
+const outputMemory = new CliWriter.StringWriter();
+const publicDumper = new PublicHierarchyDumper(outputMemory);
+// @ts-expect-error negative type oracle: hierarchy class output requires atomic concepts rather than roles
+publicDumper.printAtomicConceptHierarchy(Hierarchy.trivialHierarchy(internAtomicRole('urn:top'),internAtomicRole('urn:bottom')));
+// @ts-expect-error negative type oracle: data property output cannot accept inverse role expressions
+publicDumper.printDataPropertyHierarchy(Hierarchy.trivialHierarchy(internAtomicRole('urn:r').getInverse(),internAtomicRole('urn:s').getInverse()));
+// @ts-expect-error negative type oracle: role rendering cannot consume an atomic concept
+publicDumper._printRole(internAtomicConcept('urn:a'));
+// @ts-expect-error negative type oracle: pretty hierarchy output requires a flush-capable sink
+new PublicHierarchyPrinter({print:(_value:string) => {},println:(_value?:string) => {}},'urn:prefix#');
+// @ts-expect-error negative type oracle: writer text input is a string rather than a model object
+outputMemory.print(internAtomicConcept('urn:a'));
+// @ts-expect-error negative type oracle: stream writer sinks accept string text
+new CliWriter.StreamWriter({write:(_value:number) => {}});
+// @ts-expect-error negative type oracle: identity transformation preserves its actual destination type
+const wrongIdentityResult:number = IdentityTransformer.transform('text');
+void wrongIdentityResult;
+// @ts-expect-error negative type oracle: public pretty printers require role hierarchies rather than numeric graphs
+new PublicHierarchyPrinter(outputMemory,'urn:prefix#').printRoleHierarchy(Hierarchy.trivialHierarchy(1,0),true);
