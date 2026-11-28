@@ -22,7 +22,11 @@ export class RDFGraph {
  objects(subject:RDFResource,predicate:string):RDFTerm[]{return (this.#subjects.get(rdfTermKey(subject))?.get(predicate)??[]).map(triple=>triple.object);}
  properties(subject:RDFResource):ReadonlyMap<string,readonly RDFTriple[]>{return this.#subjects.get(rdfTermKey(subject))??new Map();}
 }
-export interface RDFXMLReadOptions extends XMLReadOptions {readonly blankNodeScope?:string}
+export interface RDFXMLReadOptions extends XMLReadOptions {
+ readonly blankNodeScope?:string;
+ /** Strict RDF/XML by default; owlapi preserves the source loader's permissive rdf:ID handling. */
+ readonly parsingMode?:'strict'|'owlapi';
+}
 export function readRDFXML(source:string,options:RDFXMLReadOptions={}):RDFGraph {
  const root=readXMLDocument(source,options),graph=new RDFGraph(),scope=options.blankNodeScope??crypto.randomUUID(),blankLabels=new Map<string,RDFBlankNode>(),ids=new Set<string>();let sequence=0;
  const fail=(message:string):never=>{throw new SyntaxError('RDF/XML: '+message);};
@@ -31,7 +35,12 @@ export function readRDFXML(source:string,options:RDFXMLReadOptions={}):RDFGraph 
  const blank=():RDFBlankNode=>({termType:'BlankNode',value:scope+':generated:'+sequence++});
  const nodeLabel=(label:string):RDFBlankNode=>{if(!isXMLNCName(label))return fail('Invalid rdf:nodeID');let node=blankLabels.get(label);if(!node){node={termType:'BlankNode',value:scope+':label:'+label};blankLabels.set(label,node);}return node;};
  const resolve=(reference:string,node:XMLElement):RDFNamedNode=>{try{return named(resolveXMLIRI(reference,node.baseIRI));}catch(error){if(error instanceof SyntaxError)throw error;return fail('Unresolvable RDF resource IRI');}};
- const rdfID=(id:string,node:XMLElement):RDFNamedNode=>{if(!isXMLNCName(id))return fail('Invalid rdf:ID');const value=resolve('#'+id,node);const key=JSON.stringify([id,node.baseIRI]);if(ids.has(key))return fail('Duplicate rdf:ID');ids.add(key);return value;};
+ const rdfID=(id:string,node:XMLElement):RDFNamedNode=>{
+  if(options.parsingMode!=='owlapi'&&!isXMLNCName(id))return fail('Invalid rdf:ID');
+  const value=resolve('#'+id,node),key=JSON.stringify([id,node.baseIRI]);
+  if(options.parsingMode!=='owlapi'&&ids.has(key))return fail('Duplicate rdf:ID');
+  ids.add(key);return value;
+ };
  const attribute=(node:XMLElement,name:string)=>xmlAttribute(node,RDF_NAMESPACE,name);
  const literal=(value:string,node:XMLElement,datatype:string|null=null):RDFLiteral=>({termType:'Literal',value,datatype:datatype??(node.language?RDF_NAMESPACE+'langString':XSD_STRING),language:datatype===null?(node.language??'').toLowerCase():''});
  const nonWhitespace=(node:XMLElement):boolean=>node.children.some(child=>typeof child==='string'&&/[^\t\n\r ]/.test(child));

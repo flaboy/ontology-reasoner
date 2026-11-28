@@ -869,9 +869,9 @@ export class FactClausifier {
 // ===========================================================================
 
 /**
- * Port of HermiT's inner class `NormalizedRuleClausifier`. Description graphs
- * are not supported, so every object property in a rule is "non-graph" and the
- * graph/non-graph disambiguation loop collapses to a single pass.
+ * Port of HermiT's inner class `NormalizedRuleClausifier`. Role categories
+ * propagate through connected rules; ordinary rules retain named-individual
+ * guards while graph rules can bind anonymous graph vertices.
  */
 function rulePropertyIRI(property:unknown):string{const iri=E.iriString(property);if(iri===null)throw new TypeError('Rule object property IRI required');return iri;}
 

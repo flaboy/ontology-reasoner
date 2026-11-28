@@ -38,6 +38,14 @@ test('atoms and clauses preserve interning, arity validation and DL safety', () 
   assert.equal(safe.getSafeVersion(THING), safe);
   assert.equal(createDLClause([createAtom(concept, Y)], [atom]).isAtomicConceptInclusion(), false);
 });
+test('atom interning distinguishes delimiter-bearing variable names in different argument positions',()=>{
+  const role=internAtomicRole('urn:model-test:delimiter-role'),left=createAtom(role,createVariable('a,Variable:b'),createVariable('c')),right=createAtom(role,createVariable('a'),createVariable('b,Variable:c'));
+  assert.notEqual(left,right);assert.equal(left.getArgument(0),createVariable('a,Variable:b'));assert.equal(right.getArgument(1),createVariable('b,Variable:c'));
+});
+test('atom interning keeps object and data roles with the same IRI distinct',()=>{
+ const objectRole=internAtomicRole('urn:model-test:shared-role',false),dataRole=internAtomicRole('urn:model-test:shared-role',true);
+ const objectAtom=createAtom(objectRole,X,Y),dataAtom=createAtom(dataRole,X,Y);assert.notEqual(objectAtom,dataAtom);assert.equal(dataAtom.getDLPredicate(),dataRole);
+});
 test('ontology collects embedded signatures, explicit declarations and indexed data facts', () => {
   const concept = internAtomicConcept('urn:model-test:embedded'), declared = internAtomicConcept('urn:model-test:declared');
   const role = internAtomicRole('urn:model-test:r'), dataRole = internAtomicRole('urn:model-test:age', true);

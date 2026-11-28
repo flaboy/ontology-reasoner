@@ -22,7 +22,7 @@ export class SourceAutomataSet<T> implements Iterable<T>{
   equals(other:{size:()=>number;[Symbol.iterator]:()=>Iterator<unknown>}):boolean{if(this.size()!==other.size())return false;const values=new Set<unknown>(this);for(const value of other)if(!values.has(value))return false;return true;}
   iterator():{hasNext:()=>boolean;next:()=>T}{
     const snapshot=[...this],owner=this;let index=0;
-    const check=()=>{if(owner.size()!==snapshot.length||snapshot.some(value=>!owner.contains(value)))throw new SourceConcurrentModificationError('State set modified while iterating');};
+    const check=()=>{const current=owner.#values();if(current.size!==snapshot.length||snapshot.some(value=>!current.has(value)))throw new SourceConcurrentModificationError('State set modified while iterating');};
     return {hasNext:()=>index<snapshot.length,next:()=>{check();const value=snapshot[index++];if(value===undefined)throw new SourceNoSuchElementError('State iterator exhausted');return value;}};
   }
 }

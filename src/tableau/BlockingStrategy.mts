@@ -58,7 +58,7 @@ export class PairWiseDirectBlockingChecker extends DirectBlockingChecker {
   }
   override canBeBlocker(node: Node): boolean {
     return node.nodeType === NODE_TYPE.TREE_NODE && node.parent !== null
-      && node.parent.nodeType === NODE_TYPE.TREE_NODE;
+      && (node.parent.nodeType === NODE_TYPE.TREE_NODE || node.parent.nodeType === NODE_TYPE.GRAPH_NODE);
   }
   override canBeBlocked(node: Node): boolean { return this.canBeBlocker(node); }
 

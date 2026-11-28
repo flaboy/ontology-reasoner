@@ -695,7 +695,13 @@ class Tableau {
         this.getNodeForTerm(termsToNodes, atom.getArgument(1), dependencySet),
         dependencySet, true);
     } else {
-      throw new Error(`Unsupported type of positive ground atom: ${atom}`);
+      if (!(dlPredicate instanceof DescriptionGraph)) {
+        throw new Error(`Unsupported type of positive ground atom: ${atom}`);
+      }
+      const nodes = Array.from({length: dlPredicate.getArity()}, (_, index) =>
+        this.getNodeForTerm(termsToNodes, atom.getArgument(index), dependencySet));
+      const tuple: GroundTuple = [dlPredicate, ...nodes];
+      this.extensionManager.addTuple(tuple, dependencySet, true);
     }
   }
 
@@ -825,7 +831,7 @@ class Tableau {
           this.datatypeManager.applyUnknownDatatypeRestrictionSemantics();
         }
         if (this.checkDatatypes && !em.containsClash()) {
-          this.datatypeManager.checkDatatypeConstraints();
+          this.datatypeManager.checkDatatypeConstraints({deltaOnly:true});
         }
         if (!em.containsClash()) {
           this.nominalIntroduction.processAnnotatedEqualities();

@@ -389,7 +389,8 @@ export class RuleNormalizer {
         if (state.isPositive) state.normalizedHeadAtoms.add(newAtom);
         else state.normalizedBodyAtoms.add(newAtom);
         this.axioms.objectProperties.add(op);
-        this.axioms.objectPropertiesOccurringInOWLAxioms.add(op);
+        // Rule roles enter the signature, but their graph/ordinary category is
+        // inferred by NormalizedRuleClausifier from actual OWL uses and graphs.
         return;
       }
 

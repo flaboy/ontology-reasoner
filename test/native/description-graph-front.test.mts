@@ -6,7 +6,8 @@ import * as E from '../../lib/owl/OWLExpressions.mjs';
 import * as P from '../../lib/model/DLPredicate.mjs';
 import {DescriptionGraph,DescriptionGraphEdge} from '../../lib/model/DescriptionGraph.mjs';
 import {NormalizedRuleClausifier,DataRangeConverter,OWLClausification} from '../../lib/structural/OWLClausification.mjs';
-import {DisjunctiveRule} from '../../lib/structural/OWLAxioms.mjs';
+import {DisjunctiveRule,OWLAxioms} from '../../lib/structural/OWLAxioms.mjs';
+import {OWLNormalization} from '../../lib/structural/OWLNormalization.mjs';
 import {SWRLVariable} from '../../lib/owl/SWRLModel.mjs';
 import type {SWRLAtom} from '../../lib/owl/SWRLModel.mjs';
 import type {DLClause} from '../../lib/model/DLClause.mjs';
@@ -17,6 +18,20 @@ const a=P.internAtomicConcept('urn:front:A'),b=P.internAtomicConcept('urn:front:
 const x=new SWRLVariable('urn:var:x'),y=new SWRLVariable('urn:var:y');
 const role=(iri:string):SWRLAtom=>({type:'ObjectPropertyAtom',property:E.objectProperty(iri),arg1:x,arg2:y});
 const cls=(iri:string):SWRLAtom=>({type:'ClassAtom',classExpression:E.owlClass(iri),arg:x});
+test('SWRL-only roles belong to the signature without becoming ordinary OWL role uses',()=>{
+ const axioms=new OWLAxioms();
+ new OWLNormalization(axioms).processAxioms([{type:'SWRLRule',body:[role(r.iri)],head:[cls(b.iri)]}]);
+ assert(axioms.objectProperties.has(E.objectProperty(r.iri)));
+ assert.equal(axioms.objectPropertiesOccurringInOWLAxioms.has(E.objectProperty(r.iri)),false);
+});
+test('Public graph rules apply when an edge reaches an anonymous graph vertex',()=>{
+ const reasoner=createReasoner([
+  E.classAssertion(E.owlClass(a.iri),E.namedIndividual('urn:front:rule-start')),
+  E.disjointClasses([E.owlClass(a.iri),E.owlClass(b.iri)]),
+  {type:'SWRLRule',body:[role(r.iri)],head:[cls(b.iri)]}
+ ],{existentialStrategyType:'CREATION_ORDER'},{descriptionGraphs:[graph]});
+ try{assert.equal(reasoner.isConsistent(),false);}finally{reasoner.dispose();}
+});
 test('Graph rule role categories propagate across rules before restricting ordinary variables to named individuals',()=>{
  const clauses=new Set<DLClause>(),converter=new NormalizedRuleClausifier(new Set(),new DataRangeConverter(),clauses,[graph]);
  converter.processRules([new DisjunctiveRule([role('urn:front:conn')],[cls('urn:front:D')]),new DisjunctiveRule([role(r.iri)],[role('urn:front:conn')])]);

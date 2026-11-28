@@ -363,8 +363,8 @@ checkTrue('2.29 the pretty form wraps the flat one (more lines)',
     lines(r.out)[0], `Prefix(:=<${DPEX}>)`);
   checkTrue('2.45 -DP abbreviates data properties against that prefix',
     r.out.includes('SubDataPropertyOf( :hasAge owl:topDataProperty )'));
-  checkTrue('2.46 -DP nests hasFirstName under hasName',
-    r.out.includes('    SubDataPropertyOf( :hasFirstName :hasName )'));
+  checkTrue('2.46 -DP nests hasFirstName under the sorted hasLabel/hasName representative',
+    r.out.includes('    SubDataPropertyOf( :hasFirstName :hasLabel )'));
 }
 
 const SUBS = (await cli(['-s', `${OBO}BFO_0000001`, OGMS]));

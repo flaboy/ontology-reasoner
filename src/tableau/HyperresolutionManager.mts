@@ -1,12 +1,12 @@
-import { InverseRole, NodeIDsAscendingOrEqual, NODE_ID_LESS_EQUAL_THAN, THING, INTERNAL_NAMED, RDFS_LITERAL } from '../model/DLPredicate.mjs';
+import { AtomicConcept, AtomicRole, InverseRole, NodeIDsAscendingOrEqual, NODE_ID_LESS_EQUAL_THAN, THING, INTERNAL_NAMED, RDFS_LITERAL } from '../model/DLPredicate.mjs';
 import type { Predicate } from '../model/DLPredicate.mjs';
 import { Variable } from '../model/Term.mjs';
 import type { ModelTerm } from '../model/Term.mjs';
-import { createAtom } from '../model/Atom.mjs';
+import { createAtom,atomInterningKey } from '../model/Atom.mjs';
 import type { Atom } from '../model/Atom.mjs';
 import { createDLClause } from '../model/DLClause.mjs';
 import type { DLClause } from '../model/DLClause.mjs';
-import { GroundDisjunction, getHeader } from './GroundDisjunction.mjs';
+import { GroundDisjunction, getHeader,GroundDisjunctionHeaderCache } from './GroundDisjunction.mjs';
 import type { DisjunctShape, GroundDisjunctionTableau } from './GroundDisjunction.mjs';
 import { PERMANENT } from './DependencySet.mjs';
 import type { DependencySet } from './DependencySet.mjs';
@@ -174,6 +174,7 @@ function _collectVariables(atom: Atom, into: Set<Variable>) {
 // ===========================================================================
 
 export class DLClauseEvaluator {
+  readonly #groundHeaders:GroundDisjunctionHeaderCache;
   readonly tableau: HyperresolutionTableau;
   readonly extensionManager: ExtensionManager;
   readonly bodyAtoms: readonly Atom[];
@@ -189,7 +190,8 @@ export class DLClauseEvaluator {
    * @param {DLClause} swappedDLClause  body[0] is the delta atom
    * @param {DLClause[]} headDLClauses  all clauses sharing this body
    */
-  constructor(tableau: HyperresolutionTableau, swappedDLClause: DLClause, headDLClauses: readonly DLClause[]) {
+  constructor(tableau: HyperresolutionTableau, swappedDLClause: DLClause, headDLClauses: readonly DLClause[],groundHeaders:GroundDisjunctionHeaderCache=new GroundDisjunctionHeaderCache()) {
+    this.#groundHeaders=groundHeaders;
     this.tableau = tableau;
     this.extensionManager = tableau.extensionManager;
     this.bodyAtoms = swappedDLClause.bodyAtoms;
@@ -387,7 +389,7 @@ export class DLClauseEvaluator {
         for (const n of nodes) args.push(n);
       }
       if (!complete) continue;
-      const groundDisjunction = new GroundDisjunction(getHeader(disjuncts), args, dependencySet, coreFlags);
+      const groundDisjunction = new GroundDisjunction(getHeader(disjuncts,this.#groundHeaders), args, dependencySet, coreFlags);
       if (!groundDisjunction.isSatisfied(this.tableau)) {
         this.tableau.addGroundDisjunction(groundDisjunction);
       }
@@ -460,6 +462,12 @@ function _normalizeClause(clause: DLClause): DLClause {
 // HyperresolutionManager
 // ===========================================================================
 
+interface OrderedRoleConsumer {readonly evaluator:DLClauseEvaluator;readonly order:number}
+interface RoleConsumerIndex {
+  readonly first:Map<AtomicConcept,OrderedRoleConsumer[]>;
+  readonly second:Map<AtomicConcept,OrderedRoleConsumer[]>;
+  readonly unguarded:OrderedRoleConsumer[];
+}
 export class HyperresolutionManager {
   readonly tableau: HyperresolutionTableau;
   readonly extensionManager: ExtensionManager;
@@ -468,6 +476,8 @@ export class HyperresolutionManager {
   readonly needsThingExtension: boolean;
   readonly needsNamedExtension: boolean;
   readonly needsRDFSLiteralExtension: boolean;
+  readonly #roleConsumers=new Map<AtomicRole,RoleConsumerIndex>();
+  readonly #groundHeaders=new GroundDisjunctionHeaderCache();
   /**
    * @param {object} tableau
    * @param {Set<DLClause>|DLClause[]} dlClauses
@@ -501,10 +511,11 @@ export class HyperresolutionManager {
         const deltaPredicate = _bodyAtom(bodyClause, i).dlPredicate;
         if (!isPredicateWithExtension(deltaPredicate)) continue;
         const swapped = swapper.getSwappedDLClause(i);
-        const evaluator = new DLClauseEvaluator(tableau, swapped, clauses);
+        const evaluator = new DLClauseEvaluator(tableau, swapped, clauses,this.#groundHeaders);
         let chain = this.tupleConsumersByDeltaPredicate.get(deltaPredicate);
         if (!chain) { chain = []; this.tupleConsumersByDeltaPredicate.set(deltaPredicate, chain); }
         chain.push(evaluator);
+        this.indexRoleConsumer(evaluator,chain.length-1);
         arities.add(deltaPredicate.getArity() + 1);
       }
     }
@@ -520,12 +531,9 @@ export class HyperresolutionManager {
    * Fire every clause whose delta predicate matches a tuple in the DELTA_OLD
    * window of the corresponding extension table. Stops early on a clash.
    *
-   * Note on the guard-concept optimisation: HermiT additionally indexes
-   * atomic-role-delta clauses by the concepts guarding their first two
-   * arguments, so a role assertion only fires the clauses whose guard concept
-   * is already present on the endpoint nodes. That is a pure pruning
-   * optimisation over exactly the same set of firings performed here; we use
-   * the unoptimised chain, which is always sound and complete.
+   * A necessary endpoint concept guard prunes impossible atomic-role matches.
+   * Unguarded/ground rules retain the ordinary path. Concept-delta variants
+   * still fire when a previously absent guard arrives in a later window.
    */
   applyDLClauses() {
     for (const arity of this.deltaArities) {
@@ -536,12 +544,42 @@ export class HyperresolutionManager {
         if (!table.isTupleActive(entry.tuple)) continue;
         const consumers = this.tupleConsumersByDeltaPredicate.get(entry.tuple[0]);
         if (!consumers) continue;
-        for (const evaluator of consumers) {
+        for (const evaluator of this.roleTupleConsumers(entry.tuple,consumers)) {
           if (this.extensionManager.containsClash()) return;
           evaluator.evaluate(entry.tuple, entry.dependencySet);
         }
       }
     }
+  }
+
+  private indexRoleConsumer(evaluator:DLClauseEvaluator,order:number):void {
+    const delta=evaluator.deltaAtom;if(delta===null||!(delta.dlPredicate instanceof AtomicRole))return;
+    let index=this.#roleConsumers.get(delta.dlPredicate);
+    if(index===undefined){index={first:new Map(),second:new Map(),unguarded:[]};this.#roleConsumers.set(delta.dlPredicate,index);}
+    const consumer={evaluator,order},first=delta.getArgumentVariable(0),second=delta.getArgumentVariable(1);
+    if(first!==null&&second!==null)for(const atom of evaluator.bodyAtoms.slice(1)){
+      if(!(atom.dlPredicate instanceof AtomicConcept))continue;
+      const variable=atom.getArgumentVariable(0),guards=variable===first?index.first:variable===second?index.second:null;
+      if(guards===null)continue;
+      const entries=guards.get(atom.dlPredicate);if(entries===undefined)guards.set(atom.dlPredicate,[consumer]);else entries.push(consumer);
+      // One necessary guard is sufficient; the evaluator checks all premises.
+      // Each consumer is indexed once to avoid duplicate derivation callbacks.
+      return;
+    }
+    index.unguarded.push(consumer);
+  }
+
+  private roleTupleConsumers(tuple:GroundTuple,ordinary:readonly DLClauseEvaluator[]):readonly DLClauseEvaluator[]{
+    const predicate=tuple[0];if(!(predicate instanceof AtomicRole))return ordinary;
+    const index=this.#roleConsumers.get(predicate);if(index===undefined)return ordinary;
+    const selected=[...index.unguarded];
+    for(const [position,guards]of [[0,index.first],[1,index.second]] as const){
+      if(guards.size===0)continue;
+      for(const entry of this.extensionManager.binaryTable.retrieve(null,[_tupleNode(tuple,position)])){
+        const concept=entry.tuple[0];if(concept instanceof AtomicConcept){const consumers=guards.get(concept);if(consumers!==undefined)selected.push(...consumers);}
+      }
+    }
+    selected.sort((left,right)=>left.order-right.order);return selected.map(consumer=>consumer.evaluator);
   }
 
   /** True if any clause is triggered by `predicate` appearing in a tuple. */
@@ -557,8 +595,8 @@ export class HyperresolutionManager {
   }
 
   clear() {
-    // Evaluators are immutable and hold no per-run state, so there is nothing
-    // to reset beyond dropping references if the manager is discarded.
+    // Match bindings are call-local. Compiled headers retain learned priorities
+    // across queries on this manager, but are not shared with another manager.
   }
 }
 
@@ -567,7 +605,7 @@ function _bodyKey(clause: DLClause) {
   let k = '';
   for (let i = 0; i < clause.getBodyLength(); i++) {
     if (i) k += '^';
-    k += _bodyAtom(clause, i).toString();
+    k += atomInterningKey(_bodyAtom(clause, i));
   }
   return k;
 }

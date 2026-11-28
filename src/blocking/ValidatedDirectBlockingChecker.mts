@@ -56,7 +56,8 @@ export class ValidatedSingleDirectBlockingChecker extends DirectBlockingChecker 
       && this.getAtomicConceptsLabel(blocker) === this.getAtomicConceptsLabel(blocked);
   }
   override canBeBlocker(node: Node): boolean {
-    return node.nodeType === NODE_TYPE.TREE_NODE && (!this.hasInverses || node.parent?.nodeType === NODE_TYPE.TREE_NODE);
+    return node.nodeType === NODE_TYPE.TREE_NODE && (!this.hasInverses
+      || node.parent?.nodeType === NODE_TYPE.TREE_NODE || node.parent?.nodeType === NODE_TYPE.GRAPH_NODE);
   }
   override canBeBlocked(node: Node): boolean { return this.canBeBlocker(node); }
   hasBlockingInfoChanged(node: Node): boolean { return this.getBlockingObject(node).changedForBlocking; }

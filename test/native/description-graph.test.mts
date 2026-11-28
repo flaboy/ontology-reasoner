@@ -5,9 +5,23 @@ import {internAtomicConcept,internAtomicRole} from '../../lib/model/DLPredicate.
 import {createAtom} from '../../lib/model/Atom.mjs';
 import {createDLClause} from '../../lib/model/DLClause.mjs';
 import type {DLClause} from '../../lib/model/DLClause.mjs';
-import {createVariable} from '../../lib/model/Term.mjs';
+import {createVariable,createIndividual} from '../../lib/model/Term.mjs';
+import type {ModelTerm} from '../../lib/model/Term.mjs';
+import type {Node} from '../../lib/tableau/Node.mjs';
 import {DLOntology} from '../../lib/model/DLOntology.mjs';
 const a=internAtomicConcept('urn:graph:A'),b=internAtomicConcept('urn:graph:B'),r=internAtomicRole('urn:graph:r');
+test('Ground graph facts reuse term nodes and retain their assertion dependency and core flag',async()=>{
+ const {Tableau}=await import('../../lib/tableau/Tableau.mjs');
+ const graph=new DescriptionGraph('urn:graph:ground',[a,b],[],new Set()),left=createIndividual('urn:graph:left'),right=createIndividual('urn:graph:right');
+ const tableau=new Tableau({permanentDLOntology:new DLOntology({positiveFacts:[createAtom(graph,left,right)]})});
+ const terms=new Map<ModelTerm,Node>(),ds=tableau.dependencySetFactory.create([2]);
+ tableau.loadPositiveFact(terms,createAtom(graph,left,right),ds);
+ const entries=tableau.extensionManager.getExtensionTable(3).getTuplesByPredicate(graph);
+ assert.equal(entries.length,1);assert.deepEqual(entries[0]!.tuple,[graph,terms.get(left),terms.get(right)]);
+ assert.deepEqual(entries[0]!.dependencySet.levels,[2]);assert.equal(entries[0]!.isCore,true);
+ tableau.loadPositiveFact(terms,createAtom(graph,left,right),ds);assert.equal(terms.size,2);
+ assert.equal(tableau.extensionManager.getExtensionTable(3).getTuplesByPredicate(graph).length,1);
+});
 test('Description graph start clauses retain every matching vertex in a disjunctive head',()=>{
  const graph=new DescriptionGraph('urn:graph:G',[a,b,a],[new DescriptionGraphEdge(r,0,1)],new Set([a,b])),clauses:DLClause[]=[];graph.produceStartDLClauses(clauses);
  assert.equal(clauses.length,2);const first=clauses[0]!,x=createVariable('X');assert.equal(first.getHeadLength(),2);assert.equal(first.bodyAtoms[0],createAtom(a,x));assert.equal(first.headAtoms[0]?.dlPredicate,ExistsDescriptionGraph.create(graph,0));assert.equal(first.headAtoms[1]?.dlPredicate,ExistsDescriptionGraph.create(graph,2));assert.equal(graph.getEdge(0).getAtomicRole(),r);

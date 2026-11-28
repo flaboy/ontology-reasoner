@@ -41,6 +41,14 @@ test('pairwise blocking compares both parent labels and both directed edge label
   const strategy=new AnywhereBlocking(new PairWiseDirectBlockingChecker());strategy.initialize(tableau);strategy.computeBlocking(false);assert.equal(second.blocker,first);
   em.addRoleAssertion(s,second,parent2,PERMANENT);strategy.computeBlocking(false);assert.equal(second.isBlocked(),false);assert.equal(parent2.isBlocked(),false);
 });
+test('pairwise blocking admits tree successors of graph parents while graph nodes remain unblocked',()=>{
+ const {tableau,em,node}=fixture(),root=node(NODE_TYPE.NAMED_NODE),parent1=node(NODE_TYPE.GRAPH_NODE,root,[a]),parent2=node(NODE_TYPE.GRAPH_NODE,root,[a]),first=node(NODE_TYPE.TREE_NODE,parent1,[b]),second=node(NODE_TYPE.TREE_NODE,parent2,[b]);
+ em.addRoleAssertion(r,parent1,first,PERMANENT);em.addRoleAssertion(r,parent2,second,PERMANENT);
+ const checker=new PairWiseDirectBlockingChecker(),strategy=new AnywhereBlocking(checker);strategy.initialize(tableau);
+ assert.equal(checker.canBeBlocker(first),true);assert.equal(checker.canBeBlocked(second),true);
+ assert.equal(checker.canBeBlocked(parent1),false);strategy.computeBlocking(false);
+ assert.equal(second.blocker,first);assert.equal(parent1.isBlocked(),false);assert.equal(parent2.isBlocked(),false);
+});
 test('signature caching reuses model shapes and is disabled while an additional ontology is attached',()=>{
   const {tableau,additional,node,reset}=fixture(),root=node(NODE_TYPE.NAMED_NODE);node(NODE_TYPE.TREE_NODE,root,[a]);
   const strategy=createBlockingStrategy({blockingSignatureCacheType:BLOCKING_SIGNATURE_CACHE_TYPE.CACHED},false);strategy.initialize(tableau);strategy.computeBlocking(false);strategy.modelFound();assert(strategy.blockingSignatureCache&&!strategy.blockingSignatureCache.isEmpty());

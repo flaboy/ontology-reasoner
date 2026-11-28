@@ -107,9 +107,10 @@ export class DatatypeManager {
    * Check every concrete node's data-range conjunction; then check distinctness
    * across inequality-connected components. Returns true if a clash was set.
    */
-  checkDatatypeConstraints() {
+  checkDatatypeConstraints(options:{readonly deltaOnly?:boolean}={}) {
     const em = this.extensionManager;
     if (em.containsClash()) return true;
+    if(options.deltaOnly&&!this.hasRelevantDelta())return false;
 
     // Gather all concrete nodes that currently appear in the binary table.
     const concreteNodes = new Set<Node>();
@@ -135,6 +136,21 @@ export class DatatypeManager {
     if (this._checkInequalityComponents(concreteNodes, constraintsByNode)) return true;
 
     return em.containsClash();
+  }
+
+  /** A saturation step can strengthen a data conjunction only through these facts. */
+  private hasRelevantDelta():boolean {
+    const {binaryTable:binary,ternaryTable:ternary}=this.extensionManager;
+    for(const entries of [binary.getDeltaOldEntries(),binary.getDeltaNewSnapshot()])for(const entry of entries){
+      const predicate=entry.tuple[0];
+      if(isDataRangePredicate(predicate)||predicate instanceof AtomicNegationDataRange)return true;
+    }
+    // Hyperresolution/unknown-range semantics can append inequalities during
+    // this step, so include DELTA_NEW as well as the rotated DELTA_OLD window.
+    for(const entries of [ternary.getDeltaOldEntries(),ternary.getDeltaNewSnapshot()])for(const entry of entries){
+      if(entry.tuple[0]===INEQUALITY&&entry.tuple[1].isConcrete()&&entry.tuple[2].isConcrete())return true;
+    }
+    return false;
   }
 
   /** All {predicate, positive, dependencySet} data-range constraints on a node. */

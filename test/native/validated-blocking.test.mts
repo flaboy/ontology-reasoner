@@ -103,3 +103,13 @@ test('inverse-role eligibility excludes children of named roots and signatures r
   const saved=checker.getBlockingObject(left).getFullAtomicConceptsLabel();checker.clear();
   assert.equal(saved.permanent,true);assert.equal(saved.referenceCount,0);assert.equal(left.blockingObject,null);
 });
+test('validated inverse-role checkers admit graph-parent tree nodes but exclude NI-parent tree nodes',()=>{
+ for(const pairwise of [false,true]){
+  const {checker,tableau,root,em}=fixture(pairwise,true),nominal=tableau.createNewNINode(PERMANENT),graph=tableau.createNewGraphNode(root,PERMANENT);
+  const left=tableau.createNewTreeNode(PERMANENT,graph),right=tableau.createNewTreeNode(PERMANENT,graph),nominalChild=tableau.createNewTreeNode(PERMANENT,nominal);
+  em.addConceptAssertion(A,left,PERMANENT,true);em.addConceptAssertion(A,right,PERMANENT,true);
+  assert.equal(checker.canBeBlocker(left),true);assert.equal(checker.canBeBlocked(right),true);assert.equal(checker.isBlockedBy(left,right),true);
+  assert.equal(checker.canBeBlocker(nominalChild),false);assert.equal(checker.canBeBlocked(nominalChild),false);
+  assert.equal(checker.canBeBlocked(graph),false);
+ }
+});

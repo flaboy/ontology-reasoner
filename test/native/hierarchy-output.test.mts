@@ -39,6 +39,17 @@ test('pretty concept output retains the ontology frame, prefixes, declarations a
   printer.loadAtomicConceptPrefixIRIs([a,alias,b]);printer.startPrinting();printer.printAtomicConceptHierarchy(concepts());printer.endPrinting();
   assert.equal(out.toString(),`Prefix(:=<${NS}>)\n\nOntology(<${NS}>\n\n  SubClassOf( :A owl:Thing ) EquivalentClasses( :A :Alias ) Declaration( Class( :A ) ) Declaration( Class( :Alias ) )\n    SubClassOf( :B :A ) Declaration( Class( :B ) )\n\n)\n`);
 });
+test('pretty hierarchy output chooses the sorted equivalent representative independently of classification order',()=>{
+ const out=new StringWriter(),printer=new HierarchyPrinterFSS(out,NS);
+ printer.startPrinting();printer.printAtomicConceptHierarchy(chain(P.THING,P.NOTHING,alias,a,b));printer.endPrinting();
+ assert.match(out.toString(),/SubClassOf\( :A owl:Thing \)/);
+ assert.match(out.toString(),/SubClassOf\( :B :A \)/);
+ assert.doesNotMatch(out.toString(),/SubClassOf\( :B :Alias \)/);
+ out.reset();const r=P.internAtomicRole(NS+'r'),s=P.internAtomicRole(NS+'s'),q=P.internAtomicRole(NS+'q');
+ printer.startPrinting();printer.printRoleHierarchy(chain<P.Role>(P.TOP_OBJECT_ROLE,P.BOTTOM_OBJECT_ROLE,s.getInverse(),r,q),true);printer.endPrinting();
+ assert.match(out.toString(),/SubObjectPropertyOf\( :r owl:topObjectProperty \)/);
+ assert.match(out.toString(),/SubObjectPropertyOf\( :q :r \)/);
+});
 test('pretty role rendering collects deterministic foreign prefixes and avoids inverse declarations', () => {
   const out=new StringWriter(), printer=new HierarchyPrinterFSS(out,NS);
   const r=P.internAtomicRole('urn:z#r'), s=P.internAtomicRole('urn:a#s'), q=P.internAtomicRole('urn:slash/q');

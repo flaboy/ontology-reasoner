@@ -28,7 +28,7 @@ export class SourceResourceManager {
    const xmlRoot=/^\s*</.test(source)?readXMLDocument(source,{documentIRI:location}):undefined;
    if(xmlRoot?.namespaceURI===E.OWL_NS&&xmlRoot.localName==='Ontology'){const model=readOWLXMLDeclarations(source,{documentIRI:location});document={physicalIRI:location,model,imports:model.getImports()};
    }else if(/^\s*</.test(source)){
-    const graph=readRDFXML(source,{documentIRI:location}),imports:string[]=[];
+    const graph=readRDFXML(source,{documentIRI:location,parsingMode:'owlapi'}),imports:string[]=[];
     for(const triple of graph.triples())if(triple.predicate.value===E.OWL_NS+'imports'){if(triple.object.termType!=='NamedNode')throw new Error('Invalid source import');imports.push(triple.object.value);}
     document={physicalIRI:location,graph,imports};
    }else {const model=modelForFunctionalDocument(source,location);document={physicalIRI:location,model,imports:model.getImports?.()??[]};}

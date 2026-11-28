@@ -1,4 +1,5 @@
 import {Constant} from '../../../lib/model/Term.mjs';
+import {clausifyKey} from '../../../lib/structural/OWLClausification.mjs';
 // Port of AbstractStructuralTest.getDLClauses/toOrderedString/atomLexicalCompare.
 // Formatting reads the real clausifier output; it does not rewrite clauses,
 // identifiers, variable names, constants or the source's expected results.
@@ -74,4 +75,12 @@ export function structuralClauses(model:SourceModel):string[]{
 }
 export function assertStructuralStrings(name:string,actual:string[],expected:string[]):void {
   assert.equal(actual.slice().sort().join('\n'),expected.slice().sort().join('\n'),name);
+}
+
+/** Java source tests print atoms through STANDARD_PREFIXES, unlike the SDK diagnostic string. */
+export function sourceKeyClause(key:Parameters<typeof clausifyKey>[0]){
+  const nativeClause=clausifyKey(key),prefixes=new engine.Prefixes();prefixes.declareSemanticWebPrefixes();
+  const rendered=(atom:Atom|undefined)=>({nativeAtom:required(atom),toString:()=>atomText(required(atom),prefixes)});
+  return {nativeClause,getBodyLength:()=>nativeClause.getBodyLength(),getHeadLength:()=>nativeClause.getHeadLength(),
+    getBodyAtom:(index:number)=>rendered(nativeClause.getBodyAtom(index)),getHeadAtom:(index:number)=>rendered(nativeClause.getHeadAtom(index))};
 }

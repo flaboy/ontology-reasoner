@@ -32,7 +32,7 @@ import * as api from '../lib/index.mjs';
 //
 // Reference numbers, PROBED (not assumed) for the ladder
 //   A ⊑ B1⊔C1, B1 ⊑ B2⊑C2, B2 ⊑ B3⊔C3, each Ci ⊑ ⊥
-// with NO class assertion, running isConsistent → isSatisfiable(A) →
+// with NO class assertion and learning disabled, running isConsistent → isSatisfiable(A) →
 // isEntailed(A⊑B3) → isEntailed(A⊑C1):
 //   tests = 4      (isSatisfiable does NOT re-run isConsistent — it is cached —
 //                   but the explicit isConsistent() call is its own test)
@@ -178,7 +178,7 @@ test('TableauMonitorFork tolerates a delegate that implements only some hooks', 
 test('CountingMonitor counts tests and backtracks over a real ladder run', () => {
   const { axioms } = ladderAxioms();
   const monitor = new CountingMonitor();
-  const r = createReasoner(ontology(axioms), { monitor });
+  const r = createReasoner(ontology(axioms), { monitor, useDisjunctionLearning:false });
   try {
     const { entailedB3, entailedC1 } = runLadder(r);
     assert.equal(entailedB3, true);

@@ -2,8 +2,11 @@ import { AtomicConcept, AnnotatedEquality, EQUALITY, INEQUALITY } from '../model
 import type { Node } from './Node.mjs';
 import type { DependencySet } from './DependencySet.mjs';
 import type { GroundDisjunction, GroundDisjunctionTableau } from './GroundDisjunction.mjs';
+import type {TableauMonitor} from '../monitor/TableauMonitorAdapter.mjs';
 
 export interface BranchingPointTableau extends GroundDisjunctionTableau {
+  readonly useDisjunctionLearning?:boolean;
+  readonly tableauMonitor?:TableauMonitor|null;
   currentBranchingPoint: number;
   lastTableauNode: Node | null;
   lastMergedOrPrunedNode: Node | null;
@@ -57,9 +60,12 @@ export class DisjunctionBranchingPoint extends BranchingPoint {
   }
 
   override startNextChoice(tableau: BranchingPointTableau, clashDependencySet: DependencySet): void {
+    const failed=this.sortedDisjunctIndexes[this.currentIndex];if(failed===undefined)throw new RangeError('Missing failed disjunction choice');
+    if(tableau.useDisjunctionLearning)this.groundDisjunction.getHeader().increaseNumberOfBacktrackings(failed);
     this.currentIndex++;
     const currentDisjunctIndex = this.sortedDisjunctIndexes[this.currentIndex];
     if (currentDisjunctIndex === undefined) throw new RangeError('Disjunction choices exhausted');
+    tableau.tableauMonitor?.disjunctProcessingStarted?.(this.groundDisjunction,currentDisjunctIndex);
     let dependencySet = clashDependencySet;
     // Last choice: a clash here must backjump past this branching point.
     if (this.currentIndex + 1 === this.groundDisjunction.getNumberOfDisjuncts()) {
@@ -84,6 +90,7 @@ export class DisjunctionBranchingPoint extends BranchingPoint {
       }
     }
     this.groundDisjunction.addDisjunctToTableau(tableau, currentDisjunctIndex, dependencySet);
+    tableau.tableauMonitor?.disjunctProcessingFinished?.(this.groundDisjunction,currentDisjunctIndex);
   }
 }
 

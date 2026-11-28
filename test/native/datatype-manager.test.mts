@@ -9,6 +9,21 @@ import {createConstant} from '../../lib/model/Term.mjs';
 import * as P from '../../lib/model/DLPredicate.mjs';
 function fixture(){let em:ExtensionManager,id=1;const owner:ExtensionManagerOwner={needsThingExtension:false,needsRDFSLiteralExtension:false,getCurrentBranchingPoint:()=>({level:0}),mergingManager:{mergeNodes:()=>false},nominalIntroduction:null,tupleAdded:(table,tuple,dep,core)=>em.detectClash(table,tuple,dep,core)};em=new ExtensionManager(owner);return{em,manager:new DatatypeManager({extensionManager:em}),node:()=>new Node(id++,NODE_TYPE.CONCRETE_NODE)};}
 const values=P.internConstantEnumeration([createConstant('0',P.XSD+'integer'),createConstant('1',P.XSD+'integer')]);
+test('datatype delta checks skip object-only windows while explicit full checks remain available',()=>{
+ const {em,node}=fixture(),data=node(),object=new Node(99,NODE_TYPE.NAMED_NODE);
+ class CountedManager extends DatatypeManager {collections=0;override _collectConstraints(value:Node){this.collections++;return super._collectConstraints(value);}}
+ const manager=new CountedManager({extensionManager:em});em.addDataRangeAssertion(values,data,getDependencySet([1]));em.propagateDeltaNew();
+ assert.equal(manager.checkDatatypeConstraints({deltaOnly:true}),false);assert.equal(manager.collections,1);
+ em.propagateDeltaNew();em.addConceptAssertion(P.internAtomicConcept('urn:data:object-only'),object,getDependencySet([2]));em.propagateDeltaNew();
+ assert.equal(manager.checkDatatypeConstraints({deltaOnly:true}),false);assert.equal(manager.collections,1);
+ assert.equal(manager.checkDatatypeConstraints(),false);assert.equal(manager.collections,2);
+});
+test('datatype delta checks include newly derived inequalities before the next window rotation',()=>{
+ const {em,manager,node}=fixture(),a=node(),b=node(),one=P.internConstantEnumeration([createConstant('0',P.XSD+'integer')]);
+ em.addDataRangeAssertion(one,a,getDependencySet([1]));em.addDataRangeAssertion(one,b,getDependencySet([2]));em.propagateDeltaNew();
+ assert.equal(manager.checkDatatypeConstraints({deltaOnly:true}),false);em.propagateDeltaNew();
+ em.addAssertion(P.INEQUALITY,a,b,getDependencySet([3]));assert.equal(manager.checkDatatypeConstraints({deltaOnly:true}),true);assert.deepEqual(em.getClashDependencySet()?.levels,[1,2,3]);
+});
 test('finite path inequalities permit equal values on nonadjacent vertices',()=>{
   const {em,manager,node}=fixture(),a=node(),b=node(),c=node();for(const n of [a,b,c])em.addDataRangeAssertion(values,n,getDependencySet([1]));em.addAssertion(P.INEQUALITY,a,b,getDependencySet([2]));em.addAssertion(P.INEQUALITY,b,c,getDependencySet([3]));assert.equal(manager.checkDatatypeConstraints(),false);assert.equal(em.containsClash(),false);
 });

@@ -45,7 +45,7 @@ const _atoms = new Map<string, Atom>();
  * Interned Atom factory (mirrors Atom.create).
  */
 export function createAtom(predicate: Predicate, ...args: ModelTerm[]): Atom {
-  const key = `${predKey(predicate)}(${args.map(termKey).join(',')})`;
+  const key = JSON.stringify([predKey(predicate),args.map(termKey)]);
   let a = _atoms.get(key);
   if (!a) {
     a = new Atom(predicate, args);
@@ -57,11 +57,12 @@ export function createAtom(predicate: Predicate, ...args: ModelTerm[]): Atom {
 const graphPredicateIDs=new WeakMap<object,number>();let nextGraphPredicateID=0;
 export function predicateInterningKey(p:Predicate):string {
   if(p.kind==='DescriptionGraph'||p.kind==='ExistsDescriptionGraph'){let id=graphPredicateIDs.get(p);if(id===undefined){id=++nextGraphPredicateID;graphPredicateIDs.set(p,id);}return 'graph-predicate:'+id;}
+  if(p.kind==='AtomicRole')return JSON.stringify([p.kind,p.iri,p.isData]);
   return `${p.kind}:${p.toString()}`;
 }
-export function atomInterningKey(atom:Atom):string{return `${predicateInterningKey(atom.dlPredicate)}(${atom.arguments.map(termKey).join(',')})`;}
+export function atomInterningKey(atom:Atom):string{return JSON.stringify([predicateInterningKey(atom.dlPredicate),atom.arguments.map(termKey)]);}
 function predKey(p: Predicate): string {
-  // Predicates are interned themselves; their toString() is a canonical key.
+  // Preserve graph identity and role category as well as ordinary predicate structure.
   return predicateInterningKey(p);
 }
 

@@ -16,8 +16,7 @@ function compareStrings(a: string, b: string): number {
 
 export const IdentityTransformer = Object.freeze({
   transform<T>(element: T): T { return element; },
-  determineRepresentative<T>(oldRepresentative: T, newEquivalentElements: ReadonlyHierarchySet<T>): T {
-    if (newEquivalentElements.has(oldRepresentative)) return oldRepresentative;
+  determineRepresentative<T>(_oldRepresentative: T, newEquivalentElements: ReadonlyHierarchySet<T>): T {
     const first = newEquivalentElements[Symbol.iterator]().next();
     if (first.done) throw new TypeError('Hierarchy transformation has no equivalent representative');
     return first.value;

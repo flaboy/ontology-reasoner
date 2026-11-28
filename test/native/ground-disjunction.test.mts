@@ -11,6 +11,7 @@ import {Node, NODE_TYPE} from '../../lib/tableau/Node.mjs';
 import {PERMANENT, getDependencySet} from '../../lib/tableau/DependencySet.mjs';
 import type {DependencySet} from '../../lib/tableau/DependencySet.mjs';
 import * as P from '../../lib/model/DLPredicate.mjs';
+import {DescriptionGraph,ExistsDescriptionGraph} from '../../lib/model/DescriptionGraph.mjs';
 
 const a=P.internAtomicConcept('urn:disj:A'),b=P.internAtomicConcept('urn:disj:B'),r=P.internAtomicRole('urn:disj:r');
 function fixture() {
@@ -34,6 +35,34 @@ test('ground disjunction headers retain fixed predicate layouts and canonical or
   const header=getHeader(shape);assert.equal(getHeader(shape.map(d=>({...d}))),header);
   assert.deepEqual(header.disjunctStart,[0,1,3]);assert.equal(header.numberOfArguments,6);assert.equal(header.numberOfDisjuncts,3);
   assert.deepEqual(header.getSortedDisjunctIndexes(),[0,1,2]);assert(new GroundDisjunctionHeader(shape));
+});
+test('disjunction learning stays within atomic, negative existential and positive existential partitions',()=>{
+  const negative=P.internAtLeastConcept(1,r,a.getNegation()),positive=P.internAtLeastConcept(1,r,a);
+  const header=new GroundDisjunctionHeader([positive,a,negative,b].map(dlPredicate=>({dlPredicate,arity:dlPredicate.getArity()})));
+  const original=header.getSortedDisjunctIndexes();assert.deepEqual(original,[1,3,2,0]);
+  header.increaseNumberOfBacktrackings(1);assert.deepEqual(header.getSortedDisjunctIndexes(),[3,1,2,0]);
+  assert.deepEqual(original,[1,3,2,0],'An active branch keeps its original choice snapshot');
+  header.increaseNumberOfBacktrackings(3);assert.deepEqual(header.getSortedDisjunctIndexes(),[3,1,2,0],'Ties preserve the existing order');
+  header.increaseNumberOfBacktrackings(3);assert.deepEqual(header.getSortedDisjunctIndexes(),[1,3,2,0]);
+  for(let i=0;i<3;i++)header.increaseNumberOfBacktrackings(2);
+  assert.deepEqual(header.getSortedDisjunctIndexes(),[1,3,2,0]);
+});
+test('same-name description graphs retain separate disjunction header identities',()=>{
+ const first=new DescriptionGraph('urn:disj:same-name',[a],[],new Set([a])),second=new DescriptionGraph('urn:disj:same-name',[a],[],new Set([a]));
+ const left=getHeader([{dlPredicate:ExistsDescriptionGraph.create(first,0),arity:1}]),right=getHeader([{dlPredicate:ExistsDescriptionGraph.create(second,0),arity:1}]);assert.notEqual(left,right);
+});
+test('header identity does not depend on predicate display text and rejects an invalid argument layout',()=>{
+ class DisplayConcept extends P.AtomicConcept {override toString():string{return 'display-only';}}
+ const first=new DisplayConcept('urn:disj:identity:first'),second=new DisplayConcept('urn:disj:identity:second');
+ const left=getHeader([{dlPredicate:first,arity:1}]),right=getHeader([{dlPredicate:second,arity:1}]);assert.notEqual(left,right);
+ assert.throws(()=>getHeader([{dlPredicate:first,arity:2}]),/arity/i);
+});
+test('branch retries report the selected disjunct while keeping the active choice snapshot',()=>{
+ const {tableau}=fixture(),node=new Node(1,NODE_TYPE.NAMED_NODE),third=P.internAtomicConcept('urn:disj:retry:C'),events:string[]=[];
+ const monitored={...tableau,useDisjunctionLearning:true,tableauMonitor:{disjunctProcessingStarted:(_value:GroundDisjunction,index:number)=>events.push('start:'+index),disjunctProcessingFinished:(_value:GroundDisjunction,index:number)=>events.push('finish:'+index)}};
+ const header=new GroundDisjunctionHeader([a,b,third].map(dlPredicate=>({dlPredicate,arity:1}))),disjunction=new GroundDisjunction(header,[node,node,node],PERMANENT),point=new DisjunctionBranchingPoint(monitored,disjunction,header.getSortedDisjunctIndexes());
+ point.startNextChoice(monitored,getDependencySet([2]));point.startNextChoice(monitored,getDependencySet([2]));
+ assert.deepEqual(header.getSortedDisjunctIndexes(),[2,1,0]);assert.deepEqual(events,['start:1','finish:1','start:2','finish:2']);
 });
 test('ground disjunction satisfaction follows canonical model nodes rather than stale assertion locations',()=>{
   const {tableau}=fixture(),root=new Node(1,NODE_TYPE.NAMED_NODE),original=merged(2,root,4);

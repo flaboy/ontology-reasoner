@@ -52,6 +52,21 @@ test('RDF property ID reifies the actual statement and enforces unique resolved 
  assert.equal(graph.size,5);assert.deepEqual(keys(graph.objects(iri(ex+'#claim'),rdf+'subject')),keys([iri(ex+'s')]));assert.deepEqual(keys(graph.objects(iri(ex+'#claim'),rdf+'predicate')),keys([iri(ex+'p')]));assert.deepEqual(keys(graph.objects(iri(ex+'#claim'),rdf+'object')),keys([lit('v')]));
  assert.throws(()=>readRDFXML(document('<rdf:Description rdf:ID="same"/><rdf:Description rdf:ID="same"/>')),/Duplicate rdf:ID/);
 });
+test('Explicit OWLAPI RDF/XML mode merges repeated ID subjects without dropping their statements',()=>{
+ const source=document('<rdf:Description rdf:ID="same"><ex:p>a</ex:p></rdf:Description><rdf:Description rdf:ID="same"><ex:q>b</ex:q></rdf:Description>');
+ assert.throws(()=>readRDFXML(source),/Duplicate rdf:ID/);
+ const graph=readRDFXML(source,{parsingMode:'owlapi'});
+ assert.deepEqual(keys(graph.objects(iri(ex+'#same'),ex+'p')),keys([lit('a')]));
+ assert.deepEqual(keys(graph.objects(iri(ex+'#same'),ex+'q')),keys([lit('b')]));assert.equal(graph.size,2);
+});
+test('OWLAPI ID compatibility preserves decimal fragments while strict ID and subject-conflict validation remain available',()=>{
+ const source=document('<rdf:Description rdf:ID="1.0"><ex:p rdf:ID="2.0">v</ex:p></rdf:Description>');
+ assert.throws(()=>readRDFXML(source),/Invalid rdf:ID/);
+ const graph=readRDFXML(source,{parsingMode:'owlapi'});
+ assert.deepEqual(keys(graph.objects(iri(ex+'#1.0'),ex+'p')),keys([lit('v')]));
+ assert.deepEqual(keys(graph.objects(iri(ex+'#2.0'),rdf+'subject')),keys([iri(ex+'#1.0')]));
+ assert.throws(()=>readRDFXML(document('<rdf:Description rdf:about="s" rdf:ID="1.0"/>'),{parsingMode:'owlapi'}),/Conflicting RDF subject/);
+});
 test('RDF XMLLiteral includes namespace context, comments and no RDF language tag',()=>{
  const graph=readRDFXML(document('<rdf:Description rdf:about="s"><ex:p rdf:parseType="Literal"><ex:b>text<!--c--></ex:b></ex:p></rdf:Description>','xml:lang="en"'));assert.deepEqual(keys(graph.objects(iri(ex+'s'),ex+'p')),keys([lit('<ex:b xmlns:ex="'+ex+'">text<!--c--></ex:b>',rdf+'XMLLiteral')]));
 });
