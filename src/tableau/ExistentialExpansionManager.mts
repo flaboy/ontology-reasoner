@@ -1,36 +1,45 @@
-'use strict';
+import { AtomicRole, InverseRole, AtLeastConcept, INEQUALITY, internInverseRole } from '../model/DLPredicate.mjs';
+import type { Role, AtLeastDataRange } from '../model/DLPredicate.mjs';
+import type { Atom } from '../model/Atom.mjs';
+import type { DLOntology } from '../model/DLOntology.mjs';
+import type { Node, ExistentialRestriction } from './Node.mjs';
+import type { BranchingPoint } from './BranchingPoint.mjs';
+import type { DependencySet } from './DependencySet.mjs';
+import type { ExtensionManager } from './ExtensionManager.mjs';
+import type { ExtensionEntry, TernaryTuple } from './ExtensionTable.mjs';
 
-// ---------------------------------------------------------------------------
-// tableau/ExistentialExpansionManager.js — creates successors for ≥n R.C.
-//
-// Mirrors org.semanticweb.HermiT.tableau.ExistentialExpansionManager.
-//
-// Responsibilities:
-//   • markExistentialProcessed — record that a restriction on a node has been
-//     expanded (with branching-point undo, so backtracking re-opens it).
-//   • tryFunctionalExpansion — if R (or a super-role) is functional and the
-//     cardinality is 1, reuse the existing R-successor instead of creating a
-//     fresh node; if cardinality > 1 and R is functional, that is a clash.
-//   • doNormalExpansion — create n fresh successors (tree nodes for object
-//     roles, concrete nodes for data roles) with pairwise Inequality.
-//
-// The expansion strategy (IndividualReuseStrategy) calls expand(); this class
-// provides the mechanical node creation.
-// ---------------------------------------------------------------------------
+export interface ExistentialExpansionTableau {
+  readonly extensionManager: ExtensionManager;
+  getCurrentBranchingPoint(): Pick<BranchingPoint, 'level'> | undefined;
+  createNewTreeNode(dependencySet: DependencySet, parent: Node): Node;
+  createNewConcreteNode(dependencySet: DependencySet, parent: Node): Node;
+}
+export interface ProcessedExistential {
+  readonly existentialConcept: ExistentialRestriction;
+  readonly forNode: Node;
+}
+export interface FunctionalSuccessor {
+  readonly node: Node;
+  readonly dependencySet: DependencySet;
+}
+function roleOf(atom: Atom | undefined): AtomicRole {
+  const predicate = atom?.dlPredicate;
+  if (!(predicate instanceof AtomicRole)) throw new TypeError('Recognized role axiom is missing its atomic role');
+  return predicate;
+}
 
-const {
-  AtomicRole,
-  InverseRole,
-  AtLeastConcept,
-  INEQUALITY,
-  internInverseRole
-} = require('../../lib/model/DLPredicate.mjs');
-
-class ExistentialExpansionManager {
+export class ExistentialExpansionManager {
+  readonly tableau: ExistentialExpansionTableau;
+  readonly extensionManager: ExtensionManager;
+  readonly expandedExistentials: ProcessedExistential[];
+  indicesByBranchingPoint: (number | undefined)[];
+  readonly functionalRoles: Map<Role, Role[]>;
+  declaredFunctionalRoles: Set<Role>;
+  readonly auxiliaryNodes: Node[];
   /**
    * @param {Tableau} tableau
    */
-  constructor(tableau) {
+  constructor(tableau: ExistentialExpansionTableau) {
     this.tableau = tableau;
     this.extensionManager = tableau.extensionManager;
 
@@ -41,11 +50,23 @@ class ExistentialExpansionManager {
     this.indicesByBranchingPoint = [0];
 
     // role → array of "relevant roles" (sub-roles of functional super-roles)
-    this.functionalRoles = new Map();
+    this.functionalRoles = new Map<Role, Role[]>();
     // set of roles declared functional (directly or via inverse functionality)
-    this.declaredFunctionalRoles = new Set();
+    this.declaredFunctionalRoles = new Set<Role>();
 
     this.auxiliaryNodes = [];
+  }
+
+  private currentLevel(): number {
+    const point = this.tableau.getCurrentBranchingPoint();
+    if (point === undefined) throw new TypeError('Expansion checkpoint requires a current branching point');
+    return point.level;
+  }
+
+  private restrictionDependency(restriction: ExistentialRestriction, node: Node): DependencySet {
+    const dependency = this.extensionManager.getConceptAssertionDependencySet(restriction, node);
+    if (dependency === null) throw new TypeError('Existential restriction requires its source assertion');
+    return dependency;
   }
 
   // ---- functional-role analysis (updateFunctionalRoles) ----------------------
@@ -58,31 +79,31 @@ class ExistentialExpansionManager {
    * edges for inverse inclusions), closes it transitively, then for every role
    * collects the sub-roles of its functional super-roles as "relevant roles".
    */
-  updateFunctionalRoles(dlOntology) {
-    const superRoleEdges = new Map(); // role → Set(superroles)
-    const declaredFunctional = new Set();
+  updateFunctionalRoles(dlOntology: DLOntology) {
+    const superRoleEdges = new Map<Role, Set<Role>>(); // role → Set(superroles)
+    const declaredFunctional = new Set<Role>();
 
-    const addEdge = (from, to) => {
+    const addEdge = (from: Role, to: Role) => {
       let s = superRoleEdges.get(from);
-      if (!s) { s = new Set(); superRoleEdges.set(from, s); }
+      if (!s) { s = new Set<Role>(); superRoleEdges.set(from, s); }
       s.add(to);
     };
 
     for (const clause of dlOntology.dlClauses) {
       if (clause.isAtomicRoleInclusion()) {
-        const subrole = clause.bodyAtoms[0].dlPredicate;
-        const superrole = clause.headAtoms[0].dlPredicate;
+        const subrole = roleOf(clause.bodyAtoms[0]);
+        const superrole = roleOf(clause.headAtoms[0]);
         addEdge(subrole, superrole);
         addEdge(inverseOf(subrole), inverseOf(superrole));
       } else if (clause.isAtomicRoleInverseInclusion()) {
-        const subrole = clause.bodyAtoms[0].dlPredicate;
-        const superrole = clause.headAtoms[0].dlPredicate;
+        const subrole = roleOf(clause.bodyAtoms[0]);
+        const superrole = roleOf(clause.headAtoms[0]);
         addEdge(subrole, inverseOf(superrole));
         addEdge(inverseOf(subrole), superrole);
       } else if (clause.isFunctionalityAxiom()) {
-        declaredFunctional.add(clause.bodyAtoms[0].dlPredicate);
+        declaredFunctional.add(roleOf(clause.bodyAtoms[0]));
       } else if (clause.isInverseFunctionalityAxiom()) {
-        declaredFunctional.add(inverseOf(clause.bodyAtoms[0].dlPredicate));
+        declaredFunctional.add(inverseOf(roleOf(clause.bodyAtoms[0])));
       }
     }
 
@@ -98,7 +119,7 @@ class ExistentialExpansionManager {
     let changed = true;
     while (changed) {
       changed = false;
-      for (const [role, supers] of superRoleEdges) {
+      for (const supers of superRoleEdges.values()) {
         for (const sup of [...supers]) {
           const supSupers = superRoleEdges.get(sup);
           if (supSupers) {
@@ -111,11 +132,11 @@ class ExistentialExpansionManager {
     }
 
     // subRoleGraph = inverse of superRoleGraph.
-    const subRoleEdges = new Map(); // role → Set(subroles)
+    const subRoleEdges = new Map<Role, Set<Role>>(); // role → Set(subroles)
     for (const [role, supers] of superRoleEdges) {
       for (const sup of supers) {
         let s = subRoleEdges.get(sup);
-        if (!s) { s = new Set(); subRoleEdges.set(sup, s); }
+        if (!s) { s = new Set<Role>(); subRoleEdges.set(sup, s); }
         s.add(role);
       }
     }
@@ -124,8 +145,8 @@ class ExistentialExpansionManager {
     this.functionalRoles.clear();
     this.declaredFunctionalRoles = declaredFunctional;
     for (const role of superRoleEdges.keys()) {
-      const relevant = new Set();
-      const supers = superRoleEdges.get(role) || new Set();
+      const relevant = new Set<Role>();
+      const supers = superRoleEdges.get(role) || new Set<Role>();
       for (const sup of supers) {
         if (declaredFunctional.has(sup)) {
           const subs = subRoleEdges.get(sup);
@@ -138,21 +159,23 @@ class ExistentialExpansionManager {
 
   // ---- existential bookkeeping ----------------------------------------------
 
-  markExistentialProcessed(existentialConcept, forNode) {
+  markExistentialProcessed(existentialConcept: ExistentialRestriction, forNode: Node) {
     this.expandedExistentials.push({ existentialConcept, forNode });
     forNode.removeFromUnprocessedExistentials(existentialConcept);
   }
 
   branchingPointPushed() {
-    const level = this.tableau.getCurrentBranchingPoint().level;
+    const level = this.currentLevel();
     this.indicesByBranchingPoint[level] = this.expandedExistentials.length;
   }
 
   backtrack() {
-    const level = this.tableau.getCurrentBranchingPoint().level;
+    const level = this.currentLevel();
     const newSize = this.indicesByBranchingPoint[level] || 0;
     for (let i = this.expandedExistentials.length - 1; i >= newSize; i--) {
-      const { existentialConcept, forNode } = this.expandedExistentials[i];
+      const entry = this.expandedExistentials[i];
+      if (entry === undefined) throw new Error('Missing processed existential');
+      const { existentialConcept, forNode } = entry;
       forNode.addToUnprocessedExistentials(existentialConcept);
     }
     this.expandedExistentials.length = newSize;
@@ -171,14 +194,12 @@ class ExistentialExpansionManager {
    * reuse the existing successor. If cardinality > 1 and the role is
    * functional, set a clash. Returns true if it handled the expansion.
    */
-  tryFunctionalExpansion(atLeast, forNode) {
+  tryFunctionalExpansion(atLeast: ExistentialRestriction, forNode: Node): boolean {
     if (atLeast.number === 1) {
       const found = this._getFunctionalExpansionNode(atLeast.onRole, forNode);
       if (found) {
         const { node: functionalityNode, dependencySet: roleDs } = found;
-        const unionDs = this.extensionManager
-          .getConceptAssertionDependencySet(atLeast, forNode)
-          .union(roleDs);
+        const unionDs = this.restrictionDependency(atLeast, forNode).union(roleDs);
         this.extensionManager.addRoleAssertion(atLeast.onRole, forNode, functionalityNode, unionDs);
         if (atLeast instanceof AtLeastConcept) {
           this.extensionManager.addConceptAssertion(atLeast.toConcept, functionalityNode, unionDs);
@@ -188,7 +209,7 @@ class ExistentialExpansionManager {
         return true;
       }
     } else if (atLeast.number > 1 && this.functionalRoles.has(atLeast.onRole)) {
-      const ds = this.extensionManager.getConceptAssertionDependencySet(atLeast, forNode);
+      const ds = this.restrictionDependency(atLeast, forNode);
       this.extensionManager.setClash(ds);
       return true;
     }
@@ -199,12 +220,12 @@ class ExistentialExpansionManager {
    * Find an existing successor of forNode via a functional (relevant) role.
    * Returns {node, dependencySet} or null.
    */
-  _getFunctionalExpansionNode(role, forNode) {
+  _getFunctionalExpansionNode(role: Role, forNode: Node): FunctionalSuccessor | null {
     const relevantRoles = this.functionalRoles.get(role);
     if (!relevantRoles) return null;
     const ternary = this.extensionManager.ternaryTable;
     for (const relevantRole of relevantRoles) {
-      let entries, toIndex;
+      let entries: ExtensionEntry<TernaryTuple>[], toIndex: 1 | 2;
       if (relevantRole instanceof AtomicRole) {
         entries = ternary.retrieve(relevantRole, [forNode, null]);
         toIndex = 2;
@@ -213,8 +234,9 @@ class ExistentialExpansionManager {
         entries = ternary.retrieve(relevantRole.inverseRole, [null, forNode]);
         toIndex = 1;
       }
-      if (entries.length > 0) {
-        return { node: entries[0].tuple[toIndex], dependencySet: entries[0].dependencySet };
+      const first = entries[0];
+      if (first !== undefined) {
+        return { node: first.tuple[toIndex], dependencySet: first.dependencySet };
       }
     }
     return null;
@@ -223,8 +245,8 @@ class ExistentialExpansionManager {
   // ---- normal expansion ------------------------------------------------------
 
   /** Create fresh successors for ≥n R.C (object role). */
-  doNormalExpansionConcept(atLeastConcept, forNode) {
-    const ds = this.extensionManager.getConceptAssertionDependencySet(atLeastConcept, forNode);
+  doNormalExpansionConcept(atLeastConcept: AtLeastConcept, forNode: Node): void {
+    const ds = this.restrictionDependency(atLeastConcept, forNode);
     const cardinality = atLeastConcept.number;
     this.auxiliaryNodes.length = 0;
     for (let i = 0; i < cardinality; i++) {
@@ -237,8 +259,8 @@ class ExistentialExpansionManager {
   }
 
   /** Create fresh successors for ≥n R.D (data role). */
-  doNormalExpansionDataRange(atLeastDataRange, forNode) {
-    const ds = this.extensionManager.getConceptAssertionDependencySet(atLeastDataRange, forNode);
+  doNormalExpansionDataRange(atLeastDataRange: AtLeastDataRange, forNode: Node): void {
+    const ds = this.restrictionDependency(atLeastDataRange, forNode);
     const cardinality = atLeastDataRange.number;
     this.auxiliaryNodes.length = 0;
     for (let i = 0; i < cardinality; i++) {
@@ -250,18 +272,20 @@ class ExistentialExpansionManager {
     this._addPairwiseInequalities(ds);
   }
 
-  _addPairwiseInequalities(ds) {
+  _addPairwiseInequalities(ds: DependencySet): void {
     const nodes = this.auxiliaryNodes;
     for (let outer = 0; outer < nodes.length; outer++) {
       for (let inner = outer + 1; inner < nodes.length; inner++) {
-        this.extensionManager.addAssertion(INEQUALITY, nodes[outer], nodes[inner], ds);
+        const first = nodes[outer], second = nodes[inner];
+        if (first === undefined || second === undefined) throw new Error('Missing expansion successor');
+        this.extensionManager.addAssertion(INEQUALITY, first, second, ds);
       }
     }
     nodes.length = 0;
   }
 
   /** Dispatch: functional reuse first, else create fresh successors. */
-  expand(atLeast, forNode) {
+  expand(atLeast: ExistentialRestriction, forNode: Node): void {
     if (!this.tryFunctionalExpansion(atLeast, forNode)) {
       if (atLeast instanceof AtLeastConcept) this.doNormalExpansionConcept(atLeast, forNode);
       else this.doNormalExpansionDataRange(atLeast, forNode);
@@ -269,9 +293,8 @@ class ExistentialExpansionManager {
   }
 }
 
-function inverseOf(role) {
+function inverseOf(role: Role): Role {
   if (role instanceof InverseRole) return role.inverseRole;
   return internInverseRole(role);
 }
 
-module.exports = { ExistentialExpansionManager };

@@ -328,6 +328,14 @@
     "./src/tableau/NominalIntroductionManager.js": {
       "types": "./lib/tableau/NominalIntroductionManager.d.mts",
       "default": "./lib/tableau/NominalIntroductionManager.mjs"
+    },
+    "./src/tableau/ExistentialExpansionManager": {
+      "types": "./lib/tableau/ExistentialExpansionManager.d.mts",
+      "default": "./lib/tableau/ExistentialExpansionManager.mjs"
+    },
+    "./src/tableau/ExistentialExpansionManager.js": {
+      "types": "./lib/tableau/ExistentialExpansionManager.d.mts",
+      "default": "./lib/tableau/ExistentialExpansionManager.mjs"
     }
   },
   "scripts": {

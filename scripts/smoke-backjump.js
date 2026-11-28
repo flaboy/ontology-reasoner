@@ -37,7 +37,7 @@
 const E = require('../lib/owl/OWLExpressions.mjs');
 const { createReasoner } = require('../src/reasoner/Reasoner');
 const { ExtensionTable } = require('../lib/tableau/ExtensionTable.mjs');
-const { ExistentialExpansionManager } = require('../src/tableau/ExistentialExpansionManager');
+const { ExistentialExpansionManager } = require('../lib/tableau/ExistentialExpansionManager.mjs');
 const { NominalIntroductionManager } = require('../lib/tableau/NominalIntroductionManager.mjs');
 const { internAtomicConcept } = require('../lib/model/DLPredicate.mjs');
 const { PERMANENT, getDependencySet } = require('../lib/tableau/DependencySet.mjs');

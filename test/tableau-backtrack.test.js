@@ -19,7 +19,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { ExtensionTable } = require('../lib/tableau/ExtensionTable.mjs');
-const { ExistentialExpansionManager } = require('../src/tableau/ExistentialExpansionManager');
+const { ExistentialExpansionManager } = require('../lib/tableau/ExistentialExpansionManager.mjs');
 const { NominalIntroductionManager } = require('../lib/tableau/NominalIntroductionManager.mjs');
 const { internAtomicConcept } = require('../lib/model/DLPredicate.mjs');
 const { PERMANENT, getDependencySet } = require('../lib/tableau/DependencySet.mjs');

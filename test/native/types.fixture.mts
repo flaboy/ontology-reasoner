@@ -371,3 +371,26 @@ typedNominal.indicesByBranchingPoint[1]=[0,1,[]];
 typedNominal.getNIRootFor(dependencies.emptySet(),typedModelNode,typedAnnotatedEquality,'1');
 // @ts-expect-error negative type oracle: nominal branching anchors use actual model nodes
 new NominalIntroductionBranchingPoint(nominalTableau,typedNominal,typedModelNode,OWL.namedIndividual('urn:i'),typedModelNode,typedAnnotatedEquality);
+
+import {ExistentialExpansionManager} from '../../lib/tableau/ExistentialExpansionManager.mjs';
+import type {ExistentialExpansionTableau} from '../../lib/tableau/ExistentialExpansionManager.mjs';
+declare const existentialTableau: ExistentialExpansionTableau;
+const typedExpansion=new ExistentialExpansionManager(existentialTableau);
+const typedObjectRestriction=ModelP.internAtLeastConcept(1,internAtomicRole('urn:r'),internAtomicConcept('urn:a'));
+const typedDataRestriction=ModelP.internAtLeastDataRange(1,internAtomicRole('urn:data'),ModelP.RDFS_LITERAL);
+// @ts-expect-error negative type oracle: processed work entries contain existential restrictions rather than atomic concepts
+typedExpansion.markExistentialProcessed(internAtomicConcept('urn:a'),typedModelNode);
+// @ts-expect-error negative type oracle: object expansion cannot consume data restrictions
+typedExpansion.doNormalExpansionConcept(typedDataRestriction,typedModelNode);
+// @ts-expect-error negative type oracle: data expansion cannot consume object restrictions
+typedExpansion.doNormalExpansionDataRange(typedObjectRestriction,typedModelNode);
+// @ts-expect-error negative type oracle: functional-role analysis consumes an actual DLOntology
+typedExpansion.updateFunctionalRoles([typedHyperClause]);
+// @ts-expect-error negative type oracle: functionality graphs contain model roles rather than class predicates
+typedExpansion.functionalRoles.set(internAtomicConcept('urn:a'),[]);
+// @ts-expect-error negative type oracle: expansion buffers retain actual model nodes
+typedExpansion.auxiliaryNodes.push({nodeID:1});
+// @ts-expect-error negative type oracle: rollback work entries include the complete original model node
+typedExpansion.expandedExistentials.push({existentialConcept:typedObjectRestriction,forNode:OWL.namedIndividual('urn:i')});
+// @ts-expect-error negative type oracle: node creation propagates a real DependencySet
+existentialTableau.createNewTreeNode(new Set([1]),typedModelNode);
