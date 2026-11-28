@@ -7,8 +7,12 @@ import {owlApiAxiomText} from './owlapi-renderer.ts';
 type State = OWLAxioms;
 const require=createRequire(import.meta.url);
 const {OWLNormalization}=require('../../../src/structural/OWLNormalization.js') as {OWLNormalization:new(state:State,index:number)=>{processOntology:(model:SourceModel)=>unknown}};
-export function normalizedAxiomStrings(model:SourceModel):Set<string>{
+export function normalizedState(model:SourceModel):OWLAxioms{
   const state=new OWLAxioms();new OWLNormalization(state,0).processOntology(model);
+  return state;
+}
+export function normalizedAxiomStrings(model:SourceModel):Set<string>{
+  const state=normalizedState(model);
   const axioms:unknown[]=[];
   for(const inclusion of state.conceptInclusions){
     if(!inclusion.length)throw new AdapterNotSupportedError('empty OWLAPI union constructor not yet ported');

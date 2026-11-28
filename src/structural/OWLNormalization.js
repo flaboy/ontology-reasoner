@@ -965,7 +965,6 @@ class OWLNormalization {
       case AT.DATATYPE_DEFINITION: {
         const dtIri = E.iriString(axiom.datatype.iri || axiom.datatype.getIRI());
         axioms.definedDatatypesIRIs.add(dtIri);
-        axioms.classes.add(axiom.datatype); // keep the datatype in the signature
         dataRangeInclusions.push([this.negativeDataRange(axiom.datatype), this.positiveDataRange(axiom.dataRange)]);
         dataRangeInclusions.push([this.negativeDataRange(axiom.dataRange), this.positiveDataRange(axiom.datatype)]);
         return;
