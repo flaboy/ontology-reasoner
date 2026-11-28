@@ -1,3 +1,9 @@
+# Ontology Reasoner
+
+Maintained fork of [skaterqiang/dl-js-reasoner](https://github.com/skaterqiang/dl-js-reasoner), published package identity `@flaboy/ontology-reasoner`. Original author attribution and LGPL-3.0-or-later license are retained. The inherited CLI executable remains `dl-js-reasoner`.
+
+This integration preserves the upstream algorithms. Known parsing, datatype precision, completeness and portability limitations are not resolved by the package rename. Current source is JavaScript; TypeScript migration and typed production integration are separate work. This fork is not yet a validated complete replacement for HermiT.
+
 # DL-JS-REASONER
 
 A **hypertableau OWL 2 DL reasoner in pure JavaScript**, modelled closely on
@@ -29,7 +35,7 @@ with protege-js and reason over it with this package.
 ## Install
 
 ```bash
-npm install dl-js-reasoner
+npm install @flaboy/ontology-reasoner
 ```
 
 `@skaterqiang/protege-js` is an **optional** peer dependency. You only need it
@@ -46,7 +52,7 @@ Requires Node.js ≥ 18. No native modules, no WASM, no network access.
 
 ```js
 const protege = require('@skaterqiang/protege-js');
-const { reasonerFor } = require('dl-js-reasoner');
+const { reasonerFor } = require('@flaboy/ontology-reasoner');
 
 const ontology = new protege.OntologyLoader().loadFromFile('sample/ontologies/bfo.owl');
 
@@ -67,7 +73,7 @@ strings** (or protege-js `OWLLiteral`s for data-property values).
 ### Without protege-js (build axioms in memory)
 
 ```js
-const { createReasoner, E } = require('dl-js-reasoner');
+const { createReasoner, E } = require('@flaboy/ontology-reasoner');
 
 const EX = 'http://example.org/#';
 const Person = E.owlClass(EX + 'Person');
@@ -100,7 +106,7 @@ Run `npm run demo` for a full guided tour.
 ## Public API
 
 ```js
-const DL = require('dl-js-reasoner');
+const DL = require('@flaboy/ontology-reasoner');
 ```
 
 ### Entry points
@@ -212,7 +218,7 @@ with a `TableauMonitorFork` so each hook reaches both (exactly as HermiT does).
 An unknown value throws rather than being silently ignored.
 
 ```js
-const { createReasoner, CountingMonitor, TABLEAU_MONITOR_TYPE } = require('dl-js-reasoner');
+const { createReasoner, CountingMonitor, TABLEAU_MONITOR_TYPE } = require('@flaboy/ontology-reasoner');
 
 // Built-in counting monitor, selected by enum:
 const r = createReasoner(ontology, { tableauMonitorType: TABLEAU_MONITOR_TYPE.TIMING });
@@ -374,7 +380,7 @@ expose no query API over it.
 The everyday route is the spec-based one:
 
 ```js
-const { reasonerFor } = require('dl-js-reasoner');
+const { reasonerFor } = require('@flaboy/ontology-reasoner');
 const r = reasonerFor(ontology);
 
 // Every person and the city they live in.
@@ -457,7 +463,7 @@ const {
   createReasoner, DatalogEngine, ConjunctiveQuery,
   CollectingQueryResultCollector, createAtom, createVariable,
   DLPredicate: P
-} = require('dl-js-reasoner');
+} = require('@flaboy/ontology-reasoner');
 
 const engine = new DatalogEngine(reasoner.getDLOntology());
 engine.materialize();                       // idempotent; false iff inconsistent
@@ -581,7 +587,7 @@ the real streams, and **returns the exit code** instead of calling
 `process.exit`. That is how the test suite drives it.
 
 ```js
-const { CommandLine, CliWriter } = require('dl-js-reasoner');
+const { CommandLine, CliWriter } = require('@flaboy/ontology-reasoner');
 
 const stdout = new CliWriter.StringWriter();
 const stderr = new CliWriter.StringWriter();
