@@ -21,7 +21,7 @@
  * subsumption test.
  */
 
-const { Graph } = require('../graph/Graph');
+const { Graph } = require('../../lib/graph/Graph.mjs');
 const { Hierarchy } = require('./Hierarchy');
 const { DeterministicClassification, GraphNode } = require('./DeterministicClassification');
 const { createAnonymousIndividual } = require('../model/Term');

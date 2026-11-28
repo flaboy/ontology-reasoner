@@ -1,4 +1,3 @@
-'use strict';
 /**
  * A directed graph over arbitrary elements, used by the classification code to
  * accumulate known / possible subsumptions.
@@ -9,31 +8,19 @@
  * callers mutating it (`removeAll`, `clear`), so this port does too.
  */
 
-const EMPTY = Object.freeze(new Set());
+const EMPTY: ReadonlySet<never> = Object.freeze(new Set<never>());
 
-class Graph {
-  constructor() {
-    /** @type {Set<*>} */
-    this.elements = new Set();
-    /** @type {Map<*, Set<*>>} */
-    this.successorsByNodes = new Map();
-  }
+export class Graph<T> {
+  readonly elements = new Set<T>();
+  readonly successorsByNodes = new Map<T, Set<T>>();
 
-  /**
-   * @param {*} from
-   * @param {*} to
-   */
-  addEdge(from, to) {
+  addEdge(from: T, to: T): void {
     this._successorsOf(from).add(to);
     this.elements.add(from);
     this.elements.add(to);
   }
 
-  /**
-   * @param {*} from
-   * @param {Iterable<*>} to
-   */
-  addEdges(from, to) {
+  addEdges(from: T, to: Iterable<T>): void {
     const successors = this._successorsOf(from);
     for (const t of to) {
       successors.add(t);
@@ -42,9 +29,9 @@ class Graph {
     this.elements.add(from);
   }
 
-  _successorsOf(from) {
+  _successorsOf(from: T): Set<T> {
     let s = this.successorsByNodes.get(from);
-    if (!s) { s = new Set(); this.successorsByNodes.set(from, s); }
+    if (!s) { s = new Set<T>(); this.successorsByNodes.set(from, s); }
     return s;
   }
 
@@ -55,22 +42,21 @@ class Graph {
    * frozen empty set when the node has none (HermiT returns
    * `Collections.emptySet()`).
    *
-   * NOTE: mutating the returned empty set throws — callers that intend to
-   * mutate must use {@link mutableSuccessors}.
+   * Callers that intend to mutate must use {@link mutableSuccessors}.
    */
-  getSuccessors(node) {
+  getSuccessors(node: T): ReadonlySet<T> {
     return this.successorsByNodes.get(node) || EMPTY;
   }
 
   /** Like {@link getSuccessors} but always returns a mutable, owned set. */
-  mutableSuccessors(node) { return this._successorsOf(node); }
+  mutableSuccessors(node: T): Set<T> { return this._successorsOf(node); }
 
   /** Replace every successor set with its transitive closure. */
   transitivelyClose() {
     for (const reachable of this.successorsByNodes.values()) {
       const toProcess = [...reachable];
       while (toProcess.length > 0) {
-        const elementOnPath = toProcess.pop();
+        const elementOnPath = toProcess.pop()!;
         const elementOnPathSuccessors = this.successorsByNodes.get(elementOnPath);
         if (elementOnPathSuccessors) {
           for (const successor of elementOnPathSuccessors) {
@@ -84,18 +70,16 @@ class Graph {
     }
   }
 
-  /** @returns {Graph} a copy with every edge reversed */
   getInverse() {
-    const result = new Graph();
+    const result = new Graph<T>();
     for (const [from, successors] of this.successorsByNodes) {
       for (const successor of successors) result.addEdge(successor, from);
     }
     return result;
   }
 
-  /** @returns {Graph} a deep copy */
   clone() {
-    const result = new Graph();
+    const result = new Graph<T>();
     for (const element of this.elements) result.elements.add(element);
     for (const [from, successors] of this.successorsByNodes) {
       for (const successor of successors) result.addEdge(from, successor);
@@ -104,7 +88,7 @@ class Graph {
   }
 
   /** Remove `elements` as both nodes and edge endpoints. */
-  removeElements(elements) {
+  removeElements(elements: Iterable<T>): void {
     for (const element of elements) {
       this.elements.delete(element);
       this.successorsByNodes.delete(element);
@@ -113,12 +97,12 @@ class Graph {
   }
 
   /** True iff `toNode` is reachable from `fromNode` (or they are equal). */
-  isReachableSuccessor(fromNode, toNode) {
+  isReachableSuccessor(fromNode: T, toNode: T): boolean {
     if (fromNode === toNode) return true;
-    const visited = new Set();
+    const visited = new Set<T>();
     const toVisit = [fromNode];
     while (toVisit.length > 0) {
-      const current = toVisit.shift();
+      const current = toVisit.shift()!;
       const successors = this.getSuccessors(current);
       if (successors.has(toNode)) return true;
       if (!visited.has(current)) {
@@ -131,13 +115,12 @@ class Graph {
 
   /**
    * Every node reachable from `fromNode`, INCLUDING `fromNode` itself.
-   * @returns {Set<*>}
    */
-  getReachableSuccessors(fromNode) {
-    const result = new Set();
+  getReachableSuccessors(fromNode: T): Set<T> {
+    const result = new Set<T>();
     const toVisit = [fromNode];
     while (toVisit.length > 0) {
-      const current = toVisit.shift();
+      const current = toVisit.shift()!;
       if (!result.has(current)) {
         result.add(current);
         for (const s of this.getSuccessors(current)) toVisit.push(s);
@@ -154,5 +137,3 @@ class Graph {
     return parts.join('\n');
   }
 }
-
-module.exports = { Graph };

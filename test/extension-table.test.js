@@ -27,7 +27,7 @@ const assert = require('node:assert/strict');
 
 const { ExtensionTable, tupleKey } = require('../src/tableau/ExtensionTable');
 const { internAtomicConcept } = require('../src/model/DLPredicate');
-const { PERMANENT, getDependencySet } = require('../src/tableau/DependencySet');
+const { PERMANENT, getDependencySet } = require('../lib/tableau/DependencySet.mjs');
 const { EX } = require('./helpers');
 
 function stubTable() {

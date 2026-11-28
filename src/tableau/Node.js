@@ -10,7 +10,7 @@
 // canonical representative via `mergedInto`.
 // ---------------------------------------------------------------------------
 
-const { PERMANENT } = require('./DependencySet');
+const { PERMANENT } = require('../../lib/tableau/DependencySet.mjs');
 
 // Mirrors org.semanticweb.HermiT.tableau.NodeType. Each type carries three
 // flags HermiT relies on:

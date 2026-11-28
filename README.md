@@ -2,7 +2,7 @@
 
 Maintained fork of [skaterqiang/dl-js-reasoner](https://github.com/skaterqiang/dl-js-reasoner), npm package identity `@flaboy/ontology-reasoner`. Original author attribution and LGPL-3.0-or-later license are retained. The inherited CLI executable remains `dl-js-reasoner`.
 
-This integration preserves the upstream algorithms. Known parsing, datatype precision, completeness and portability limitations are not resolved by the package rename. Current source is JavaScript; TypeScript migration and typed production integration are separate work. This fork is not yet a validated complete replacement for HermiT.
+This integration preserves the upstream algorithms. Known parsing, datatype precision, completeness and portability limitations are not resolved by the package rename. The engine requires strict TypeScript implementation and implementation-generated declarations. Graph, dependency sets and blocking label sets are implemented in TypeScript; 58 engine modules and 33 test/script/entry files still contain handwritten JavaScript. The native-source gate fails until this remainder and the legacy declaration/CommonJS bridges are removed. This fork is not yet a validated complete replacement for HermiT.
 
 # DL-JS-REASONER
 
@@ -42,7 +42,7 @@ npm install @flaboy/ontology-reasoner
 if you want to parse `.owl`/`.rdf`/`.ofn` files; if you build axioms with the
 bundled `OWLExpressions` factories, nothing else is required.
 
-Requires Node.js ≥ 18. No native modules, no WASM, no network access.
+Requires Node.js >=24.22.3 <25. No native modules, no WASM, no network access.
 
 ---
 
@@ -987,7 +987,7 @@ npm run smoke     # just the smoke chain under scripts/
 ```
 
 `npm run test:unit` runs `test/*.test.js` with the built-in Node test runner
-(Node ≥ 18) — **363 tests**. It covers the branching-point snapshot invariants
+(Node >=24.22.3 <25) — **363 tests**. It covers the branching-point snapshot invariants
 (absolute-level indexing in `ExtensionTable` / `ExistentialExpansionManager` /
 `NominalIntroductionManager`), the dependency-set non-mutation rule,
 `DatatypeDefinition` semantics, the concrete-domain constraint solver
@@ -1192,4 +1192,18 @@ GPL-3.0 it incorporates by reference) is in [`LICENSE`](LICENSE).
 
 ## TypeScript application contract
 
-The package root exports declarations from `types/index.d.ts` for the application-facing reasoner, configuration, result containers and OWL factories. They support strict NodeNext and Bundler consumers without ambient module shims or `skipLibCheck`. Advanced tableau internals and deep imports are not covered by this contract. The inherited engine is still JavaScript; these declarations do not constitute a completed TypeScript implementation migration or HermiT equivalence.
+The package root exports declarations from `types/index.d.ts` for the application-facing reasoner, configuration, result containers and OWL factories. They support strict NodeNext and Bundler consumers without ambient module shims or `skipLibCheck`. Advanced tableau internals and deep imports are not covered by this contract. The graph, dependency-set and blocking-label deep exports use declarations generated from their real TypeScript implementations. The remaining engine and root declaration facade are not yet fully migrated; this contract does not constitute full-chain type safety or HermiT equivalence.
+
+
+## Strict TypeScript implementation
+
+Source implementations, tests, tools and entries must be TypeScript. Handwritten JavaScript, explicit or implicit `any`, disabled type checks and broad declaration bridges do not satisfy the implementation contract. Compiled JavaScript and declarations are generated artifacts in `lib/`; package builds and installation compile the actual migrated engine modules before the application facade.
+
+```sh
+npm run test:native                # strict generated-type consumers and runtime checks
+npm run type-check:engine          # migrated engine implementations
+npm run check:typescript-native    # exits nonzero while legacy files/boundaries remain
+npm run inventory:typescript-native # inventory only; does not certify completion
+```
+
+The native test suite executes on Node and Bun. The complete inherited unit suite has 362 passing tests and one existing macOS/Windows-drive-path failure. HermiT source coverage, current strict failures and pending cases remain independently reported; migrating types does not establish reasoning completeness.

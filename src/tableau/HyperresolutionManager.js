@@ -57,7 +57,7 @@ const { Variable } = require('../model/Term');
 const { createAtom } = require('../model/Atom');
 const { createDLClause } = require('../model/DLClause');
 const { GroundDisjunction, getHeader } = require('./GroundDisjunction');
-const { PERMANENT } = require('./DependencySet');
+const { PERMANENT } = require('../../lib/tableau/DependencySet.mjs');
 
 /**
  * Ordering pseudo-predicates have no extension: they are evaluated directly on

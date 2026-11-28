@@ -31,8 +31,8 @@
 // each returns as soon as it did something so the loop restarts from step 1.
 // ---------------------------------------------------------------------------
 
-const { DependencySetFactory } = require('./DependencySetFactory');
-const { PERMANENT } = require('./DependencySet');
+const { DependencySetFactory } = require('../../lib/tableau/DependencySetFactory.mjs');
+const { PERMANENT } = require('../../lib/tableau/DependencySet.mjs');
 const { Node, NODE_TYPE, nextNodeID } = require('./Node');
 const { ExtensionManager } = require('./ExtensionManager');
 const { HyperresolutionManager } = require('./HyperresolutionManager');

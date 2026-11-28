@@ -16,7 +16,39 @@
     "./cli": "./src/cli/CommandLine.js",
     "./src/*.js": "./src/*.js",
     "./src/*": "./src/*.js",
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./src/graph/Graph": {
+      "types": "./lib/graph/Graph.d.mts",
+      "default": "./lib/graph/Graph.mjs"
+    },
+    "./src/graph/Graph.js": {
+      "types": "./lib/graph/Graph.d.mts",
+      "default": "./lib/graph/Graph.mjs"
+    },
+    "./src/blocking/SetFactory": {
+      "types": "./lib/blocking/SetFactory.d.mts",
+      "default": "./lib/blocking/SetFactory.mjs"
+    },
+    "./src/blocking/SetFactory.js": {
+      "types": "./lib/blocking/SetFactory.d.mts",
+      "default": "./lib/blocking/SetFactory.mjs"
+    },
+    "./src/tableau/DependencySetFactory": {
+      "types": "./lib/tableau/DependencySetFactory.d.mts",
+      "default": "./lib/tableau/DependencySetFactory.mjs"
+    },
+    "./src/tableau/DependencySetFactory.js": {
+      "types": "./lib/tableau/DependencySetFactory.d.mts",
+      "default": "./lib/tableau/DependencySetFactory.mjs"
+    },
+    "./src/tableau/DependencySet": {
+      "types": "./lib/tableau/DependencySet.d.mts",
+      "default": "./lib/tableau/DependencySet.mjs"
+    },
+    "./src/tableau/DependencySet.js": {
+      "types": "./lib/tableau/DependencySet.d.mts",
+      "default": "./lib/tableau/DependencySet.mjs"
+    }
   },
   "scripts": {
     "test": "npm run test:unit && npm run smoke",
@@ -38,8 +70,14 @@
     "cli": "node bin/dl-js-reasoner.js",
     "type-check:hermit-source": "tsc -p tsconfig.tests.json",
     "test:hermit-source": "node test/hermit-source/run.ts",
-    "build:public-api": "tsc -p tsconfig.public.json",
-    "prepare": "npm run build:public-api"
+    "build:public-api": "npm run build:engine && tsc -p tsconfig.public.json",
+    "prepare": "npm run build:public-api",
+    "build:engine": "tsc -p tsconfig.engine.json",
+    "type-check:engine": "tsc -p tsconfig.engine.json --noEmit",
+    "test:native": "npm run build:engine && tsc -p tsconfig.native-tests.json && node --test test/native/*.test.mts",
+    "check:typescript-native": "tsc -p tsconfig.tools.json && node scripts/check-typescript-native.mts",
+    "inventory:typescript-native": "tsc -p tsconfig.tools.json && node scripts/check-typescript-native.mts --inventory",
+    "pretest:unit": "npm run build:engine"
   },
   "keywords": [
     "description-logic",
@@ -69,7 +107,7 @@
     "url": "https://github.com/flaboy/ontology-reasoner/issues"
   },
   "engines": {
-    "node": ">=18"
+    "node": ">=24.22.3 <25"
   },
   "peerDependencies": {
     "@skaterqiang/protege-js": "*"
@@ -83,5 +121,14 @@
     "@types/node": "24.19.4",
     "typescript": "6.0.3"
   },
-  "types": "types/index.d.ts"
+  "types": "types/index.d.ts",
+  "files": [
+    "lib",
+    "src",
+    "types",
+    "bin",
+    "tsconfig*.json",
+    "LICENSE",
+    "THIRD_PARTY_NOTICES.md"
+  ]
 }

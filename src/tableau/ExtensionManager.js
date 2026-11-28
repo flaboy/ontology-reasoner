@@ -28,7 +28,7 @@
 // ---------------------------------------------------------------------------
 
 const { ExtensionTable } = require('./ExtensionTable');
-const { PERMANENT } = require('./DependencySet');
+const { PERMANENT } = require('../../lib/tableau/DependencySet.mjs');
 const {
   AtomicConcept,
   AtomicNegationConcept,

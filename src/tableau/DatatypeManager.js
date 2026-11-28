@@ -173,7 +173,7 @@ class DatatypeManager {
   }
 
   _unionDependencySet(constraints, node) {
-    let ds = constraints[0] ? constraints[0].dependencySet : require('./DependencySet').PERMANENT;
+    let ds = constraints[0] ? constraints[0].dependencySet : require('../../lib/tableau/DependencySet.mjs').PERMANENT;
     for (let i = 1; i < constraints.length; i++) ds = ds.union(constraints[i].dependencySet);
     return ds;
   }
@@ -226,7 +226,7 @@ class DatatypeManager {
       // Hall's condition via maximum bipartite matching (nodes → values).
       if (!this._hasPerfectMatching(component, spaces)) {
         // Clash: union of all constraint dependency sets + the inequalities.
-        let ds = require('./DependencySet').PERMANENT;
+        let ds = require('../../lib/tableau/DependencySet.mjs').PERMANENT;
         for (const node of component) {
           for (const c of (constraintsByNode.get(node) || [])) ds = ds.union(c.dependencySet);
         }

@@ -16,7 +16,7 @@ const { BlockingSignatureCache } = require('../src/blocking/BlockingSignatureCac
 const {
   SingleBlockingSignature, stringHashCode
 } = require('../src/blocking/BlockingSignature');
-const { SetFactory } = require('../src/blocking/SetFactory');
+const { SetFactory } = require('../lib/blocking/SetFactory.mjs');
 const { NODE_TYPE, Node } = require('../src/tableau/Node');
 
 // ---------------------------------------------------------------------------

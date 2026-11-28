@@ -1,0 +1,13 @@
+{
+  "compilerOptions": {
+    "target":"ES2022", "module":"NodeNext", "moduleResolution":"NodeNext",
+    "allowJs":false, "strict":true, "skipLibCheck":false,
+    "noUncheckedIndexedAccess":true, "exactOptionalPropertyTypes":true,
+    "noImplicitOverride":true, "noFallthroughCasesInSwitch":true, "noImplicitReturns":true,
+    "noUnusedLocals":true, "noUnusedParameters":true,
+    "verbatimModuleSyntax":true, "erasableSyntaxOnly":true,
+    "declaration":true, "declarationMap":true, "sourceMap":true,
+    "rootDir":"src", "outDir":"lib", "types":["node"]
+  },
+  "include":["src/**/*.mts"], "exclude":["src/public-api.mts"]
+}

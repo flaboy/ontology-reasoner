@@ -40,7 +40,7 @@ const { ExtensionTable } = require('../src/tableau/ExtensionTable');
 const { ExistentialExpansionManager } = require('../src/tableau/ExistentialExpansionManager');
 const { NominalIntroductionManager } = require('../src/tableau/NominalIntroductionManager');
 const { internAtomicConcept } = require('../src/model/DLPredicate');
-const { PERMANENT, getDependencySet } = require('../src/tableau/DependencySet');
+const { PERMANENT, getDependencySet } = require('../lib/tableau/DependencySet.mjs');
 
 // ---------------------------------------------------------------------------
 // helpers

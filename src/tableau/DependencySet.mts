@@ -1,7 +1,5 @@
-'use strict';
-
 // ---------------------------------------------------------------------------
-// tableau/DependencySet.js — the set of branching points a derived fact depends
+// tableau/DependencySet.mts — the set of branching points a derived fact depends
 // on. Mirrors org.semanticweb.HermiT.tableau.{DependencySet,
 // PermanentDependencySet, UnionDependencySet}.
 //
@@ -14,9 +12,10 @@
 // Implemented as a sorted array of levels; interned for identity comparison.
 // ---------------------------------------------------------------------------
 
-class DependencySet {
-  /** @param {number[]} sortedLevels strictly ascending */
-  constructor(sortedLevels) {
+export class DependencySet {
+  readonly levels: readonly number[];
+  readonly isPermanent: boolean;
+  constructor(sortedLevels: readonly number[]) {
     this.levels = sortedLevels;
     this.isPermanent = sortedLevels.length === 0;
   }
@@ -25,41 +24,41 @@ class DependencySet {
 
   /** The largest branching-point level in this set, or -1 if permanent. */
   maximum() {
-    return this.levels.length === 0 ? -1 : this.levels[this.levels.length - 1];
+    return this.levels.length === 0 ? -1 : this.levels[this.levels.length - 1]!;
   }
 
-  contains(level) { return this.levels.includes(level); }
+  contains(level: number) { return this.levels.includes(level); }
 
   /** Union of two dependency sets. */
-  union(other) {
+  union(other: DependencySet): DependencySet {
     if (this.isPermanent) return other;
     if (other.isPermanent) return this;
     const merged = [];
     let i = 0, j = 0;
     while (i < this.levels.length && j < other.levels.length) {
-      const a = this.levels[i], b = other.levels[j];
+      const a = this.levels[i]!, b = other.levels[j]!;
       if (a < b) { merged.push(a); i++; }
       else if (b < a) { merged.push(b); j++; }
       else { merged.push(a); i++; j++; }
     }
-    while (i < this.levels.length) merged.push(this.levels[i++]);
-    while (j < other.levels.length) merged.push(other.levels[j++]);
+    while (i < this.levels.length) merged.push(this.levels[i++]!);
+    while (j < other.levels.length) merged.push(other.levels[j++]!);
     return getDependencySet(merged);
   }
 
   /** This set plus a branching-point level. */
-  addBranchingPoint(level) {
+  addBranchingPoint(level: number): DependencySet {
     if (this.contains(level)) return this;
     const merged = this.levels.slice();
     // insert keeping sorted
     let pos = merged.length;
-    while (pos > 0 && merged[pos - 1] > level) pos--;
+    while (pos > 0 && merged[pos - 1]! > level) pos--;
     merged.splice(pos, 0, level);
     return getDependencySet(merged);
   }
 
   /** This set minus a branching-point level. */
-  removeBranchingPoint(level) {
+  removeBranchingPoint(level: number): DependencySet {
     if (!this.contains(level)) return this;
     return getDependencySet(this.levels.filter(l => l !== level));
   }
@@ -75,12 +74,12 @@ class DependencySet {
  * The empty dependency set: a fact that holds on every branch. It is a real
  * DependencySet instance so that `union`/`maximum`/`contains` work uniformly.
  */
-const PERMANENT = Object.freeze(new DependencySet(Object.freeze([])));
+export const PERMANENT = Object.freeze(new DependencySet(Object.freeze([])));
 
-const _cache = new Map();
+const _cache = new Map<string, DependencySet>();
 _cache.set('', PERMANENT);
 
-function getDependencySet(levels) {
+export function getDependencySet(levels: readonly number[]): DependencySet {
   if (levels.length === 0) return PERMANENT;
   const key = levels.join(',');
   let ds = _cache.get(key);
@@ -92,14 +91,7 @@ function getDependencySet(levels) {
 }
 
 /** Build a dependency set from an unsorted iterable of levels. */
-function dependencySetFrom(levels) {
+export function dependencySetFrom(levels: Iterable<number>): DependencySet {
   const sorted = [...new Set(levels)].sort((a, b) => a - b);
   return getDependencySet(sorted);
 }
-
-module.exports = {
-  DependencySet,
-  PERMANENT,
-  getDependencySet,
-  dependencySetFrom
-};

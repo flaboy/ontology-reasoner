@@ -43,7 +43,7 @@ const {
   BLOCKING_STRATEGY_TYPE,
   BLOCKING_SIGNATURE_CACHE_TYPE
 } = require('../Configuration');
-const { SetFactory } = require('../blocking/SetFactory');
+const { SetFactory } = require('../../lib/blocking/SetFactory.mjs');
 const { BlockingSignatureCache } = require('../blocking/BlockingSignatureCache');
 const {
   SingleBlockingSignature,

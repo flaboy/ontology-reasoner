@@ -1,7 +1,5 @@
-'use strict';
-
 // ---------------------------------------------------------------------------
-// blocking/SetFactory.js — canonicalisation for blocking label sets.
+// blocking/SetFactory.mts — canonicalisation for blocking label sets.
 //
 // Mirrors org.semanticweb.HermiT.blocking.SetFactory.
 //
@@ -28,41 +26,39 @@
  * predicates (in any order) produce the same key, because DLPredicates are
  * interned and have a stable `iri`/identity string via `toString()`.
  *
- * @param {Array<object>} elements
- * @returns {string}
  */
-function setKey(elements) {
-  const parts = new Array(elements.length);
+function setKey<T>(elements: readonly T[]): string {
+  const parts = new Array<string>(elements.length);
   for (let i = 0; i < elements.length; i++) parts[i] = String(elements[i]);
   parts.sort();
   return parts.length + ':' + parts.join('');
 }
 
-class LabelSet {
-  /** @param {Array<object>} elements */
-  constructor(elements) {
+export class LabelSet<T> {
+  readonly elements: readonly T[];
+  readonly key: string;
+  referenceCount: number;
+  permanent: boolean;
+  constructor(elements: readonly T[]) {
     this.elements = elements;          // the canonical, sorted element array
     this.key = setKey(elements);       // the interning key
     this.referenceCount = 0;
     this.permanent = false;
   }
-  contains(o) { return this.elements.indexOf(o) !== -1; }
+  contains(o: T) { return this.elements.indexOf(o) !== -1; }
   size() { return this.elements.length; }
   isEmpty() { return this.elements.length === 0; }
 }
 
-class SetFactory {
-  constructor() {
-    /** @type {Map<string, LabelSet>} canonical key → interned label */
-    this._entries = new Map();
-  }
+export class SetFactory<T> {
+  readonly _entries = new Map<string, LabelSet<T>>();
 
   /**
    * Return THE interned label for `elements`. `elements` may be in any order;
    * it is sorted before keying. Callers should NOT mutate the returned
    * `elements` array afterwards (it becomes the canonical store).
    */
-  getSet(elements) {
+  getSet(elements: readonly T[]): LabelSet<T> {
     const sorted = elements.slice().sort((a, b) => {
       const sa = String(a); const sb = String(b);
       return sa < sb ? -1 : sa > sb ? 1 : 0;
@@ -77,20 +73,20 @@ class SetFactory {
   }
 
   /** Record that a node now references `set`. */
-  addReference(set) { set.referenceCount++; }
+  addReference(set: LabelSet<T>): void { set.referenceCount++; }
 
   /**
    * Release a reference. When the count reaches zero and the set is not
    * permanent, it is uninterned (so a future identical label gets a fresh
    * entry — matching HermiT's `clearNonpermanent`/`removeReference`).
    */
-  removeReference(set) {
+  removeReference(set: LabelSet<T>): void {
     set.referenceCount--;
     if (set.referenceCount === 0 && !set.permanent) this._entries.delete(set.key);
   }
 
   /** Keep `set` alive even when its reference count drops to zero. */
-  makePermanent(set) { set.permanent = true; }
+  makePermanent(set: LabelSet<T>): void { set.permanent = true; }
 
   /** Drop every non-permanent label (HermiT `clearNonpermanent`). */
   clearNonpermanent() {
@@ -102,5 +98,3 @@ class SetFactory {
   /** Approximate memory footprint — kept for API parity with HermiT. */
   sizeInMemory() { return this._entries.size; }
 }
-
-module.exports = { SetFactory, LabelSet };

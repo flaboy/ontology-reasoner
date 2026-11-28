@@ -22,7 +22,7 @@
 // ---------------------------------------------------------------------------
 
 const { BranchingPoint } = require('./BranchingPoint');
-const { PERMANENT } = require('./DependencySet');
+const { PERMANENT } = require('../../lib/tableau/DependencySet.mjs');
 
 class NominalIntroductionManager {
   /**

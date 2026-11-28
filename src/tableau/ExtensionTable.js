@@ -36,7 +36,7 @@
 // weakens the result, so re-firing would be redundant work.
 // ---------------------------------------------------------------------------
 
-const { PERMANENT } = require('./DependencySet');
+const { PERMANENT } = require('../../lib/tableau/DependencySet.mjs');
 const { THING, RDFS_LITERAL } = require('../model/DLPredicate');
 
 /** Stable identity key for an interned predicate. */
