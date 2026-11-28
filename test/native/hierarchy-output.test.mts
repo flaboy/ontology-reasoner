@@ -78,3 +78,15 @@ test('native file writers eagerly open, flush, close once and report invalid pat
   try { const writer=new FileWriter(path);writer.println('Ontology()');writer.flush();writer.close();writer.close();assert.equal(readFileSync(path,'utf8'),'Ontology()\n');assert.throws(() => writer.print('closed'),TypeError);assert.throws(() => new FileWriter(join(dir,'missing','output.ofn')),/unable to open/); }
   finally {rmSync(dir,{recursive:true,force:true});}
 });
+test('prefix snapshots preserve HermiT TreeMap order independently of declaration order',async()=>{
+ const {Prefixes}=await import('../../lib/Prefixes.mjs'),prefixes=new Prefixes();
+ for(const name of ['a2:','a10:','a1:'])prefixes.declarePrefix(name,'urn:prefix:'+name);
+ assert.deepEqual([...prefixes.getPrefixIRIsByPrefixName().keys()],['a10:','a1:','a2:']);
+ const snapshot=prefixes.getPrefixIRIsByPrefixName();snapshot.clear();assert.equal(prefixes.getPrefixIRIsByPrefixName().size,3);
+});
+test('pretty hierarchy declarations sort two-digit generated prefix names lexically',()=>{
+ const out=new StringWriter(),printer=new HierarchyPrinterFSS(out,NS);
+ printer.loadAtomicConceptPrefixIRIs(Array.from({length:15},(_,index)=>P.internAtomicConcept('urn:prefix:'+String(index).padStart(2,'0')+'#C')).reverse());
+ printer.startPrinting();printer.endPrinting();const names=[...out.toString().matchAll(/^Prefix\(([^=]+)=/gm)].map(match=>match[1]);
+ assert.deepEqual(names,[':',...Array.from({length:15},(_,index)=>'a'+(index+1)+':').sort()]);
+});

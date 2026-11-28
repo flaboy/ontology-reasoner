@@ -71,3 +71,23 @@ test('typed extension callbacks carry real entries and preserve reentrant additi
   const owner:ExtensionTableOwner={needsThingExtension:true,needsRDFSLiteralExtension:true,getCurrentBranchingPoint:() => ({level:0}),tupleAdded:(_table,tuple) => {if(tuple[0] === a)table.addTuple([b,node],PERMANENT);},tupleRemoved:(_table,_tuple,entry) => {removed.push(entry);}};
   table=new ExtensionTable<BinaryTuple>(owner,2);table.branchingPointPushed();table.addTuple([a,node],PERMANENT);assert.equal(table.size,2);table.backtrack();assert.equal(removed.length,2);assert.equal(table.size,0);
 });
+test('bound-node wildcard ordering reuses stored predicate ranks without formatting labels while sorting',()=>{
+ class ObservedConcept extends P.AtomicConcept {formats=0;override toString():string{this.formats++;return super.toString();}}
+ const table=new ExtensionTable<BinaryTuple>(null,2),target=new Node(1,NODE_TYPE.TREE_NODE),other=new Node(2,NODE_TYPE.TREE_NODE),predicates=Array.from({length:80},(_,index)=>new ObservedConcept('urn:table:rank:'+index));
+ for(const predicate of predicates)table.addTuple([predicate,other],PERMANENT);
+ for(const predicate of [...predicates].reverse())table.addTuple([predicate,target],PERMANENT);
+ for(const predicate of predicates)predicate.formats=0;
+ assert.deepEqual(table.retrieve(null,[target]).map(entry=>entry.tuple[0]),predicates);
+ assert.equal(predicates.reduce((sum,predicate)=>sum+predicate.formats,0),0,'Sorting node-bound facts must reuse their stored predicate-group ranks');
+});
+test('extension rollback removes appended predicate facts without rescanning the retained prefix',()=>{
+ const {owner}=fixture(),table=new ExtensionTable<BinaryTuple>(owner,2),nodes=Array.from({length:1000},(_,index)=>new Node(index+1,NODE_TYPE.TREE_NODE));
+ for(const node of nodes.slice(0,500))table.addTuple([a,node],PERMANENT);table.propagateDeltaNew();table.branchingPointPushed();
+ for(const node of nodes.slice(500))table.addTuple([a,node],getDependencySet([0]));
+ const list=table.byPredicate.get(predicateKey(a));assert(list);let elementReads=0;
+ table.byPredicate.set(predicateKey(a),new Proxy(list,{get(target,key,receiver):unknown{if(typeof key==='string'&&/^[0-9]+$/.test(key))elementReads++;return Reflect.get(target,key,receiver);}}));
+ const removed=table.backtrack();assert.equal(removed.length,500);assert.equal(table.size,500);
+ assert(elementReads<=1500,'Removing a branch suffix must not repeatedly scan the surviving predicate prefix');
+ assert.equal(table.getDependencySet([a,nodes[499]!]),PERMANENT);assert.equal(table.containsTuple([a,nodes[500]!]),false);
+ table.addTuple([a,nodes[500]!],PERMANENT);assert.equal(table.retrieve(a,[nodes[500]!]).length,1);
+});

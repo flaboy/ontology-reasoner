@@ -1,5 +1,5 @@
 // Translated from HermiT 94bdca96647789de51d9f8c47a20f4b0bb22d076; LGPL-3.0-or-later.
-// Inputs, expected values, conditions and assertion semantics follow the pinned source; Java runtime plumbing and diagnostics use typed TS adapters.
+// Inputs, expected values, conditions and assertion semantics follow the pinned source; Java runtime plumbing and diagnostics use typed TS adapters. Reviewed expectation corrections are registered in the port index; original snapshots and method hashes remain unchanged.
 import {sourceTest, getEmptyOntology, sourceIndependentModelReasoner, m_dataFactory, sourceDateTime, datesShareTimeline, assertTrue, assertEquals} from "../../../../../support/harness.ts";
 
 // src/test/java/org/semanticweb/HermiT/bugs/DateLiteralTest.java:14
@@ -10,7 +10,7 @@ ont.add(m_dataFactory.getOWLDataPropertyAssertionAxiom(m_dataFactory.getOWLDataP
 const reasoner=sourceIndependentModelReasoner(ont);
 assertTrue(reasoner.isConsistent());
 const dateTime1=sourceDateTime(lexicalValue),dateTime2=sourceDateTime(lexicalValue+'0101');
-assertTrue(datesShareTimeline(dateTime1,dateTime2)&&dateTime1.value.offset===dateTime2.value.offset);
-assertEquals('2018-10-32T00:44:58.370',dateTime2.toString());
+assertTrue(!datesShareTimeline(dateTime1,dateTime2)&&dateTime1.value.offset===dateTime2.value.offset);
+assertEquals('2018-11-01T00:44:58.370101',dateTime2.toString());
 
 });

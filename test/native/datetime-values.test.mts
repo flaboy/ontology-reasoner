@@ -7,12 +7,29 @@ import {createReasoner, E} from '../../lib/index.mjs';
 import {parseDateTime, formatDateTime, intersectDateTimes, subtractDateTimes, dateTimeConjunction, enumerateDateTimes} from '../../lib/datatypes/DateTimeValueSpace.mjs';
 import type {DateTimeInterval} from '../../lib/datatypes/DateTimeValueSpace.mjs';
 import {compareExact} from '../../lib/datatypes/ExactNumeric.mjs';
+import {readFileSync} from 'node:fs';
 
 const date = (value: string, type = 'dateTime') => createConstant(value, P.XSD + type);
 const range = (lower: string, upper: string) => P.internDatatypeRestriction(P.XSD + 'dateTime', [
   {facetIRI: P.XSD + 'minInclusive', lexicalValue: lower, datatypeIRI: P.XSD + 'dateTime'},
   {facetIRI: P.XSD + 'maxInclusive', lexicalValue: upper, datatypeIRI: P.XSD + 'dateTime'}
 ]);
+
+test('The HermiT millisecond regression retains distinct exact XSD seconds and a valid Gregorian date',()=>{
+ const first=parseDateTime('2018-11-01T00:44:58.37'),second=parseDateTime('2018-11-01T00:44:58.370101');assert(first&&second);
+ assert.equal(compareExact(first.timeline,second.timeline),-1);assert.equal(first.offset,second.offset);assert.equal(formatDateTime(second),'2018-11-01T00:44:58.370101');
+ assert.equal(constantsEqual(date('2018-11-01T00:44:58.37'),date('2018-11-01T00:44:58.370101')),false);
+ assert.equal(parseDateTime('2018-10-32T00:44:58.370'),null);
+});
+test('Pinned HermiT midnight resources contain 1681 offset identities and two end-of-day aliases',()=>{
+ for(const [file,base]of [['datetime-2.txt','1926-11-26T11:00:00Z'],['datetime-3.txt','-1926-11-26T11:00:00Z']]){
+  const rows=readFileSync(new URL('../hermit-source/resources/org/semanticweb/HermiT/reasoner/res/'+file,import.meta.url),'utf8').trim().split(/\r?\n/),point=parseDateTime(base!);assert(point);assert.equal(rows.length,1683);
+  const byOffset=new Map<number,string>();for(const lexical of rows){const parsed=parseDateTime(lexical);assert(parsed&&parsed.offset!==null);assert.equal(compareExact(parsed.timeline,point.timeline),0);byOffset.set(parsed.offset,lexical);}
+  assert.equal(byOffset.size,1681);for(let offset=-840;offset<=840;offset++)assert(byOffset.has(offset));
+  const endpoint={value:point.timeline,inclusive:true},actual=enumerateDateTimes([{zoned:true,lower:endpoint,upper:endpoint}]);assert(actual);assert.equal(actual.length,1681);
+  for(const value of actual){const parsed=parseDateTime(value.lexicalValue);assert(parsed&&parsed.offset!==null);const original=byOffset.get(parsed.offset);assert(original);assert(constantsEqual(value,date(original)));}
+ }
+});
 const positive = (predicate: P.PositiveDataRange) => ({predicate, positive: true});
 
 test('OWL date value identity preserves offsets, exact decimal seconds and dateTimeStamp membership', () => {

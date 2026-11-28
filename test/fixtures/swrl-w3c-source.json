@@ -1,0 +1,10 @@
+{
+  "source": "https://www.w3.org/submissions/SWRL/example6.1-1.owl",
+  "specification": "https://www.w3.org/submissions/SWRL/#6.1",
+  "file": "swrl-w3c-example6.1-1.owl",
+  "sha256": "23238089b3dc914e3248a7462c62770f15da16344f6823c13c03cea9dd4aa551",
+  "modifications": "none; original bytes retained",
+  "copyright": "Copyright © 2004 National Research Council of Canada, Network Inference, and Stanford University. All Rights Reserved.",
+  "license": "W3C Document License",
+  "licenseURL": "https://www.w3.org/Consortium/Legal/2002/copyright-documents-20021231"
+}

@@ -10,7 +10,7 @@
       "file": "cases/org/semanticweb/HermiT/bugs/DateLiteralTest.test.ts",
       "methodSha256": "0f34f0a1e64d5c9d3724216a0d040605cbddfdf4b2a0133a3364d0f76966248d",
       "assertions": 3,
-      "translation": "date-literal-source-port"
+      "translation": "xsd11-datetime-corrected-port"
     },
     {
       "methodId": "org.semanticweb.HermiT.bugs.InversePropertiesBadInferenceTest#should()",
@@ -885,7 +885,7 @@
       "file": "cases/org/semanticweb/HermiT/reasoner/DateTimeTest.test.ts",
       "methodSha256": "ee93a59efd191f9768e572704e48bcb9a6aaba3400c5485a7956b0920f0de80c",
       "assertions": 6,
-      "translation": "datetime-lowlevel-source-port"
+      "translation": "xsd11-datetime-corrected-port"
     },
     {
       "methodId": "org.semanticweb.HermiT.reasoner.DateTimeTest#testExactIntervalsWithTZ1()",
@@ -899,14 +899,14 @@
       "file": "cases/org/semanticweb/HermiT/reasoner/DateTimeTest.test.ts",
       "methodSha256": "29ff21126d95ab372c6b32541cf5b02fae09a4ecb60e70982cebb6bbd38a3a47",
       "assertions": 4,
-      "translation": "datetime-lowlevel-source-port"
+      "translation": "xsd11-datetime-corrected-port"
     },
     {
       "methodId": "org.semanticweb.HermiT.reasoner.DateTimeTest#testExactIntervalsWithTZ3()",
       "file": "cases/org/semanticweb/HermiT/reasoner/DateTimeTest.test.ts",
       "methodSha256": "83316c1f49e530284cc763f35c863c4b43349ee9ec3a1082c0c04ea6a33f1760",
       "assertions": 4,
-      "translation": "datetime-lowlevel-source-port"
+      "translation": "xsd11-datetime-corrected-port"
     },
     {
       "methodId": "org.semanticweb.HermiT.reasoner.DateTimeTest#testFinite1_1()",
@@ -2419,7 +2419,7 @@
       "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
       "methodSha256": "13288670fa56140523a1e94d472c69908a0653f9875b6328e51c5f9dc10f5d62",
       "assertions": 1,
-      "translation": "source-statement-helper-port"
+      "translation": "owl-key-corrected-port"
     },
     {
       "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testHasKeyNonEntailment()",
@@ -120145,6 +120145,9 @@
       "methodId": "org.semanticweb.HermiT.reasoner.ClassificationIndividualReuseTest#testDolce()",
       "sourceDisabled": false,
       "inherited": false,
+      "processTimeoutMs": 300000,
+      "processMemoryLimitMb": 1024,
+      "processBudget": "AllHeavyTests",
       "file": "cases/org/semanticweb/HermiT/reasoner/ClassificationIndividualReuseTest.test.ts",
       "assertions": 1,
       "configuration": {
@@ -120158,6 +120161,9 @@
       "methodId": "org.semanticweb.HermiT.reasoner.ClassificationTest#testWine()",
       "sourceDisabled": false,
       "inherited": false,
+      "processTimeoutMs": 300000,
+      "processMemoryLimitMb": 1024,
+      "processBudget": "AllHeavyTests",
       "file": "cases/org/semanticweb/HermiT/reasoner/ClassificationTest.test.ts",
       "assertions": 1,
       "configuration": {
@@ -120170,6 +120176,9 @@
       "methodId": "org.semanticweb.HermiT.reasoner.ClassificationTest#testGalenIansFullUndoctored()",
       "sourceDisabled": false,
       "inherited": false,
+      "processTimeoutMs": 300000,
+      "processMemoryLimitMb": 1024,
+      "processBudget": "AllHeavyTests",
       "file": "cases/org/semanticweb/HermiT/reasoner/ClassificationTest.test.ts",
       "assertions": 1,
       "configuration": {
@@ -120182,6 +120191,9 @@
       "methodId": "org.semanticweb.HermiT.reasoner.ClassificationTest#testPizza()",
       "sourceDisabled": false,
       "inherited": false,
+      "processTimeoutMs": 300000,
+      "processMemoryLimitMb": 1024,
+      "processBudget": "AllHeavyTests",
       "file": "cases/org/semanticweb/HermiT/reasoner/ClassificationTest.test.ts",
       "assertions": 1,
       "configuration": {
@@ -120194,6 +120206,9 @@
       "methodId": "org.semanticweb.HermiT.reasoner.ClassificationTest#testPropreo()",
       "sourceDisabled": false,
       "inherited": false,
+      "processTimeoutMs": 300000,
+      "processMemoryLimitMb": 1024,
+      "processBudget": "AllHeavyTests",
       "file": "cases/org/semanticweb/HermiT/reasoner/ClassificationTest.test.ts",
       "assertions": 1,
       "configuration": {
@@ -122218,6 +122233,9 @@
       "methodId": "org.semanticweb.HermiT.reasoner.OWLLinkTest#testBobTestAandB()",
       "sourceDisabled": false,
       "inherited": false,
+      "processTimeoutMs": 300000,
+      "processMemoryLimitMb": 1024,
+      "processBudget": "AllHeavyTests",
       "file": "cases/org/semanticweb/HermiT/reasoner/OWLLinkTest.test.ts",
       "assertions": 2,
       "configuration": {
@@ -122230,6 +122248,9 @@
       "methodId": "org.semanticweb.HermiT.reasoner.OWLLinkTest#testUpdatesBuffered()",
       "sourceDisabled": false,
       "inherited": false,
+      "processTimeoutMs": 300000,
+      "processMemoryLimitMb": 1024,
+      "processBudget": "AllHeavyTests",
       "file": "cases/org/semanticweb/HermiT/reasoner/OWLLinkTest.test.ts",
       "assertions": 2,
       "configuration": {
@@ -122242,6 +122263,9 @@
       "methodId": "org.semanticweb.HermiT.reasoner.OWLLinkTest#testUpdatesNonBuffered()",
       "sourceDisabled": false,
       "inherited": false,
+      "processTimeoutMs": 300000,
+      "processMemoryLimitMb": 1024,
+      "processBudget": "AllHeavyTests",
       "file": "cases/org/semanticweb/HermiT/reasoner/OWLLinkTest.test.ts",
       "assertions": 2,
       "configuration": {
@@ -122254,6 +122278,9 @@
       "methodId": "org.semanticweb.HermiT.reasoner.OWLLinkTest#testInverses()",
       "sourceDisabled": false,
       "inherited": false,
+      "processTimeoutMs": 300000,
+      "processMemoryLimitMb": 1024,
+      "processBudget": "AllHeavyTests",
       "file": "cases/org/semanticweb/HermiT/reasoner/OWLLinkTest.test.ts",
       "assertions": 0,
       "configuration": {
@@ -122266,6 +122293,9 @@
       "methodId": "org.semanticweb.HermiT.reasoner.OWLLinkTest#testObjectProperties()",
       "sourceDisabled": false,
       "inherited": false,
+      "processTimeoutMs": 300000,
+      "processMemoryLimitMb": 1024,
+      "processBudget": "AllHeavyTests",
       "file": "cases/org/semanticweb/HermiT/reasoner/OWLLinkTest.test.ts",
       "assertions": 0,
       "configuration": {
@@ -122278,6 +122308,9 @@
       "methodId": "org.semanticweb.HermiT.reasoner.OWLLinkTest#testSuccessiveCalls()",
       "sourceDisabled": false,
       "inherited": false,
+      "processTimeoutMs": 300000,
+      "processMemoryLimitMb": 1024,
+      "processBudget": "AllHeavyTests",
       "file": "cases/org/semanticweb/HermiT/reasoner/OWLLinkTest.test.ts",
       "assertions": 0,
       "configuration": {
@@ -122290,6 +122323,9 @@
       "methodId": "org.semanticweb.HermiT.reasoner.OWLLinkTest#testBobTestC()",
       "sourceDisabled": false,
       "inherited": false,
+      "processTimeoutMs": 300000,
+      "processMemoryLimitMb": 1024,
+      "processBudget": "AllHeavyTests",
       "file": "cases/org/semanticweb/HermiT/reasoner/OWLLinkTest.test.ts",
       "assertions": 1,
       "configuration": {
@@ -122302,6 +122338,9 @@
       "methodId": "org.semanticweb.HermiT.reasoner.OWLLinkTest#testDisjointProperties()",
       "sourceDisabled": false,
       "inherited": false,
+      "processTimeoutMs": 300000,
+      "processMemoryLimitMb": 1024,
+      "processBudget": "AllHeavyTests",
       "file": "cases/org/semanticweb/HermiT/reasoner/OWLLinkTest.test.ts",
       "assertions": 5,
       "configuration": {
@@ -122314,6 +122353,9 @@
       "methodId": "org.semanticweb.HermiT.reasoner.OWLLinkTest#testDisjointClasses()",
       "sourceDisabled": false,
       "inherited": false,
+      "processTimeoutMs": 300000,
+      "processMemoryLimitMb": 1024,
+      "processBudget": "AllHeavyTests",
       "file": "cases/org/semanticweb/HermiT/reasoner/OWLLinkTest.test.ts",
       "assertions": 2,
       "configuration": {
@@ -122326,6 +122368,9 @@
       "methodId": "org.semanticweb.HermiT.reasoner.OWLLinkTest#testBobTests()",
       "sourceDisabled": true,
       "inherited": false,
+      "processTimeoutMs": 300000,
+      "processMemoryLimitMb": 1024,
+      "processBudget": "AllHeavyTests",
       "file": "cases/org/semanticweb/HermiT/reasoner/OWLLinkTest.test.ts",
       "assertions": 31,
       "configuration": {
@@ -239966,5 +240011,52 @@
     }
   ],
   "pending": [],
+  "expectationCorrections": [
+    {
+      "methodId": "org.semanticweb.HermiT.reasoner.DateTimeTest#testFinite1_1()",
+      "methodSha256": "6d87dde4dfb934677f3328e93f9b64d12fc86b88c41a816eed87e097ae468fa8",
+      "policy": "XSD-1.1-end-of-day"
+    },
+    {
+      "methodId": "org.semanticweb.HermiT.reasoner.DateTimeTest#testFinite1_2()",
+      "methodSha256": "b3158ecdf43f395ceb6f03888304f6b3f181bb44b204dd34ef4a05a79d8a87f7",
+      "policy": "XSD-1.1-end-of-day"
+    },
+    {
+      "methodId": "org.semanticweb.HermiT.reasoner.DateTimeTest#testFinite2_1()",
+      "methodSha256": "e0b39000bb59da71f293716c658e565a3d6c78c0e75a253f6cd29e59e3fb0ef4",
+      "policy": "XSD-1.1-end-of-day"
+    },
+    {
+      "methodId": "org.semanticweb.HermiT.reasoner.DateTimeTest#testFinite2_2()",
+      "methodSha256": "3346ba3efb3c20205401e7317795f89b88340b826d69893c68e194b0f1e23337",
+      "policy": "XSD-1.1-end-of-day"
+    },
+    {
+      "methodId": "org.semanticweb.HermiT.reasoner.DateTimeTest#testExactIntervalsWithoutTZ2()",
+      "methodSha256": "ee93a59efd191f9768e572704e48bcb9a6aaba3400c5485a7956b0920f0de80c",
+      "policy": "XSD-1.1-end-of-day"
+    },
+    {
+      "methodId": "org.semanticweb.HermiT.reasoner.DateTimeTest#testExactIntervalsWithTZ2()",
+      "methodSha256": "29ff21126d95ab372c6b32541cf5b02fae09a4ecb60e70982cebb6bbd38a3a47",
+      "policy": "XSD-1.1-end-of-day"
+    },
+    {
+      "methodId": "org.semanticweb.HermiT.reasoner.DateTimeTest#testExactIntervalsWithTZ3()",
+      "methodSha256": "83316c1f49e530284cc763f35c863c4b43349ee9ec3a1082c0c04ea6a33f1760",
+      "policy": "XSD-1.1-end-of-day"
+    },
+    {
+      "methodId": "org.semanticweb.HermiT.bugs.DateLiteralTest#shouldTruncateToMillisecondsButAccebtArbitraryPrecision()",
+      "methodSha256": "0f34f0a1e64d5c9d3724216a0d040605cbddfdf4b2a0133a3364d0f76966248d",
+      "policy": "XSD-exact-decimal-seconds"
+    },
+    {
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testHasKeyEntailment()",
+      "methodSha256": "13288670fa56140523a1e94d472c69908a0653f9875b6328e51c5f9dc10f5d62",
+      "policy": "OWL-key-property-category"
+    }
+  ],
   "notice": "This is an in-progress source port. Pending methods, inherited configurations and factory instances are not counted as translated or passing."
 }

@@ -1,5 +1,5 @@
 {
   "extends":"./tsconfig.engine.json",
-  "compilerOptions":{"noEmit":true,"rootDir":".","declarationMap":false,"sourceMap":false},
+  "compilerOptions":{"noEmit":true,"allowImportingTsExtensions":true,"rootDir":".","declarationMap":false,"sourceMap":false},
   "include":["test/native/**/*.mts"],"exclude":[]
 }

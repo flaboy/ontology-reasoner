@@ -1,5 +1,5 @@
 // Translated from HermiT 94bdca96647789de51d9f8c47a20f4b0bb22d076; LGPL-3.0-or-later.
-// Inputs, expected values, conditions and assertion semantics follow the pinned source; Java runtime plumbing and diagnostics use typed TS adapters.
+// Inputs, expected values, conditions and assertion semantics follow the pinned source; Java runtime plumbing and diagnostics use typed TS adapters. Reviewed expectation corrections are registered in the port index; original snapshots and method hashes remain unchanged.
 import {sourceTest, getEmptyOntology, sourceNonBufferingReasoner, sourceReadIndependentResource, m_dataFactory, IRI, assertTrue, loadOntologyWithAxioms, createReasoner, NS_C, assertFalse, m_reasoner, NS_OP, NS_NI, m_ontology, contains, loadOntologyFromResource, C, InferenceType, AddAxiom, m_ontologyManager, NI, assertSubsumedBy, assertDirectSuperObjectProperties, EQ, assertDirectSuperDataProperties, assertEquivalentObjectProperties, IRIs, assertDirectSubObjectProperties, EQInv, assertDirectSubObjectPropertiesOfInverse, assertDirectSuperObjectPropertiesOfInverse, NS, CountingMonitor, sourceMonitoredReasoner, assertEquals, loadReasonerFromResource, assertABoxSatisfiable, loadReasonerWithAxioms, assertLoadingRuntimeException, assertEntails, OWLFacet, OWLManager, assertHierarchies, assertEquivalentDataProperties, assertInstancesOf, assertSatisfiable, assertInstanceOf, getConfiguration, NativeStringWriter} from "../../../../../support/harness.ts";
 
 // src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:53
@@ -1181,7 +1181,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testHasKeyEntailm
         let axioms = "HasKey( :Person () ( :hasSSN ) )" + "SubClassOf( :Man :Person )";
         loadReasonerWithAxioms(axioms);
         let C = m_dataFactory.getOWLClass(IRI.create(NS + "Man"));
-        let p = m_dataFactory.getOWLObjectProperty(IRI.create(NS + "hasSSN"));
+        let p = m_dataFactory.getOWLDataProperty(IRI.create(NS + "hasSSN"));
         assertEntails(m_dataFactory.getOWLHasKeyAxiom(C, p), true);
 
 });

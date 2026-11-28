@@ -60,3 +60,7 @@ HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT,
 STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
 ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED
 OF THE POSSIBILITY OF SUCH DAMAGE.
+
+## W3C SWRL RDF example
+
+`test/fixtures/swrl-w3c-example6.1-1.owl` retains the unmodified bytes of [SWRL RDF example 6.1-1](https://www.w3.org/submissions/SWRL/example6.1-1.owl). Copyright © 2004 National Research Council of Canada, Network Inference, and Stanford University. All Rights Reserved. This test resource is provided under the [W3C Document License](https://www.w3.org/Consortium/Legal/2002/copyright-documents-20021231); see the [source document](https://www.w3.org/submissions/SWRL/) and the fixture provenance JSON. This notice applies to that test document, not the TypeScript implementation.

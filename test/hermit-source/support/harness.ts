@@ -42,7 +42,8 @@ export type {LocalityEvaluator} from '../../../lib/modularity/Locality.mjs';
 import {EntailmentChecker} from '../../../lib/reasoner/EntailmentChecker.mjs';
 import {externalAxiom,externalLiteral} from '../../../lib/owl/ExternalOntology.mjs';
 import * as nativeOwlExpressions from '../../../lib/owl/OWLExpressions.mjs';
-import {readFileSync} from 'node:fs';
+import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';
+import {join} from 'node:path';
 import {sourceKeyClause} from './structural-results.ts';
 export {localityFactory as sourceKeyFactory} from './locality-factory.ts';
 export const sourceKeyClausifier={clausifyKey:sourceKeyClause};
@@ -74,7 +75,7 @@ export {UnionDependencySet} from '../../../lib/tableau/UnionDependencySet.mjs';
 export const sourceDependencyFactory=new DependencySetFactory();
 import {sourceDateTime,datesShareTimeline} from './datetime-source.ts';
 import type {SourceDateTime,SourceDatePointInterval} from './datetime-source.ts';
-export {sourceDateTime,datePointWithoutTZ,datePointWithTZ,loadSourceDateTimes} from './datetime-source.ts';
+export {sourceDateTime,datePointWithoutTZ,datePointWithTZ,loadSourceDateTimes,xsd11DateElements} from './datetime-source.ts';
 import {decodedBinary} from './binary-source.ts';
 export {binaryInterval,binarySourceRegistry,BinaryDataType,addAllBinaryOfLength} from './binary-source.ts';
 import {SourceQueryChecker,tupleKey} from './datalog-source.ts';
@@ -485,7 +486,9 @@ export function assertHierarchies(name:string):void{
  assertionCount++;if(!/^res\/(?:OWLLink\/)?[A-Za-z0-9_.-]+\.txt$/.test(name))throw new AdapterNotSupportedError('Unexpected hierarchy control path');
  const text=readFileSync(new URL('../resources/org/semanticweb/HermiT/reasoner/'+name,import.meta.url),'utf8'),lines=text.split(/\r\n|\r|\n/);
  if(lines.at(-1)==='')lines.pop();const expected=lines.map(line=>line+'\n').join('');
- assert.equal(sourceHierarchyText(),expected);
+ const actual=sourceHierarchyText(),directory=process.env.HERMIT_SOURCE_DIAGNOSTIC_DIR;
+ if(directory&&actual!==expected){mkdirSync(directory,{recursive:true});writeFileSync(join(directory,'hierarchy-actual.txt'),actual);writeFileSync(join(directory,'hierarchy-expected.txt'),expected);}
+ assert.equal(actual,expected);
 }
 
 export function sourceMonitoredReasoner(monitor:CountingMonitor,useDisjunctionLearning:boolean):Reasoner{

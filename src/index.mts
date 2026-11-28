@@ -129,3 +129,9 @@ export {DescriptionGraph,DescriptionGraphEdge,ExistsDescriptionGraph} from './mo
 
 export {readOWLXML,readOWLXMLDeclarations} from './owl/OWLXML.mjs';
 export type {OWLXMLDocument,AnnotatedXMLAxiom,DeclarationXMLDocument} from './owl/OWLXML.mjs';
+export {readRDFXML,RDFGraph} from './owl/RDFXML.mjs';
+export type {RDFTerm,RDFResource,RDFNamedNode,RDFBlankNode,RDFLiteral,RDFTriple,RDFXMLReadOptions} from './owl/RDFXML.mjs';
+export {mapRDFToOWL,OWLRDFMappingError} from './owl/OWLRDF.mjs';
+export type {MappedRDFOntology,AnnotatedRDFAxiom,RDFMappingDeclarations} from './owl/OWLRDF.mjs';
+export {SWRLVariable} from './owl/SWRLModel.mjs';
+export type {SWRLRule,SWRLAtom,IndividualArgument,DataArgument} from './owl/SWRLModel.mjs';

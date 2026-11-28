@@ -1094,6 +1094,8 @@ export class OWLNormalization {
         this._checkTopDataPropertyUse(atom.property, rule);
       }
     }
+    // SWRL defines an empty consequent as false, including false <- true.
+    if(rule.body.length===0&&rule.head.length===0){state.classInclusions.push([E.owlNothing()]);return;}
     if (rule.body.length === 0) {
       // Process as a set of facts.
       const converter = new Rule2FactConverter(this, state.classInclusions);

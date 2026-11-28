@@ -1,6 +1,6 @@
 // Translated from HermiT 94bdca96647789de51d9f8c47a20f4b0bb22d076; LGPL-3.0-or-later.
-// Inputs, expected values, conditions and assertion semantics follow the pinned source; Java runtime plumbing and diagnostics use typed TS adapters. Reviewed XSD 1.1 cardinality corrections: tools/owl-audit/hermit-datetime-corrections.ts.
-import {sourceTest, assertDateParsing, sourceDateTime, datePointWithoutTZ, assertEquals, assertTrue, assertFalse, assertDateElements, datePointWithTZ, loadSourceDateTimes, assertDRSatisfiable, DR, DATE, NOT, OO} from "../../../../../support/harness.ts";
+// Inputs, expected values, conditions and assertion semantics follow the pinned source; Java runtime plumbing and diagnostics use typed TS adapters. Reviewed expectation corrections are registered in the port index; original snapshots and method hashes remain unchanged.
+import {sourceTest, assertDateParsing, sourceDateTime, datePointWithoutTZ, assertEquals, assertTrue, assertFalse, assertDateElements, datePointWithTZ, loadSourceDateTimes, xsd11DateElements, assertDRSatisfiable, DR, DATE, NOT, OO} from "../../../../../support/harness.ts";
 
 // src/test/java/org/semanticweb/HermiT/reasoner/DateTimeTest.java:21
 sourceTest({"id":"org.semanticweb.HermiT.reasoner.DateTimeTest#testParsing()","file":"src/test/java/org/semanticweb/HermiT/reasoner/DateTimeTest.java","startLine":21,"endLine":49,"sha256":"7fc2a931c847e34bf88bc6aad3806d00d507a2405e62957f845010588ed793e7","assertions":23,"configuration":{"throwInconsistentOntologyException":false}}, () => {
@@ -53,11 +53,11 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.DateTimeTest#testExactInterval
         assertEquals(time1.getTimeOnTimeline(), time2.getTimeOnTimeline());
         const time3 = sourceDateTime("1926-11-26T24:00:00Z");
         const interval = datePointWithoutTZ(time1);
-        assertEquals(100000, interval.subtractSizeFrom(100002));
+        assertEquals(100001, interval.subtractSizeFrom(100002));
         assertTrue(interval.containsDateTime(time1));
         assertTrue(interval.containsDateTime(time2));
         assertFalse(interval.containsDateTime(time3));
-        assertDateElements(time1, interval, time1, time2);
+        assertDateElements(time1, interval, time1);
 
 });
 
@@ -78,10 +78,10 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.DateTimeTest#testExactInterval
         const time1 = sourceDateTime("1926-11-26T11:00:00Z");
         const time2 = sourceDateTime("1926-11-26T11:00:00");
         const interval = datePointWithTZ(time1);
-        assertEquals(100000, interval.subtractSizeFrom(100000 + 840 + 840 + 1 + 1 + 1));
+        assertEquals(100002, interval.subtractSizeFrom(100000 + 840 + 840 + 1 + 1 + 1));
         assertTrue(interval.containsDateTime(time1));
         assertFalse(interval.containsDateTime(time2));
-        assertDateElements(time1, interval, loadSourceDateTimes("res/datetime-2.txt"));
+        assertDateElements(time1, interval, xsd11DateElements(loadSourceDateTimes("res/datetime-2.txt")));
 
 });
 
@@ -90,10 +90,10 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.DateTimeTest#testExactInterval
         const time1 = sourceDateTime("-1926-11-26T11:00:00Z");
         const time2 = sourceDateTime("-1926-11-26T11:00:00");
         const interval = datePointWithTZ(time1);
-        assertEquals(100000, interval.subtractSizeFrom(100000 + 840 + 840 + 1 + 1 + 1));
+        assertEquals(100002, interval.subtractSizeFrom(100000 + 840 + 840 + 1 + 1 + 1));
         assertTrue(interval.containsDateTime(time1));
         assertFalse(interval.containsDateTime(time2));
-        assertDateElements(time1, interval, loadSourceDateTimes("res/datetime-3.txt"));
+        assertDateElements(time1, interval, xsd11DateElements(loadSourceDateTimes("res/datetime-3.txt")));
 
 });
 

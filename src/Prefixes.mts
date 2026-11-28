@@ -140,7 +140,7 @@ export class Prefixes {
   }
 
   getPrefixIRIsByPrefixName() {
-    return new Map(this.prefixIRIsByPrefixName);
+    return new Map([...this.prefixIRIsByPrefixName].sort(([left],[right])=>left<right?-1:left>right?1:0));
   }
 
   getPrefixIRI(prefixName: string) {

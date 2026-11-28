@@ -53,6 +53,18 @@ const modelAtom = createAtom(internAtomicConcept('urn:C'), createIndividual('urn
 modelAtom.arguments.push(createIndividual('urn:b'));
 
 import * as OWL from '@flaboy/ontology-reasoner/src/owl/OWLExpressions';
+import {RDFGraph as PublicRDFGraph,mapRDFToOWL as typedRDFMapping,readRDFXML as typedRDFReader,SWRLVariable as PublicSWRLVariable} from '@flaboy/ontology-reasoner';
+import type {SWRLAtom as PublicSWRLAtom} from '@flaboy/ontology-reasoner';
+const typedRuleVariable=new PublicSWRLVariable('urn:typed:variable');
+// @ts-expect-error negative type oracle: a SWRL data argument cannot be a named individual
+const invalidRDFRuleAtom:PublicSWRLAtom={type:'DataPropertyAtom',property:OWL.dataProperty('urn:typed:data'),arg1:typedRuleVariable,arg2:OWL.namedIndividual('urn:typed:individual')};
+void invalidRDFRuleAtom;
+// @ts-expect-error negative type oracle: RDF mapping consumes an RDFGraph, not source text
+typedRDFMapping('<rdf:RDF/>');
+// @ts-expect-error negative type oracle: RDF graph subjects cannot be literals
+new PublicRDFGraph().add({termType:'Literal',value:'subject',datatype:OWL.XSD_NS+'string',language:''},{termType:'NamedNode',value:'urn:typed:p'},{termType:'NamedNode',value:'urn:typed:o'});
+// @ts-expect-error negative type oracle: XML reader options require a number for nesting limits
+typedRDFReader('<rdf:RDF/>',{maximumDepth:'512'});
 const owlClass = OWL.owlClass('urn:class'), objectRole = OWL.objectProperty('urn:object-role');
 const dataRole = OWL.dataProperty('urn:data-role');
 // @ts-expect-error negative type oracle: object restrictions require object properties

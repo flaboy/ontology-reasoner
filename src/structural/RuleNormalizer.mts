@@ -262,11 +262,14 @@ export class RuleNormalizer {
    */
   normalize(rule: SWRLRule): void {
     // Process head atoms one-by-one, thereby breaking up the head conjunction.
-    for (const headAtom of rule.head) {
+    // An empty conjunction in the head denotes false in SWRL, so it still
+    // requires one normalized constraint rather than zero generated rules.
+    const heads:readonly (SWRLAtom|null)[]=rule.head.length===0?[null]:rule.head;
+    for (const headAtom of heads) {
       const state: RuleState = {
         isPositive: false,
         bodyAtoms: rule.body.slice(),
-        headAtoms: [headAtom],
+        headAtoms: headAtom===null?[]:[headAtom],
         normalizedBodyAtoms: new Set(),
         normalizedHeadAtoms: new Set(),
         variableRepresentative: new Map(),

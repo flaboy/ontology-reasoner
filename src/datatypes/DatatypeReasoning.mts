@@ -1,3 +1,4 @@
+import {readXMLDocument,serializeXML} from '../owl/XMLDocument.mjs';
 import {dateTimeValue, dateTimeMembership, dateTimeConjunction, enumerateDateTimes} from './DateTimeValueSpace.mjs';
 import {floatingValue as decodedFloatingValue,floatingMembership,floatingConjunction,emptyFloatingSpace,enumerateFloating} from './FloatingValueSpace.mjs';
 import {sequenceValue,sequenceKind,sequenceMembership,sequenceConjunction,emptySequenceSpace,enumerateSequence} from './SequenceValueSpace.mjs';
@@ -56,6 +57,7 @@ export function datatypesDisjoint(iri1: string, iri2: string): boolean {
 export function parseValue(constant: Constant): ParsedDatatypeValue {
   const iri = constant.datatypeIRI;
   const lex = constant.lexicalValue;
+  if(iri===RDF+'XMLLiteral')return serializeXML(readXMLDocument('<arbitraryTag>'+lex+'</arbitraryTag>').children,{namespaceMode:'exclusive',comments:true});
   if (!iri || groupOf(iri) === GROUP.NUMERIC) {
     const n = Number(lex);
     return Number.isNaN(n) ? lex : n;

@@ -31,3 +31,6 @@ export function loadSourceDateTimes(name:string):SourceDateTime[]{
   return readFileSync(new URL('../resources/org/semanticweb/HermiT/reasoner/'+name,import.meta.url),'utf8').trim().split(/\r?\n/).map(sourceDateTime);
 }
 export function datesShareTimeline(left:SourceDateTime,right:SourceDateTime):boolean{return compareExact(left.value.timeline,right.value.timeline)===0;}
+
+/** XSD 1.1 identity normalization applies only to the supplied expected resource values. */
+export function xsd11DateElements(values:readonly SourceDateTime[]):SourceDateTime[]{return [...new Map(values.map(value=>[value.identity(),value])).values()];}

@@ -7,13 +7,16 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 const root=dirname(fileURLToPath(import.meta.url));
 interface Port {sourceEmpty?:true;sourceObservation?:string;methodId:string;file:string;methodSha256:string;assertions:number;translation:string}
-interface Execution {sourceComparison?:SourceComparisonMetadata;sourceAssumption?:string;processTimeoutMs?:number;sourceEmpty?:true;sourceObservation?:string;sourceDisabled:boolean;id:string;methodId:string;caseId?:string;file:string;executionClass:string;assertions:number;conditionalAssertions?:true;configuration:Record<string,string|boolean>}
-const index=JSON.parse(readFileSync(join(root,'port-index.json'),'utf8')) as {source:unknown;translated:Port[];translatedExecutions:Execution[];pending:unknown[]};
-const correctedIds = new Set(index.translated.filter(port => port.translation === 'xsd11-datetime-corrected-port').map(port => port.methodId));
+interface Execution {sourceComparison?:SourceComparisonMetadata;sourceAssumption?:string;processTimeoutMs?:number;processMemoryLimitMb?:number;processBudget?:'AllHeavyTests';sourceEmpty?:true;sourceObservation?:string;sourceDisabled:boolean;id:string;methodId:string;caseId?:string;file:string;executionClass:string;assertions:number;conditionalAssertions?:true;configuration:Record<string,string|boolean>}
+const index=JSON.parse(readFileSync(join(root,'port-index.json'),'utf8')) as {expectationCorrections:{methodId:string;methodSha256:string;policy:'XSD-1.1-end-of-day'|'XSD-exact-decimal-seconds'|'OWL-key-property-category'}[];source:unknown;translated:Port[];translatedExecutions:Execution[];pending:unknown[]};
+const correctionPolicies=new Map(index.expectationCorrections.map(correction=>[correction.methodId,correction.policy]));
+assert.equal(correctionPolicies.size,index.expectationCorrections.length,'duplicate correction policy');
+assert.deepEqual([...correctionPolicies.keys()].sort(),index.translated.filter(port=>['xsd11-datetime-corrected-port','owl-key-corrected-port'].includes(port.translation)).map(port=>port.methodId).sort(),'missing reviewed correction policy');
+for(const correction of index.expectationCorrections)assert.equal(index.translated.find(port=>port.methodId===correction.methodId)?.methodSha256,correction.methodSha256,'correction source hash mismatch');
 const selected=process.argv.indexOf('--case');
 const ports=selected<0?index.translatedExecutions:index.translatedExecutions.filter(p=>p.methodId===process.argv[selected+1]||p.id===process.argv[selected+1]);
 assert(ports.length>0,'no matching translated source case');
-const results:{sourceDisabled:boolean;id:string;file:string;exitCode:number|null;signal:NodeJS.Signals|null;status:string;assertions?:number;conditions?:number;error?:string;executionScope:string;caseExitCode:number|null}[]=[];
+const results:{sourceDisabled:boolean;id:string;file:string;exitCode:number|null;signal:NodeJS.Signals|null;status:string;assertions?:number;conditions?:number;error?:string;executionScope:string;caseExitCode:number|null;processTimeoutMs:number;processMemoryLimitMb?:number;processBudget?:'AllHeavyTests'}[]=[];
 // Dynamic comparison factories retain one process and source-order shared state.
 // Focused single-row runs still replay the whole factory, selecting only its report row.
 interface GroupResult {stdout:string;stderr:string;status:number|null;signal:NodeJS.Signals|null;error?:Error;factoryExitCode?:number|null}
@@ -43,7 +46,7 @@ function comparisonChild(port:Execution):GroupResult {
  const result=rows.get(port.caseId??port.methodId);assert(result,'Comparison factory did not register its requested row');return result;
 }
 for(const port of ports){
-  const child=port.sourceComparison?comparisonChild(port):spawnSync(process.execPath,[...('bun' in process.versions?['test','--timeout',String(port.processTimeoutMs??3000)]:['--max-old-space-size=192']),join(root,port.file)],{
+  const child=port.sourceComparison?comparisonChild(port):spawnSync(process.execPath,[...('bun' in process.versions?['test','--timeout',String(port.processTimeoutMs??3000)]:['--max-old-space-size='+String(port.processMemoryLimitMb??192)]),join(root,port.file)],{
     env:{...process.env,HERMIT_SOURCE_CASE:port.caseId??port.methodId,HERMIT_SOURCE_CONFIGURATION:JSON.stringify(port.configuration)},encoding:'utf8',timeout:port.processTimeoutMs??3000,maxBuffer:1_000_000,
   });
   const line=child.stdout?.split(/\r?\n/).find(l=>l.startsWith('HERMIT_RESULT '));
@@ -66,7 +69,7 @@ for(const port of ports){
     else {const last=trace.at(-1);assert(last);const expected=comparisonDisposition(last);if(JSON.stringify(last)!==JSON.stringify(entry.comparison)||entry.status!==expected||(expected==='assertion-failure'?child.status===0:child.status!==0))entry={status:'runner-error',error:'comparison policy or process exit mismatch'};}
   }
   if(entry.status==='runtime-error'&&entry.error?.startsWith('Unsupported datatype:'))entry.status='engine-unsupported';
-  results.push({...entry,sourceDisabled:port.sourceDisabled,id:port.id,file:port.file,exitCode:'factoryExitCode'in child?child.factoryExitCode??null:child.status,caseExitCode:child.status,executionScope:port.sourceComparison?'dynamic-factory':'isolated',signal:child.signal});
+  results.push({...entry,sourceDisabled:port.sourceDisabled,id:port.id,file:port.file,exitCode:'factoryExitCode'in child?child.factoryExitCode??null:child.status,caseExitCode:child.status,executionScope:port.sourceComparison?'dynamic-factory':'isolated',signal:child.signal,processTimeoutMs:port.sourceComparison?Math.max(300000,port.processTimeoutMs??0):port.processTimeoutMs??3000,...('bun'in process.versions?{}:{processMemoryLimitMb:port.sourceComparison?1024:port.processMemoryLimitMb??192}),...(port.processBudget===undefined?{}:{processBudget:port.processBudget})});
   if(results.length%50===0)console.log('HermiT source executions: '+results.length+'/'+ports.length);
 }
 const summary=Object.fromEntries([...new Set(results.map(r=>r.status))].map(status=>[status,results.filter(r=>r.status===status).length]));
@@ -74,8 +77,8 @@ const destination=process.env.HERMIT_SOURCE_REPORT||join(root,'results');mkdirSy
 const runtime='bun' in process.versions?'bun':'node';
 writeFileSync(join(destination,selected<0?runtime+'-source-results.json':runtime+'-source-focused-results.json'),JSON.stringify({source:index.source,runtime,node:process.version,bun:process.versions.bun??null,
   summary,translatedMethodCount:index.translated.length,executedVariants:ports.length,pendingMethodCount:index.pending.length,upstreamDisabledExecutions:ports.filter(port=>port.sourceDisabled).length,upstreamDisabledPolicy:'execute-migrated-bodies',emptySourceMethods:index.translated.filter(port=>port.sourceEmpty).length,sourceAssumptionExecutions:ports.filter(port=>port.sourceAssumption!==undefined).length,sourceObservationExecutions:ports.filter(port=>port.sourceObservation!==undefined).length,sourceComparisonExecutions:ports.filter(port=>port.sourceComparison!==undefined).length,
-  correctedExpectations: ports.filter(port => correctedIds.has(port.methodId)).map(port => ({id: port.id, policy: 'XSD-1.1-end-of-day', originalSnapshotPreserved: true})),
-  notice:'Four reviewed XSD 1.1 date cardinality boundaries are corrected; other translated source bodies and their mapped inherited configurations executed. Pending methods and unexpanded factories do not pass.',results},null,2)+'\n');
+  correctedExpectations: ports.filter(port => correctionPolicies.has(port.methodId)).map(port => ({id: port.id, policy: correctionPolicies.get(port.methodId), originalSnapshotPreserved: true})),
+  notice:'Reviewed date and key-category corrections are explicitly listed with their policies; other translated source bodies and their mapped inherited configurations executed. Pending methods and unexpanded factories do not pass.',results},null,2)+'\n');
 console.log(JSON.stringify({summary,translated:index.translated.length,executions:ports.length,pending:index.pending.length},null,2));
 if(results.some(r=>r.status!=='pass'&&r.status!=='source-empty'&&r.status!=='source-assumption'&&r.status!=='source-observation'&&r.status!=='comparison-deviation'&&r.status!=='comparison-unsupported'))process.exitCode=1;
 

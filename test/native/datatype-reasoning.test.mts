@@ -49,3 +49,14 @@ test('negation interning preserves the full predicate identity across shared IRI
  assert.equal(opaque.getNegation(), opaqueNegation);
  assert.equal(named.getNegation(), namedNegation);
 });
+test('XML literals compare exclusive canonical fragments rather than lexical spellings',()=>{
+  const xml=(lexical:string)=>createConstant(lexical,P.RDF+'XMLLiteral');
+  assert.equal(constantsEqual(xml('abc<a/>'),xml('abc<a></a>')),true);
+  assert.equal(parseValue(xml('<a z="2" b="1"/>')),'<a b="1" z="2"></a>');
+  assert.equal(constantsEqual(xml('<a xmlns:p="urn:unused"/>'),xml('<a/>')),true);
+  assert.equal(constantsEqual(xml('<a>&#65;<![CDATA[B]]></a>'),xml('<a>AB</a>')),true);
+  assert.equal(constantsEqual(xml('<a><!--one--></a>'),xml('<a><!--two--></a>')),false);
+  assert.equal(constantsEqual(xml('abc<a/>d'),xml('abc<a></a>')),false);
+  assert.equal(constantsEqual(xml('<p:a xmlns:p="urn:a"/>'),xml('<p:a xmlns:p="urn:b"/>')),false);
+  assert.equal(constantsEqual(xml('<a/>'),createConstant('<a/>',P.XSD+'string')),false);
+});

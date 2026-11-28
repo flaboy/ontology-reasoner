@@ -48,6 +48,7 @@ export class ExtensionTable<T extends GroundTuple = GroundTuple> {
   readonly byPredicate = new Map<string,ExtensionEntry<T>[]>();
   readonly #byArgument:Map<Node,ExtensionEntry<T>[]>[];
   readonly #predicateOrder=new Map<string,number>();
+  readonly #predicateRanks:number[]=[];
   afterExtensionOld = 0;
   afterExtensionThis = 0;
   afterDeltaNew = 0;
@@ -74,7 +75,7 @@ export class ExtensionTable<T extends GroundTuple = GroundTuple> {
     const predicate = predicateKey(tuple[0]);
     let list = this.byPredicate.get(predicate);
     if (!list) { list = []; this.byPredicate.set(predicate,list);this.#predicateOrder.set(predicate,this.#predicateOrder.size); }
-    list.push(entry);this.afterDeltaNew = this.order.length;
+    list.push(entry);this.#predicateRanks.push(this.#predicateOrder.get(predicate)!);this.afterDeltaNew = this.order.length;
     const [, ...nodes]=tuple;
     for(const [index,node]of nodes.entries()){
       const buckets=this.#byArgument[index]!;let bucket=buckets.get(node);
@@ -106,7 +107,8 @@ export class ExtensionTable<T extends GroundTuple = GroundTuple> {
     if(predicate!==null){
       const key=predicateKey(predicate),predicateCandidates=this.byPredicate.get(key);if(predicateCandidates===undefined)return [];
       if(nodeCandidates!==undefined&&nodeCandidates.length<predicateCandidates.length){
-        for(const entry of nodeCandidates)if(predicateKey(entry.tuple[0])===key)candidates.push(entry);
+        const rank=this.#predicateOrder.get(key)!;
+        for(const entry of nodeCandidates)if(this.#predicateRanks[entry.index]===rank)candidates.push(entry);
       }else{
         const bindings:(Predicate|Node)[]=[predicate];for(const argument of argPattern){if(argument===null||argument===undefined)break;bindings.push(argument);}
         for(const index of this.#tupleIndex.retrieve(bindings,bindings.map((_value,index)=>index))){const entry=this.order[index];if(entry===undefined)throw new Error('Tuple index references a removed extension');candidates.push(entry);}
@@ -116,7 +118,7 @@ export class ExtensionTable<T extends GroundTuple = GroundTuple> {
     // Wildcard scans historically group by predicate, then insertion order.
     // Keep that observable order even though the node index appends chronologically.
     const indexed=predicate!==null||nodeCandidates===undefined?undefined:[...nodeCandidates].sort((left,right)=>
-      this.#predicateOrder.get(predicateKey(left.tuple[0]))!-this.#predicateOrder.get(predicateKey(right.tuple[0]))!||left.index-right.index);
+      this.#predicateRanks[left.index]!-this.#predicateRanks[right.index]!||left.index-right.index);
     const lists=predicate===null?(indexed===undefined?[...this.byPredicate.values()]:[indexed]):[candidates];
     for (const list of lists) for (const entry of list) {
       if (!this.isTupleActive(entry.tuple)) continue;
@@ -163,15 +165,25 @@ export class ExtensionTable<T extends GroundTuple = GroundTuple> {
     while (this.order.length > newIndex) {
       const entry = this.order.pop();
       if (entry === undefined) throw new TypeError('Extension rollback exhausted its tuple order');
+      this.#predicateRanks.pop();
       this.entries.delete(entry.key);
       this.#tupleIndex.removeTuple(entry.tuple);
       const [, ...nodes]=entry.tuple;
       for(const [position,node]of nodes.entries()){
         const buckets=this.#byArgument[position]!,bucket=buckets.get(node);
-        if(bucket!==undefined){const index=bucket.lastIndexOf(entry);if(index>=0)bucket.splice(index,1);if(bucket.length===0)buckets.delete(node);}
+        if(bucket!==undefined){
+          if(bucket.at(-1)===entry)bucket.pop();
+          else {const index=bucket.lastIndexOf(entry);if(index>=0)bucket.splice(index,1);}
+          if(bucket.length===0)buckets.delete(node);
+        }
       }
       const list = this.byPredicate.get(predicateKey(entry.tuple[0]));
-      if (list) { const index = list.indexOf(entry); if (index >= 0) list.splice(index,1); }
+      // Global suffix rollback also visits each predicate bucket in reverse
+      // append order. Its surviving prefix needs no membership search.
+      if(list){
+        if(list.at(-1)===entry)list.pop();
+        else {const index=list.indexOf(entry);if(index>=0)list.splice(index,1);}
+      }
       this.tableau?.tupleRemoved?.(this,entry.tuple,entry);removed.push(entry);
     }
     this.afterExtensionOld = oldIndex;this.afterExtensionThis = thisIndex;this.afterDeltaNew = newIndex;
@@ -180,7 +192,7 @@ export class ExtensionTable<T extends GroundTuple = GroundTuple> {
   clear(): void {
     this.entries.clear();this.order.length = 0;this.byPredicate.clear();this.indicesByBranchingPoint.length = 0;
     this.#tupleIndex.clear();
-    this.#predicateOrder.clear();for(const buckets of this.#byArgument)buckets.clear();
+    this.#predicateOrder.clear();this.#predicateRanks.length=0;for(const buckets of this.#byArgument)buckets.clear();
     this.afterExtensionOld = 0;this.afterExtensionThis = 0;this.afterDeltaNew = 0;
   }
   get size(): number { return this.order.length; }

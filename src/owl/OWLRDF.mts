@@ -1,11 +1,13 @@
 // OWL 2 RDF mapping: https://www.w3.org/TR/owl2-mapping-to-rdf/
 import * as E from './OWLExpressions.mjs';
+import {SWRLVariable} from './SWRLModel.mjs';
+import type {SWRLRule,SWRLAtom,IndividualArgument,DataArgument} from './SWRLModel.mjs';
 import {RDFGraph,RDF_NAMESPACE,rdfTermKey} from './RDFXML.mjs';
 import type {RDFResource,RDFTerm,RDFTriple} from './RDFXML.mjs';
 import type {NormalizationAxiom,OntologyDocument} from '../structural/normalization-model.mjs';
 import {builtInDatatypeIRIs} from '../modularity/DatatypeVocabulary.mjs';
-const OWL=E.OWL_NS,RDFS=E.RDFS_NS,RDF=RDF_NAMESPACE;
-export type AnnotatedRDFAxiom=NormalizationAxiom&{readonly annotations?:readonly E.OWLAnnotation[]};
+const OWL=E.OWL_NS,RDFS=E.RDFS_NS,RDF=RDF_NAMESPACE,SWRL='http://www.w3.org/2003/11/swrl#';
+export type AnnotatedRDFAxiom=(NormalizationAxiom|(SWRLRule&{readonly axiomType?:never}))&{readonly annotations?:readonly E.OWLAnnotation[]};
 export interface MappedRDFOntology extends OntologyDocument {
  getAxioms():AnnotatedRDFAxiom[];getOntologyID():{ontologyIRI:string|null;anonymousID?:string};getImports():string[];getVersionIRI():string|null;getAnnotations():E.OWLAnnotation[];
 }
@@ -15,7 +17,7 @@ const namedIRI=(value:RDFTerm|undefined):string=>{if(!value||value.termType!=='N
 const literal=(value:RDFTerm|undefined):E.OWLLiteral=>{if(!value||value.termType!=='Literal')throw new OWLRDFMappingError('Literal expected');return E.literal(value.value,value.datatype,value.language||null);};
 export interface RDFMappingDeclarations {readonly parsingMode?:'strict'|'owlapi';readonly objectProperties?:Iterable<string>;readonly dataProperties?:Iterable<string>;readonly annotationProperties?:Iterable<string>;readonly datatypes?:Iterable<string>}
 export function mapRDFToOWL(graph:RDFGraph,declarations:RDFMappingDeclarations={}):MappedRDFOntology {
- const triples=[...graph.triples()],used=new Set<RDFTriple>(),nodes=new Map<string,RDFResource>(),axioms:AnnotatedRDFAxiom[]=[],dataProperties=new Set<string>([E.IRI_TOP_DATA_PROPERTY,E.IRI_BOTTOM_DATA_PROPERTY]),objectProperties=new Set<string>([E.IRI_TOP_OBJECT_PROPERTY,E.IRI_BOTTOM_OBJECT_PROPERTY]),annotationProperties=new Set<string>([RDFS+'label',RDFS+'comment',RDFS+'seeAlso',RDFS+'isDefinedBy',OWL+'versionInfo',OWL+'priorVersion',OWL+'backwardCompatibleWith',OWL+'incompatibleWith',OWL+'deprecated']),datatypes=new Set(builtInDatatypeIRIs),ontologyNodes=new Set<string>();
+ const triples=[...graph.triples()],used=new Set<RDFTriple>(),nodes=new Map<string,RDFResource>(),axioms:AnnotatedRDFAxiom[]=[],dataProperties=new Set<string>([E.IRI_TOP_DATA_PROPERTY,E.IRI_BOTTOM_DATA_PROPERTY]),objectProperties=new Set<string>([E.IRI_TOP_OBJECT_PROPERTY,E.IRI_BOTTOM_OBJECT_PROPERTY]),annotationProperties=new Set<string>([RDFS+'label',RDFS+'comment',RDFS+'seeAlso',RDFS+'isDefinedBy',OWL+'versionInfo',OWL+'priorVersion',OWL+'backwardCompatibleWith',OWL+'incompatibleWith',OWL+'deprecated']),datatypes=new Set(builtInDatatypeIRIs),ontologyNodes=new Set<string>(),ruleNodes=new Set<string>(),ruleSyntaxNodes=new Set<string>();
  for(const value of declarations.objectProperties??[])objectProperties.add(value);for(const value of declarations.dataProperties??[])dataProperties.add(value);for(const value of declarations.annotationProperties??[])annotationProperties.add(value);for(const value of declarations.datatypes??[])datatypes.add(value);
  const values=(subject:RDFResource,predicate:string):RDFTerm[]=>{const rows=graph.properties(subject).get(predicate)??[];for(const row of rows)used.add(row);return rows.map(row=>row.object);};
  const one=(subject:RDFResource,predicate:string,required=false):RDFTerm|undefined=>{const rows=values(subject,predicate);if(rows.length>1||required&&rows.length!==1)throw new OWLRDFMappingError('Expected one '+predicate);return rows[0];};
@@ -24,7 +26,7 @@ export function mapRDFToOWL(graph:RDFGraph,declarations:RDFMappingDeclarations={
  const consumeType=(subject:RDFResource,type:string):void=>{for(const row of graph.properties(subject).get(RDF+'type')??[])if(row.object.termType==='NamedNode'&&row.object.value===type)used.add(row);};
  for(const triple of triples){nodes.set(rdfTermKey(triple.subject),triple.subject);if(triple.object.termType!=='Literal')nodes.set(rdfTermKey(triple.object),triple.object);
   if(triple.predicate.value===RDF+'type'&&triple.object.termType==='NamedNode'){
-   const type=triple.object.value;if(type===OWL+'Ontology')ontologyNodes.add(rdfTermKey(triple.subject));
+   const type=triple.object.value;if(type.startsWith(SWRL))ruleSyntaxNodes.add(rdfTermKey(triple.subject));if(type===SWRL+'Imp')ruleNodes.add(rdfTermKey(triple.subject));if(type===OWL+'Ontology')ontologyNodes.add(rdfTermKey(triple.subject));
    if(triple.subject.termType==='NamedNode'){if(type===OWL+'DatatypeProperty')dataProperties.add(triple.subject.value);if(type===OWL+'ObjectProperty')objectProperties.add(triple.subject.value);if(type===OWL+'AnnotationProperty')annotationProperties.add(triple.subject.value);if((type===RDFS+'Datatype'||type===OWL+'DataRange'||type===OWL+'Datatype'))datatypes.add(triple.subject.value);}
   }
   if(declarations.parsingMode==='owlapi'&&triple.predicate.value===OWL+'imports')ontologyNodes.add(rdfTermKey(triple.subject));
@@ -32,9 +34,9 @@ export function mapRDFToOWL(graph:RDFGraph,declarations:RDFMappingDeclarations={
  const list=(head:RDFTerm|undefined):RDFTerm[]=>{
   let cursor=resource(head);const result:RDFTerm[]=[],seen=new Set<string>();
   while(cursor.termType!=='NamedNode'||cursor.value!==RDF+'nil'){
-   const key=rdfTermKey(cursor);if(seen.has(key))throw new OWLRDFMappingError('Cyclic RDF list');seen.add(key);consumeType(cursor,RDF+'List');const item=one(cursor,RDF+'first',true);if(item===undefined)throw new OWLRDFMappingError('Missing RDF list member');result.push(item);cursor=resource(one(cursor,RDF+'rest',true));
+   const key=rdfTermKey(cursor);if(seen.has(key))throw new OWLRDFMappingError('Cyclic RDF list');seen.add(key);consumeType(cursor,RDF+'List');consumeType(cursor,SWRL+'AtomList');const item=one(cursor,RDF+'first',true);if(item===undefined)throw new OWLRDFMappingError('Missing RDF list member');result.push(item);cursor=resource(one(cursor,RDF+'rest',true));
   }
-  consumeType(cursor,RDF+'List');return result;
+  consumeType(cursor,RDF+'List');consumeType(cursor,SWRL+'AtomList');return result;
  };
  const rangeHint=(node:RDFTerm|undefined,seen=new Set<string>()):boolean=>{
   if(!node)return false;if(node.termType==='Literal')return true;if(node.termType==='NamedNode')return datatypes.has(node.value)||node.value.startsWith(E.XSD_NS);
@@ -47,7 +49,9 @@ export function mapRDFToOWL(graph:RDFGraph,declarations:RDFMappingDeclarations={
  let changed=true;
  while(changed){changed=false;const mark=(set:Set<string>,value:string)=>{if(!set.has(value)){set.add(value);changed=true;}};
   for(const triple of triples){const p=triple.predicate.value,s=triple.subject,o=triple.object;
-   if((ontologyNodes.has(rdfTermKey(s))||typed(s,OWL+'Axiom')||typed(s,OWL+'Annotation'))&&!syntaxPredicates.has(p)&&!p.startsWith(RDF)&&!p.startsWith(RDFS)&&!p.startsWith(OWL))mark(annotationProperties,p);
+   if((ontologyNodes.has(rdfTermKey(s))||ruleNodes.has(rdfTermKey(s))||typed(s,OWL+'Axiom')||typed(s,OWL+'Annotation'))&&!syntaxPredicates.has(p)&&!p.startsWith(RDF)&&!p.startsWith(RDFS)&&!p.startsWith(OWL)&&!p.startsWith(SWRL))mark(annotationProperties,p);
+   if(p===SWRL+'propertyPredicate'&&o.termType==='NamedNode'){if(typed(s,SWRL+'IndividualPropertyAtom'))mark(objectProperties,o.value);if(typed(s,SWRL+'DatavaluedPropertyAtom'))mark(dataProperties,o.value);}
+   if(p===SWRL+'dataRange'&&o.termType==='NamedNode')mark(datatypes,o.value);
    if(p===OWL+'assertionProperty'&&o.termType==='NamedNode'&&typed(s,OWL+'NegativePropertyAssertion')){if(has(s,OWL+'targetValue'))mark(dataProperties,o.value);else if(has(s,OWL+'targetIndividual'))mark(objectProperties,o.value);}
    if(p===OWL+'onProperty'&&o.termType==='NamedNode'){
     if(has(s,OWL+'onDataRange')||graph.objects(s,OWL+'hasValue').some(value=>value.termType==='Literal')||[OWL+'someValuesFrom',OWL+'allValuesFrom'].some(key=>graph.objects(s,key).some(value=>rangeHint(value))))mark(dataProperties,o.value);
@@ -59,7 +63,7 @@ export function mapRDFToOWL(graph:RDFGraph,declarations:RDFMappingDeclarations={
     for(const set of [dataProperties,objectProperties,annotationProperties])if(set.has(s.value)||set.has(o.value)){mark(set,s.value);mark(set,o.value);}
    }
    if(p===OWL+'inverseOf'){if(s.termType==='NamedNode')mark(objectProperties,s.value);if(o.termType==='NamedNode')mark(objectProperties,o.value);}
-   if(!syntaxPredicates.has(p)&&!p.startsWith(RDF)&&!p.startsWith(RDFS)&&!p.startsWith(OWL)&&!annotationProperties.has(p)&&!ontologyNodes.has(rdfTermKey(s))){if(o.termType==='Literal')mark(dataProperties,p);else mark(objectProperties,p);}
+   if(!syntaxPredicates.has(p)&&!p.startsWith(RDF)&&!p.startsWith(RDFS)&&!p.startsWith(OWL)&&!p.startsWith(SWRL)&&!annotationProperties.has(p)&&!ontologyNodes.has(rdfTermKey(s))&&!ruleSyntaxNodes.has(rdfTermKey(s))){if(o.termType==='Literal')mark(dataProperties,p);else mark(objectProperties,p);}
   }
  }
  for(const value of objectProperties)if(annotationProperties.has(value))throw new OWLRDFMappingError('Conflicting property kinds for '+value);
@@ -130,10 +134,46 @@ export function mapRDFToOWL(graph:RDFGraph,declarations:RDFMappingDeclarations={
   for(const [p,rows]of graph.properties(node))if(annotationProperties.has(p))for(const row of rows){used.add(row);const nested=(annotationLinks.get(tripleKey(row.subject,p,row.object))??[]).flatMap(target=>nodeAnnotations(target,new Set([...ancestry,key])));result.push({property:p,value:annotationValue(row.object),...(nested.length?{annotations:nested}:{})});}return result;
  }
  function tripleAnnotations(triple:RDFTriple):E.OWLAnnotation[]{return (annotationLinks.get(tripleKey(triple.subject,triple.predicate.value,triple.object))??[]).flatMap(node=>nodeAnnotations(node));}
- const add=(axiom:NormalizationAxiom,origin?:RDFTriple|RDFResource):void=>{
+ const add=(axiom:NormalizationAxiom|(SWRLRule&{readonly axiomType?:never}),origin?:RDFTriple|RDFResource):void=>{
   if(origin&&'predicate'in origin){used.add(origin);const annotations=tripleAnnotations(origin);axioms.push(annotations.length?{...axiom,annotations}:axiom);}
   else {const annotations=origin?nodeAnnotations(origin):[];axioms.push(annotations.length?{...axiom,annotations}:axiom);}
  };
+ // SWRL RDF syntax maps into the same typed rule model as programmatic rules.
+ // W3C submission section 6 binds both ruleml: and swrl: to the SWRL namespace.
+ const variables=new Map<string,SWRLVariable>();
+ for(const node of nodes.values())if(typed(node,SWRL+'Variable')){
+  const iri=namedIRI(node);variables.set(iri,new SWRLVariable(iri));consumeType(node,SWRL+'Variable');
+ }
+ const individualArgument=(value:RDFTerm|undefined):IndividualArgument=>{
+  const node=resource(value);return node.termType==='NamedNode'&&variables.has(node.value)?variables.get(node.value)!:individual(node);
+ };
+ const dataArgument=(value:RDFTerm|undefined):DataArgument=>{
+  if(value?.termType==='Literal')return literal(value);
+  if(value?.termType==='NamedNode'){const variable=variables.get(value.value);if(variable)return variable;}
+  throw new OWLRDFMappingError('SWRL data argument must be a literal or declared variable');
+ };
+ const atomCache=new Map<string,SWRLAtom>();
+ const atom=(value:RDFTerm):SWRLAtom=>{
+  const node=resource(value),key=rdfTermKey(node),cached=atomCache.get(key);if(cached)return cached;
+  const types=graph.objects(node,RDF+'type').filter((item):item is RDFResource=>item.termType==='NamedNode'&&item.value.startsWith(SWRL));
+  if(types.length!==1)throw new OWLRDFMappingError('Expected one SWRL atom type');
+  const type=types[0]!.value;consumeType(node,type);let result:SWRLAtom;
+  switch(type){
+   case SWRL+'ClassAtom':result={type:'ClassAtom',classExpression:classExpression(one(node,SWRL+'classPredicate',true)),arg:individualArgument(one(node,SWRL+'argument1',true))};break;
+   case SWRL+'DataRangeAtom':result={type:'DataRangeAtom',dataRange:dataRange(one(node,SWRL+'dataRange',true)),arg:dataArgument(one(node,SWRL+'argument1',true))};break;
+   case SWRL+'IndividualPropertyAtom':result={type:'ObjectPropertyAtom',property:objectProperty(one(node,SWRL+'propertyPredicate',true)),arg1:individualArgument(one(node,SWRL+'argument1',true)),arg2:individualArgument(one(node,SWRL+'argument2',true))};break;
+   case SWRL+'DatavaluedPropertyAtom':result={type:'DataPropertyAtom',property:dataProperty(one(node,SWRL+'propertyPredicate',true)),arg1:individualArgument(one(node,SWRL+'argument1',true)),arg2:dataArgument(one(node,SWRL+'argument2',true))};break;
+   case SWRL+'SameIndividualAtom':case SWRL+'DifferentIndividualsAtom':result={type:type===SWRL+'SameIndividualAtom'?'SameAsAtom':'DifferentFromAtom',arg1:individualArgument(one(node,SWRL+'argument1',true)),arg2:individualArgument(one(node,SWRL+'argument2',true))};break;
+   case SWRL+'BuiltinAtom':result={type:'BuiltInAtom',builtin:namedIRI(one(node,SWRL+'builtin',true)),args:list(one(node,SWRL+'arguments',true)).map(dataArgument)};break;
+   default:throw new OWLRDFMappingError('Unsupported SWRL atom type '+type);
+  }
+  atomCache.set(key,result);return result;
+ };
+ for(const key of ruleNodes){
+  const node=nodes.get(key);if(node===undefined)throw new OWLRDFMappingError('Missing SWRL rule node');
+  consumeType(node,SWRL+'Imp');
+  add({type:'SWRLRule',body:list(one(node,SWRL+'body',true)).map(atom),head:list(one(node,SWRL+'head',true)).map(atom)},node);
+ }
  // OWLAPI dee53400 OWLRDFConsumer.chooseAndSetOntologyIRI; Apache-2.0 alternative.
  // Strict native mapping rejects multiple headers. Compatibility keeps source order,
  // annotation-value exclusions and the import-subject exception; no triples are dropped.
@@ -155,7 +195,7 @@ export function mapRDFToOWL(graph:RDFGraph,declarations:RDFMappingDeclarations={
  }
  const ontologyIRI=selected?.termType==='NamedNode'?selected.value:null,versionIRI=ontologyIRI!==null&&selected!==undefined?headerVersions.get(rdfTermKey(selected))??null:null;
  for(const triple of triples){if(used.has(triple))continue;const s=triple.subject,o=triple.object,p=triple.predicate.value,key=rdfTermKey(s);
-  if(metadataNodes.has(key))continue;
+  if(metadataNodes.has(key)||ruleSyntaxNodes.has(key))continue;
   if(p===RDF+'type'&&o.termType==='NamedNode'){
    const type=o.value;if(s.termType==='NamedNode'){
     if(type===OWL+'Class'||type===RDFS+'Class'){add({axiomType:'Declaration',entity:E.owlClass(s.value)},triple);continue;}
@@ -171,7 +211,7 @@ export function mapRDFToOWL(graph:RDFGraph,declarations:RDFMappingDeclarations={
    const tag=characteristic[type];if(tag){add({axiomType:tag,property:objectProperty(s)},triple);continue;}
    if([OWL+'Restriction',OWL+'Class',RDFS+'Class',RDFS+'Datatype',OWL+'DataRange',OWL+'Datatype',OWL+'ObjectProperty',RDF+'List',OWL+'AllDisjointClasses',OWL+'AllDisjointProperties',OWL+'AllDifferent',OWL+'NegativePropertyAssertion'].includes(type))continue;
    if(type===OWL+'Ontology')continue;
-   if(type.startsWith('http://www.w3.org/2003/11/swrl#'))throw new OWLRDFMappingError('SWRL RDF mapping is not yet supported');
+   if(type.startsWith(SWRL))throw new OWLRDFMappingError('Unsupported SWRL structural type '+type);
    add({axiomType:'ClassAssertion',classExpression:classExpression(o),individual:individual(s)},triple);continue;
   }
   if(p===RDF+'type'){add({axiomType:'ClassAssertion',classExpression:classExpression(o),individual:individual(s)},triple);continue;}
@@ -195,7 +235,7 @@ export function mapRDFToOWL(graph:RDFGraph,declarations:RDFMappingDeclarations={
   }
   if(annotationProperties.has(p)){if([OWL+'AllDisjointClasses',OWL+'AllDisjointProperties',OWL+'AllDifferent',OWL+'NegativePropertyAssertion'].some(type=>typed(s,type)))continue;if(!ontologyNodes.has(key))add({axiomType:'AnnotationAssertion',property:p,subject:s.termType==='NamedNode'?s.value:E.anonymousIndividual(s.value),value:annotationValue(o)},triple);continue;}
   if(syntaxPredicates.has(p)||p===RDF+'first'||p===RDF+'rest'||p===OWL+'inverseOf')continue;
-  if(p.startsWith(OWL)||p.startsWith(RDF)||p.startsWith(RDFS)||p.startsWith('http://www.w3.org/2003/11/swrl#'))throw new OWLRDFMappingError('Unsupported structural predicate '+p);
+  if(p.startsWith(OWL)||p.startsWith(RDF)||p.startsWith(RDFS)||p.startsWith(SWRL))throw new OWLRDFMappingError('Unsupported structural predicate '+p);
   if(dataProperties.has(p))add({axiomType:'DataPropertyAssertion',property:E.dataProperty(p),subject:individual(s),literal:literal(o)},triple);
   else add({axiomType:'ObjectPropertyAssertion',property:E.objectProperty(p),subject:individual(s),object:individual(o)},triple);
  }
