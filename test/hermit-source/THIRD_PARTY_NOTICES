@@ -33,3 +33,11 @@
  * Created on 22 mars 2005
  *
  */
+
+
+OWLAPI test-side rendering/comparison adapter
+Source: https://github.com/owlcs/owlapi/tree/dee53400f3da0fe009bd50af1285b28095fa5178
+Copyright 2014, The University of Manchester and OWLAPI contributors.
+The test helper adaptations use the upstream LGPL-3.0-or-later option.
+See COPYING, COPYING.LESSER and SOURCE.md. No Java implementation is included
+in the executable package; the inspected Java files are reference material only.

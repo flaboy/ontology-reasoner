@@ -2687,6 +2687,175 @@
       "translation": "typed-datatype-helper-port"
     },
     {
+      "methodId": "org.semanticweb.HermiT.structural.NormalizationTest#testDataPropertiesHasValue1()",
+      "file": "cases/org/semanticweb/HermiT/structural/NormalizationTest.test.ts",
+      "methodSha256": "8016fbb7c9f4462ea4abbcfab7b1f434b284dbd75498458fc6a3a8aea3dee0f2",
+      "assertions": 1,
+      "translation": "source-statement-helper-port"
+    },
+    {
+      "methodId": "org.semanticweb.HermiT.structural.NormalizationTest#testDataPropertiesHasValue2()",
+      "file": "cases/org/semanticweb/HermiT/structural/NormalizationTest.test.ts",
+      "methodSha256": "3ff8d9476302c266ae6558372a73bcf484cd87acec7ebdd3c4c64315e2bd697c",
+      "assertions": 1,
+      "translation": "source-statement-helper-port"
+    },
+    {
+      "methodId": "org.semanticweb.HermiT.structural.NormalizationTest#testDataPropertiesAll1()",
+      "file": "cases/org/semanticweb/HermiT/structural/NormalizationTest.test.ts",
+      "methodSha256": "d094103b034f92c94803dd2e944957eb4d612eeda470f8cec05b3535cbc3b978",
+      "assertions": 1,
+      "translation": "source-statement-helper-port"
+    },
+    {
+      "methodId": "org.semanticweb.HermiT.structural.NormalizationTest#testDataPropertiesAll2()",
+      "file": "cases/org/semanticweb/HermiT/structural/NormalizationTest.test.ts",
+      "methodSha256": "836ad700c934312f49d36d79559d41dc2ba26ed383f0012abf933fcb36d6896d",
+      "assertions": 1,
+      "translation": "source-statement-helper-port"
+    },
+    {
+      "methodId": "org.semanticweb.HermiT.structural.NormalizationTest#testDataPropertiesSome1()",
+      "file": "cases/org/semanticweb/HermiT/structural/NormalizationTest.test.ts",
+      "methodSha256": "d298aa87775fafc268aae37cbedb0dfb60bf2ad37c63d9794786880ebb265072",
+      "assertions": 1,
+      "translation": "source-statement-helper-port"
+    },
+    {
+      "methodId": "org.semanticweb.HermiT.structural.NormalizationTest#testDataPropertiesSome2()",
+      "file": "cases/org/semanticweb/HermiT/structural/NormalizationTest.test.ts",
+      "methodSha256": "415d5ff97c443bc9ecf81debe5a8c065a37ec88c3b4911d0747d4fee6a47f01c",
+      "assertions": 1,
+      "translation": "source-statement-helper-port"
+    },
+    {
+      "methodId": "org.semanticweb.HermiT.structural.NormalizationTest#testDataPropertiesDataOneOf1()",
+      "file": "cases/org/semanticweb/HermiT/structural/NormalizationTest.test.ts",
+      "methodSha256": "178805e0dceb22db441623efff8b474feaa073aa1919fee8239fdf62aade5f14",
+      "assertions": 1,
+      "translation": "source-statement-helper-port"
+    },
+    {
+      "methodId": "org.semanticweb.HermiT.structural.NormalizationTest#testDataPropertiesDataOneOf2()",
+      "file": "cases/org/semanticweb/HermiT/structural/NormalizationTest.test.ts",
+      "methodSha256": "00aea1f8cc000074e5065da4067d7e5ac0322755e4246058888bedab2b80b92c",
+      "assertions": 1,
+      "translation": "source-statement-helper-port"
+    },
+    {
+      "methodId": "org.semanticweb.HermiT.structural.NormalizationTest#testDataPropertiesDataComplementOf1()",
+      "file": "cases/org/semanticweb/HermiT/structural/NormalizationTest.test.ts",
+      "methodSha256": "e8cdfeb7a4b6754f0b5315784e646b50546c285a13977912f6e09270d35d6458",
+      "assertions": 1,
+      "translation": "source-statement-helper-port"
+    },
+    {
+      "methodId": "org.semanticweb.HermiT.structural.NormalizationTest#testDataPropertiesMax1()",
+      "file": "cases/org/semanticweb/HermiT/structural/NormalizationTest.test.ts",
+      "methodSha256": "dc63ed7c655f5eab8d185905427af06c9281f9cf9f3eebd843d2ab5d72a6447d",
+      "assertions": 1,
+      "translation": "source-statement-helper-port"
+    },
+    {
+      "methodId": "org.semanticweb.HermiT.structural.NormalizationTest#testDataPropertiesMax2()",
+      "file": "cases/org/semanticweb/HermiT/structural/NormalizationTest.test.ts",
+      "methodSha256": "b912e54b0795b9802d22825a02e1e48e7296b98a316189476beb2e0c8d4e213d",
+      "assertions": 1,
+      "translation": "source-statement-helper-port"
+    },
+    {
+      "methodId": "org.semanticweb.HermiT.structural.NormalizationTest#testDataPropertiesMax3()",
+      "file": "cases/org/semanticweb/HermiT/structural/NormalizationTest.test.ts",
+      "methodSha256": "eb45436ca36e7f7706517a5e096dc4da5eb5bfc566a436413294db886cdaae10",
+      "assertions": 1,
+      "translation": "source-statement-helper-port"
+    },
+    {
+      "methodId": "org.semanticweb.HermiT.structural.NormalizationTest#testDataPropertiesMax4()",
+      "file": "cases/org/semanticweb/HermiT/structural/NormalizationTest.test.ts",
+      "methodSha256": "f4454ff982bbd28ac9dc1be5e46194b1b429f0847b6d584edbbe83ed1d87c978",
+      "assertions": 1,
+      "translation": "source-statement-helper-port"
+    },
+    {
+      "methodId": "org.semanticweb.HermiT.structural.NormalizationTest#testDataPropertiesMin1()",
+      "file": "cases/org/semanticweb/HermiT/structural/NormalizationTest.test.ts",
+      "methodSha256": "574cdba8ea6385c2da8e8112bada641c4604c68b4241578852794e35ac032094",
+      "assertions": 1,
+      "translation": "source-statement-helper-port"
+    },
+    {
+      "methodId": "org.semanticweb.HermiT.structural.NormalizationTest#testDataPropertiesMin2()",
+      "file": "cases/org/semanticweb/HermiT/structural/NormalizationTest.test.ts",
+      "methodSha256": "c243a966722cb281ad9588d0e24c62d9c7a9707dda2b3092256954b294c2a63c",
+      "assertions": 1,
+      "translation": "source-statement-helper-port"
+    },
+    {
+      "methodId": "org.semanticweb.HermiT.structural.NormalizationTest#testDataPropertiesMin3()",
+      "file": "cases/org/semanticweb/HermiT/structural/NormalizationTest.test.ts",
+      "methodSha256": "ee1e131d7030ee59bd5285b594e69b180caad56a8925e78bed79685b40fd4239",
+      "assertions": 1,
+      "translation": "source-statement-helper-port"
+    },
+    {
+      "methodId": "org.semanticweb.HermiT.structural.NormalizationTest#testDataPropertiesMin4()",
+      "file": "cases/org/semanticweb/HermiT/structural/NormalizationTest.test.ts",
+      "methodSha256": "9b1f21f3de42566a9d2d821ed7bebad7430748b35800c637bcef99e48a612d9f",
+      "assertions": 1,
+      "translation": "source-statement-helper-port"
+    },
+    {
+      "methodId": "org.semanticweb.HermiT.structural.NormalizationTest#testDataPropertiesExact1()",
+      "file": "cases/org/semanticweb/HermiT/structural/NormalizationTest.test.ts",
+      "methodSha256": "9df390f4934c3d847a57e38f52f33b64421d69b4428dcdca9126fad1613546ca",
+      "assertions": 1,
+      "translation": "source-statement-helper-port"
+    },
+    {
+      "methodId": "org.semanticweb.HermiT.structural.NormalizationTest#testDataPropertiesExact2()",
+      "file": "cases/org/semanticweb/HermiT/structural/NormalizationTest.test.ts",
+      "methodSha256": "e19104014486fd4cce9a15b7fe652bf469941abd537b43ef2474fd6c3b28db60",
+      "assertions": 1,
+      "translation": "source-statement-helper-port"
+    },
+    {
+      "methodId": "org.semanticweb.HermiT.structural.NormalizationTest#testDataPropertiesExact3()",
+      "file": "cases/org/semanticweb/HermiT/structural/NormalizationTest.test.ts",
+      "methodSha256": "1a3f4f1057634fe43ddf1af37c13886dfde596e0b06c573ccaff068d55f58854",
+      "assertions": 1,
+      "translation": "source-statement-helper-port"
+    },
+    {
+      "methodId": "org.semanticweb.HermiT.structural.NormalizationTest#testDataPropertiesExact4()",
+      "file": "cases/org/semanticweb/HermiT/structural/NormalizationTest.test.ts",
+      "methodSha256": "0e0730439bf8e410ec3b8459623c2eee41ca61ed2a8878d27caf39efdc318ce8",
+      "assertions": 1,
+      "translation": "source-statement-helper-port"
+    },
+    {
+      "methodId": "org.semanticweb.HermiT.structural.NormalizationTest#testKeys1()",
+      "file": "cases/org/semanticweb/HermiT/structural/NormalizationTest.test.ts",
+      "methodSha256": "c278b0e54e0c102269b5706b7c32188b1f66bbd214c5e77dbaaf8cebbecf2d8e",
+      "assertions": 1,
+      "translation": "source-statement-helper-port"
+    },
+    {
+      "methodId": "org.semanticweb.HermiT.structural.NormalizationTest#testKeys2()",
+      "file": "cases/org/semanticweb/HermiT/structural/NormalizationTest.test.ts",
+      "methodSha256": "0b9032d306de8e206f55d29cf5f742bdd5480ac703ea0af0228387ee2a4caab0",
+      "assertions": 2,
+      "translation": "normalization-conditional-port",
+      "conditionalAssertions": true
+    },
+    {
+      "methodId": "org.semanticweb.HermiT.structural.NormalizationTest#testTopObjectPropertyInSuperPosition()",
+      "file": "cases/org/semanticweb/HermiT/structural/NormalizationTest.test.ts",
+      "methodSha256": "06cd82342b15197f8a28c6e879fbd5ec745808ebade40e1554375d198899d81f",
+      "assertions": 1,
+      "translation": "source-statement-helper-port"
+    },
+    {
       "methodId": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest#clausification(String name, String axioms, String[] expected)",
       "file": "cases/org/semanticweb/HermiT/structural/ClausificationDatatypesTest.test.ts",
       "methodSha256": "606451f8bf2bbfbf7bfa5aa6587b205aa197f68d378ef8c4e7864f41ff8e3314",
@@ -12111,6 +12280,247 @@
       "parameterIndex": 31,
       "providerId": "org.semanticweb.HermiT.structural.ClausificationDatatypesTest#tests()",
       "providerSha256": "a8b232f0a210676f71da9452c3cfcd8b0a6e5453869f0553a58bbb3506c9fe97"
+    },
+    {
+      "id": "org.semanticweb.HermiT.structural.NormalizationTest::testDataPropertiesHasValue1()",
+      "executionClass": "org.semanticweb.HermiT.structural.NormalizationTest",
+      "methodId": "org.semanticweb.HermiT.structural.NormalizationTest#testDataPropertiesHasValue1()",
+      "sourceDisabled": false,
+      "inherited": false,
+      "file": "cases/org/semanticweb/HermiT/structural/NormalizationTest.test.ts",
+      "assertions": 1,
+      "configuration": {}
+    },
+    {
+      "id": "org.semanticweb.HermiT.structural.NormalizationTest::testDataPropertiesHasValue2()",
+      "executionClass": "org.semanticweb.HermiT.structural.NormalizationTest",
+      "methodId": "org.semanticweb.HermiT.structural.NormalizationTest#testDataPropertiesHasValue2()",
+      "sourceDisabled": false,
+      "inherited": false,
+      "file": "cases/org/semanticweb/HermiT/structural/NormalizationTest.test.ts",
+      "assertions": 1,
+      "configuration": {}
+    },
+    {
+      "id": "org.semanticweb.HermiT.structural.NormalizationTest::testDataPropertiesAll1()",
+      "executionClass": "org.semanticweb.HermiT.structural.NormalizationTest",
+      "methodId": "org.semanticweb.HermiT.structural.NormalizationTest#testDataPropertiesAll1()",
+      "sourceDisabled": false,
+      "inherited": false,
+      "file": "cases/org/semanticweb/HermiT/structural/NormalizationTest.test.ts",
+      "assertions": 1,
+      "configuration": {}
+    },
+    {
+      "id": "org.semanticweb.HermiT.structural.NormalizationTest::testDataPropertiesAll2()",
+      "executionClass": "org.semanticweb.HermiT.structural.NormalizationTest",
+      "methodId": "org.semanticweb.HermiT.structural.NormalizationTest#testDataPropertiesAll2()",
+      "sourceDisabled": false,
+      "inherited": false,
+      "file": "cases/org/semanticweb/HermiT/structural/NormalizationTest.test.ts",
+      "assertions": 1,
+      "configuration": {}
+    },
+    {
+      "id": "org.semanticweb.HermiT.structural.NormalizationTest::testDataPropertiesSome1()",
+      "executionClass": "org.semanticweb.HermiT.structural.NormalizationTest",
+      "methodId": "org.semanticweb.HermiT.structural.NormalizationTest#testDataPropertiesSome1()",
+      "sourceDisabled": false,
+      "inherited": false,
+      "file": "cases/org/semanticweb/HermiT/structural/NormalizationTest.test.ts",
+      "assertions": 1,
+      "configuration": {}
+    },
+    {
+      "id": "org.semanticweb.HermiT.structural.NormalizationTest::testDataPropertiesSome2()",
+      "executionClass": "org.semanticweb.HermiT.structural.NormalizationTest",
+      "methodId": "org.semanticweb.HermiT.structural.NormalizationTest#testDataPropertiesSome2()",
+      "sourceDisabled": false,
+      "inherited": false,
+      "file": "cases/org/semanticweb/HermiT/structural/NormalizationTest.test.ts",
+      "assertions": 1,
+      "configuration": {}
+    },
+    {
+      "id": "org.semanticweb.HermiT.structural.NormalizationTest::testDataPropertiesDataOneOf1()",
+      "executionClass": "org.semanticweb.HermiT.structural.NormalizationTest",
+      "methodId": "org.semanticweb.HermiT.structural.NormalizationTest#testDataPropertiesDataOneOf1()",
+      "sourceDisabled": false,
+      "inherited": false,
+      "file": "cases/org/semanticweb/HermiT/structural/NormalizationTest.test.ts",
+      "assertions": 1,
+      "configuration": {}
+    },
+    {
+      "id": "org.semanticweb.HermiT.structural.NormalizationTest::testDataPropertiesDataOneOf2()",
+      "executionClass": "org.semanticweb.HermiT.structural.NormalizationTest",
+      "methodId": "org.semanticweb.HermiT.structural.NormalizationTest#testDataPropertiesDataOneOf2()",
+      "sourceDisabled": false,
+      "inherited": false,
+      "file": "cases/org/semanticweb/HermiT/structural/NormalizationTest.test.ts",
+      "assertions": 1,
+      "configuration": {}
+    },
+    {
+      "id": "org.semanticweb.HermiT.structural.NormalizationTest::testDataPropertiesDataComplementOf1()",
+      "executionClass": "org.semanticweb.HermiT.structural.NormalizationTest",
+      "methodId": "org.semanticweb.HermiT.structural.NormalizationTest#testDataPropertiesDataComplementOf1()",
+      "sourceDisabled": false,
+      "inherited": false,
+      "file": "cases/org/semanticweb/HermiT/structural/NormalizationTest.test.ts",
+      "assertions": 1,
+      "configuration": {}
+    },
+    {
+      "id": "org.semanticweb.HermiT.structural.NormalizationTest::testDataPropertiesMax1()",
+      "executionClass": "org.semanticweb.HermiT.structural.NormalizationTest",
+      "methodId": "org.semanticweb.HermiT.structural.NormalizationTest#testDataPropertiesMax1()",
+      "sourceDisabled": false,
+      "inherited": false,
+      "file": "cases/org/semanticweb/HermiT/structural/NormalizationTest.test.ts",
+      "assertions": 1,
+      "configuration": {}
+    },
+    {
+      "id": "org.semanticweb.HermiT.structural.NormalizationTest::testDataPropertiesMax2()",
+      "executionClass": "org.semanticweb.HermiT.structural.NormalizationTest",
+      "methodId": "org.semanticweb.HermiT.structural.NormalizationTest#testDataPropertiesMax2()",
+      "sourceDisabled": false,
+      "inherited": false,
+      "file": "cases/org/semanticweb/HermiT/structural/NormalizationTest.test.ts",
+      "assertions": 1,
+      "configuration": {}
+    },
+    {
+      "id": "org.semanticweb.HermiT.structural.NormalizationTest::testDataPropertiesMax3()",
+      "executionClass": "org.semanticweb.HermiT.structural.NormalizationTest",
+      "methodId": "org.semanticweb.HermiT.structural.NormalizationTest#testDataPropertiesMax3()",
+      "sourceDisabled": false,
+      "inherited": false,
+      "file": "cases/org/semanticweb/HermiT/structural/NormalizationTest.test.ts",
+      "assertions": 1,
+      "configuration": {}
+    },
+    {
+      "id": "org.semanticweb.HermiT.structural.NormalizationTest::testDataPropertiesMax4()",
+      "executionClass": "org.semanticweb.HermiT.structural.NormalizationTest",
+      "methodId": "org.semanticweb.HermiT.structural.NormalizationTest#testDataPropertiesMax4()",
+      "sourceDisabled": false,
+      "inherited": false,
+      "file": "cases/org/semanticweb/HermiT/structural/NormalizationTest.test.ts",
+      "assertions": 1,
+      "configuration": {}
+    },
+    {
+      "id": "org.semanticweb.HermiT.structural.NormalizationTest::testDataPropertiesMin1()",
+      "executionClass": "org.semanticweb.HermiT.structural.NormalizationTest",
+      "methodId": "org.semanticweb.HermiT.structural.NormalizationTest#testDataPropertiesMin1()",
+      "sourceDisabled": false,
+      "inherited": false,
+      "file": "cases/org/semanticweb/HermiT/structural/NormalizationTest.test.ts",
+      "assertions": 1,
+      "configuration": {}
+    },
+    {
+      "id": "org.semanticweb.HermiT.structural.NormalizationTest::testDataPropertiesMin2()",
+      "executionClass": "org.semanticweb.HermiT.structural.NormalizationTest",
+      "methodId": "org.semanticweb.HermiT.structural.NormalizationTest#testDataPropertiesMin2()",
+      "sourceDisabled": false,
+      "inherited": false,
+      "file": "cases/org/semanticweb/HermiT/structural/NormalizationTest.test.ts",
+      "assertions": 1,
+      "configuration": {}
+    },
+    {
+      "id": "org.semanticweb.HermiT.structural.NormalizationTest::testDataPropertiesMin3()",
+      "executionClass": "org.semanticweb.HermiT.structural.NormalizationTest",
+      "methodId": "org.semanticweb.HermiT.structural.NormalizationTest#testDataPropertiesMin3()",
+      "sourceDisabled": false,
+      "inherited": false,
+      "file": "cases/org/semanticweb/HermiT/structural/NormalizationTest.test.ts",
+      "assertions": 1,
+      "configuration": {}
+    },
+    {
+      "id": "org.semanticweb.HermiT.structural.NormalizationTest::testDataPropertiesMin4()",
+      "executionClass": "org.semanticweb.HermiT.structural.NormalizationTest",
+      "methodId": "org.semanticweb.HermiT.structural.NormalizationTest#testDataPropertiesMin4()",
+      "sourceDisabled": false,
+      "inherited": false,
+      "file": "cases/org/semanticweb/HermiT/structural/NormalizationTest.test.ts",
+      "assertions": 1,
+      "configuration": {}
+    },
+    {
+      "id": "org.semanticweb.HermiT.structural.NormalizationTest::testDataPropertiesExact1()",
+      "executionClass": "org.semanticweb.HermiT.structural.NormalizationTest",
+      "methodId": "org.semanticweb.HermiT.structural.NormalizationTest#testDataPropertiesExact1()",
+      "sourceDisabled": false,
+      "inherited": false,
+      "file": "cases/org/semanticweb/HermiT/structural/NormalizationTest.test.ts",
+      "assertions": 1,
+      "configuration": {}
+    },
+    {
+      "id": "org.semanticweb.HermiT.structural.NormalizationTest::testDataPropertiesExact2()",
+      "executionClass": "org.semanticweb.HermiT.structural.NormalizationTest",
+      "methodId": "org.semanticweb.HermiT.structural.NormalizationTest#testDataPropertiesExact2()",
+      "sourceDisabled": false,
+      "inherited": false,
+      "file": "cases/org/semanticweb/HermiT/structural/NormalizationTest.test.ts",
+      "assertions": 1,
+      "configuration": {}
+    },
+    {
+      "id": "org.semanticweb.HermiT.structural.NormalizationTest::testDataPropertiesExact3()",
+      "executionClass": "org.semanticweb.HermiT.structural.NormalizationTest",
+      "methodId": "org.semanticweb.HermiT.structural.NormalizationTest#testDataPropertiesExact3()",
+      "sourceDisabled": false,
+      "inherited": false,
+      "file": "cases/org/semanticweb/HermiT/structural/NormalizationTest.test.ts",
+      "assertions": 1,
+      "configuration": {}
+    },
+    {
+      "id": "org.semanticweb.HermiT.structural.NormalizationTest::testDataPropertiesExact4()",
+      "executionClass": "org.semanticweb.HermiT.structural.NormalizationTest",
+      "methodId": "org.semanticweb.HermiT.structural.NormalizationTest#testDataPropertiesExact4()",
+      "sourceDisabled": false,
+      "inherited": false,
+      "file": "cases/org/semanticweb/HermiT/structural/NormalizationTest.test.ts",
+      "assertions": 1,
+      "configuration": {}
+    },
+    {
+      "id": "org.semanticweb.HermiT.structural.NormalizationTest::testKeys1()",
+      "executionClass": "org.semanticweb.HermiT.structural.NormalizationTest",
+      "methodId": "org.semanticweb.HermiT.structural.NormalizationTest#testKeys1()",
+      "sourceDisabled": false,
+      "inherited": false,
+      "file": "cases/org/semanticweb/HermiT/structural/NormalizationTest.test.ts",
+      "assertions": 1,
+      "configuration": {}
+    },
+    {
+      "id": "org.semanticweb.HermiT.structural.NormalizationTest::testKeys2()",
+      "executionClass": "org.semanticweb.HermiT.structural.NormalizationTest",
+      "methodId": "org.semanticweb.HermiT.structural.NormalizationTest#testKeys2()",
+      "sourceDisabled": false,
+      "inherited": false,
+      "file": "cases/org/semanticweb/HermiT/structural/NormalizationTest.test.ts",
+      "assertions": 2,
+      "conditionalAssertions": true,
+      "configuration": {}
+    },
+    {
+      "id": "org.semanticweb.HermiT.structural.NormalizationTest::testTopObjectPropertyInSuperPosition()",
+      "executionClass": "org.semanticweb.HermiT.structural.NormalizationTest",
+      "methodId": "org.semanticweb.HermiT.structural.NormalizationTest#testTopObjectPropertyInSuperPosition()",
+      "sourceDisabled": false,
+      "inherited": false,
+      "file": "cases/org/semanticweb/HermiT/structural/NormalizationTest.test.ts",
+      "assertions": 1,
+      "configuration": {}
     }
   ],
   "pending": [
@@ -12928,150 +13338,6 @@
       "id": "org.semanticweb.HermiT.structural.ExpressionManagerTest#testSingletonIntersectionSimplifiesToItsOperand()",
       "file": "src/test/java/org/semanticweb/HermiT/structural/ExpressionManagerTest.java",
       "line": 43,
-      "reason": "method-body-not-translated"
-    },
-    {
-      "id": "org.semanticweb.HermiT.structural.NormalizationTest#testDataPropertiesHasValue1()",
-      "file": "src/test/java/org/semanticweb/HermiT/structural/NormalizationTest.java",
-      "line": 19,
-      "reason": "method-body-not-translated"
-    },
-    {
-      "id": "org.semanticweb.HermiT.structural.NormalizationTest#testDataPropertiesHasValue2()",
-      "file": "src/test/java/org/semanticweb/HermiT/structural/NormalizationTest.java",
-      "line": 26,
-      "reason": "method-body-not-translated"
-    },
-    {
-      "id": "org.semanticweb.HermiT.structural.NormalizationTest#testDataPropertiesAll1()",
-      "file": "src/test/java/org/semanticweb/HermiT/structural/NormalizationTest.java",
-      "line": 33,
-      "reason": "method-body-not-translated"
-    },
-    {
-      "id": "org.semanticweb.HermiT.structural.NormalizationTest#testDataPropertiesAll2()",
-      "file": "src/test/java/org/semanticweb/HermiT/structural/NormalizationTest.java",
-      "line": 40,
-      "reason": "method-body-not-translated"
-    },
-    {
-      "id": "org.semanticweb.HermiT.structural.NormalizationTest#testDataPropertiesSome1()",
-      "file": "src/test/java/org/semanticweb/HermiT/structural/NormalizationTest.java",
-      "line": 47,
-      "reason": "method-body-not-translated"
-    },
-    {
-      "id": "org.semanticweb.HermiT.structural.NormalizationTest#testDataPropertiesSome2()",
-      "file": "src/test/java/org/semanticweb/HermiT/structural/NormalizationTest.java",
-      "line": 54,
-      "reason": "method-body-not-translated"
-    },
-    {
-      "id": "org.semanticweb.HermiT.structural.NormalizationTest#testDataPropertiesDataOneOf1()",
-      "file": "src/test/java/org/semanticweb/HermiT/structural/NormalizationTest.java",
-      "line": 61,
-      "reason": "method-body-not-translated"
-    },
-    {
-      "id": "org.semanticweb.HermiT.structural.NormalizationTest#testDataPropertiesDataOneOf2()",
-      "file": "src/test/java/org/semanticweb/HermiT/structural/NormalizationTest.java",
-      "line": 68,
-      "reason": "method-body-not-translated"
-    },
-    {
-      "id": "org.semanticweb.HermiT.structural.NormalizationTest#testDataPropertiesDataComplementOf1()",
-      "file": "src/test/java/org/semanticweb/HermiT/structural/NormalizationTest.java",
-      "line": 75,
-      "reason": "method-body-not-translated"
-    },
-    {
-      "id": "org.semanticweb.HermiT.structural.NormalizationTest#testDataPropertiesMax1()",
-      "file": "src/test/java/org/semanticweb/HermiT/structural/NormalizationTest.java",
-      "line": 82,
-      "reason": "method-body-not-translated"
-    },
-    {
-      "id": "org.semanticweb.HermiT.structural.NormalizationTest#testDataPropertiesMax2()",
-      "file": "src/test/java/org/semanticweb/HermiT/structural/NormalizationTest.java",
-      "line": 89,
-      "reason": "method-body-not-translated"
-    },
-    {
-      "id": "org.semanticweb.HermiT.structural.NormalizationTest#testDataPropertiesMax3()",
-      "file": "src/test/java/org/semanticweb/HermiT/structural/NormalizationTest.java",
-      "line": 95,
-      "reason": "method-body-not-translated"
-    },
-    {
-      "id": "org.semanticweb.HermiT.structural.NormalizationTest#testDataPropertiesMax4()",
-      "file": "src/test/java/org/semanticweb/HermiT/structural/NormalizationTest.java",
-      "line": 102,
-      "reason": "method-body-not-translated"
-    },
-    {
-      "id": "org.semanticweb.HermiT.structural.NormalizationTest#testDataPropertiesMin1()",
-      "file": "src/test/java/org/semanticweb/HermiT/structural/NormalizationTest.java",
-      "line": 108,
-      "reason": "method-body-not-translated"
-    },
-    {
-      "id": "org.semanticweb.HermiT.structural.NormalizationTest#testDataPropertiesMin2()",
-      "file": "src/test/java/org/semanticweb/HermiT/structural/NormalizationTest.java",
-      "line": 115,
-      "reason": "method-body-not-translated"
-    },
-    {
-      "id": "org.semanticweb.HermiT.structural.NormalizationTest#testDataPropertiesMin3()",
-      "file": "src/test/java/org/semanticweb/HermiT/structural/NormalizationTest.java",
-      "line": 121,
-      "reason": "method-body-not-translated"
-    },
-    {
-      "id": "org.semanticweb.HermiT.structural.NormalizationTest#testDataPropertiesMin4()",
-      "file": "src/test/java/org/semanticweb/HermiT/structural/NormalizationTest.java",
-      "line": 128,
-      "reason": "method-body-not-translated"
-    },
-    {
-      "id": "org.semanticweb.HermiT.structural.NormalizationTest#testDataPropertiesExact1()",
-      "file": "src/test/java/org/semanticweb/HermiT/structural/NormalizationTest.java",
-      "line": 135,
-      "reason": "method-body-not-translated"
-    },
-    {
-      "id": "org.semanticweb.HermiT.structural.NormalizationTest#testDataPropertiesExact2()",
-      "file": "src/test/java/org/semanticweb/HermiT/structural/NormalizationTest.java",
-      "line": 144,
-      "reason": "method-body-not-translated"
-    },
-    {
-      "id": "org.semanticweb.HermiT.structural.NormalizationTest#testDataPropertiesExact3()",
-      "file": "src/test/java/org/semanticweb/HermiT/structural/NormalizationTest.java",
-      "line": 153,
-      "reason": "method-body-not-translated"
-    },
-    {
-      "id": "org.semanticweb.HermiT.structural.NormalizationTest#testDataPropertiesExact4()",
-      "file": "src/test/java/org/semanticweb/HermiT/structural/NormalizationTest.java",
-      "line": 160,
-      "reason": "method-body-not-translated"
-    },
-    {
-      "id": "org.semanticweb.HermiT.structural.NormalizationTest#testKeys1()",
-      "file": "src/test/java/org/semanticweb/HermiT/structural/NormalizationTest.java",
-      "line": 167,
-      "reason": "method-body-not-translated"
-    },
-    {
-      "id": "org.semanticweb.HermiT.structural.NormalizationTest#testKeys2()",
-      "file": "src/test/java/org/semanticweb/HermiT/structural/NormalizationTest.java",
-      "line": 171,
-      "reason": "method-body-not-translated"
-    },
-    {
-      "id": "org.semanticweb.HermiT.structural.NormalizationTest#testTopObjectPropertyInSuperPosition()",
-      "file": "src/test/java/org/semanticweb/HermiT/structural/NormalizationTest.java",
-      "line": 191,
       "reason": "method-body-not-translated"
     },
     {

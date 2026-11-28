@@ -5,22 +5,23 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 const root=dirname(fileURLToPath(import.meta.url));
 interface Port {methodId:string;file:string;methodSha256:string;assertions:number}
-interface Execution {id:string;methodId:string;caseId?:string;file:string;executionClass:string;assertions:number;configuration:Record<string,string|boolean>}
+interface Execution {id:string;methodId:string;caseId?:string;file:string;executionClass:string;assertions:number;conditionalAssertions?:true;configuration:Record<string,string|boolean>}
 const index=JSON.parse(readFileSync(join(root,'port-index.json'),'utf8')) as {source:unknown;translated:Port[];translatedExecutions:Execution[];pending:unknown[]};
 const selected=process.argv.indexOf('--case');
 const ports=selected<0?index.translatedExecutions:index.translatedExecutions.filter(p=>p.methodId===process.argv[selected+1]||p.id===process.argv[selected+1]);
 assert(ports.length>0,'no matching translated source case');
-const results:{id:string;file:string;exitCode:number|null;signal:NodeJS.Signals|null;status:string;assertions?:number;error?:string}[]=[];
+const results:{id:string;file:string;exitCode:number|null;signal:NodeJS.Signals|null;status:string;assertions?:number;conditions?:number;error?:string}[]=[];
 for(const port of ports){
   const child=spawnSync(process.execPath,[...('bun' in process.versions?['test']:['--max-old-space-size=192']),join(root,port.file)],{
     env:{...process.env,HERMIT_SOURCE_CASE:port.caseId??port.methodId,HERMIT_SOURCE_CONFIGURATION:JSON.stringify(port.configuration)},encoding:'utf8',timeout:3000,maxBuffer:1_000_000,
   });
   const line=child.stdout?.split(/\r?\n/).find(l=>l.startsWith('HERMIT_RESULT '));
-  let entry:{id?:string;status:string;assertions?:number;error?:string};
+  let entry:{id?:string;status:string;assertions?:number;conditions?:number;error?:string};
   if(line)entry=JSON.parse(line.slice('HERMIT_RESULT '.length));
   else entry={status:child.error?.message.includes('ETIMEDOUT')?'timeout':'runtime-error',error:child.error?.message||child.stderr?.slice(-3000)||'no result emitted'};
   if(line&&entry.id!==(port.caseId??port.methodId))entry={status:'runner-error',error:'child reported a different source method'};
-  if(entry.status==='pass'&&(child.status!==0||entry.assertions!==port.assertions))entry={status:'runner-error',error:'inconsistent child exit/assertion count'};
+  const countValid=port.conditionalAssertions?Number.isInteger(entry.assertions)&&entry.assertions!>=0&&entry.assertions!<=port.assertions&&Number.isInteger(entry.conditions)&&entry.conditions!>0:entry.assertions===port.assertions;
+  if(entry.status==='pass'&&(child.status!==0||!countValid))entry={status:'runner-error',error:'inconsistent child exit/assertion count'};
   if(entry.status==='runtime-error'&&entry.error?.startsWith('Unsupported datatype:'))entry.status='engine-unsupported';
   results.push({...entry,id:port.id,file:port.file,exitCode:child.status,signal:child.signal});
   if(results.length%50===0)console.log('HermiT source executions: '+results.length+'/'+ports.length);
