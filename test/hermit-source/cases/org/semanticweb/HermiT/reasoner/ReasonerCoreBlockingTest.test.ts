@@ -10,7 +10,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerCoreBlockingTest#testE
                 + "ClassAssertion(:A :a)";
         loadReasonerWithAxioms(axioms);
         assertABoxSatisfiable(true);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/ReasonerCoreBlockingTest.java:33
@@ -33,7 +33,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerCoreBlockingTest#testW
         // df.getOWLObjectComplementOf(p));
         // assertSatisfiable(desc,false);
         assertABoxSatisfiable(false);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/ReasonerCoreBlockingTest.java:60
@@ -66,7 +66,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerCoreBlockingTest#testI
         // );
         // assertSatisfiable(desc,false);
         assertABoxSatisfiable(false);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/ReasonerCoreBlockingTest.java:92
@@ -104,5 +104,5 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerCoreBlockingTest#testI
         // );
         // assertSatisfiable(desc,false);
         assertABoxSatisfiable(false);
-    
+
 });

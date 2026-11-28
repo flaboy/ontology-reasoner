@@ -102,7 +102,9 @@ export class Reasoner {
   getDisjointDataProperties(property:OWLDataProperty):NodeSet<OWLDataProperty>;
   hasType(individual:OWLIndividual,type:ClassExpression,direct:boolean):boolean;getTypes(individual:OWLIndividual,direct:boolean):NodeSet<OWLClass>;
   getInstances(expression:ClassExpression,direct:boolean):NodeSet<OWLNamedIndividual>;
-  isSameIndividual(a:OWLIndividual,b:OWLIndividual):boolean;getSameIndividuals(individual:OWLIndividual):Node<OWLNamedIndividual>;
+  isSameIndividual(a:OWLIndividual,b:OWLIndividual):boolean;
+  /** Current fork returns NodeSet; HermiT's Node contract remains an audited gap. */
+  getSameIndividuals(individual:OWLIndividual):NodeSet<OWLNamedIndividual>;
   getDifferentIndividuals(individual:OWLNamedIndividual):NodeSet<OWLNamedIndividual>;
   getObjectPropertyValues(individual:OWLIndividual,property:ObjectPropertyExpression):NodeSet<OWLNamedIndividual>;
   getObjectPropertyInstances(property:ObjectPropertyExpression):Map<OWLNamedIndividual,Set<OWLNamedIndividual>>;

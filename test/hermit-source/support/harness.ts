@@ -2,10 +2,16 @@
 // HermiT (University of Oxford et al.), LGPL-3.0-or-later; see SOURCE.md.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { factory,createModelReasoner,AdapterNotSupportedError } from './model-factory.ts';
+import { factory,createModelReasoner,AdapterNotSupportedError,EngineContractMismatchError } from './model-factory.ts';
 import type { Reasoner } from './model-factory.ts';
 import { modelForFunctionalAxioms } from './functional-model.ts';
-export {m_dataFactory,IRI} from './owl-data-factory.ts';
+import {FixtureOntology} from './fixture-ontology.ts';
+import {SourceNode,SourceNodeSet,nodeQueries,nodeSetQueries} from './query-results.ts';
+import type {SourceReasoner,ResultNode,ResultNodeSet} from './query-results.ts';
+export {InferenceType} from './model-factory.ts';
+import {sourceIRI,propertyNodeStrings,propertyNodeSetStrings,assertSourceContainsAll,sourceStringVarargs} from './property-results.ts';
+export {EQ,EQInv,IRIs} from './property-results.ts';
+export {m_dataFactory,IRI,OWLManager} from './owl-data-factory.ts';
 const XSD='http://www.w3.org/2001/XMLSchema#';
 const OWL='http://www.w3.org/2002/07/owl#';
 const RDF='http://www.w3.org/1999/02/22-rdf-syntax-ns#';
@@ -52,17 +58,33 @@ export function buildDRTask(cardinality:number,forbidden:unknown[]|null,parts:un
 let assertionCount=0;
 let activeReasoner:Reasoner|undefined;
 let loadedOntology:{getAxioms:()=>unknown[]}|undefined;
+function ontology():FixtureOntology {
+  if(!(loadedOntology instanceof FixtureOntology))throw new AdapterNotSupportedError('source has not loaded a mutable ontology');
+  return loadedOntology;
+}
+export const m_ontology={add:(axiom:unknown)=>ontology().add(axiom),remove:(axiom:unknown)=>ontology().remove(axiom)};
+export const m_ontologyManager={addAxiom:(target:typeof m_ontology,axiom:unknown)=>target.add(axiom),removeAxiom:(target:typeof m_ontology,axiom:unknown)=>target.remove(axiom)};
 let activeConfiguration:Record<string,string|boolean>={throwInconsistentOntologyException:false};
 function loadModel(model:{getAxioms:()=>unknown[]}):void {
   activeReasoner?.dispose();activeReasoner=undefined;activeReasoner=createModelReasoner(model,activeConfiguration);
 }
 function reasoner():Reasoner {if(!activeReasoner)throw new AdapterNotSupportedError('source test has not loaded a reasoner');return activeReasoner;}
 function disposeActive():void {activeReasoner?.dispose();activeReasoner=undefined;}
-export const m_reasoner=new Proxy({} as Reasoner,{get(_target,key){const current=reasoner();const value=current[key as keyof Reasoner];return typeof value==='function'?value.bind(current):value;}});
-export function loadOntologyWithAxioms(source:string):void {loadedOntology=modelForFunctionalAxioms(source);}
-export function createReasoner():void {
+export const m_reasoner=new Proxy({} as SourceReasoner,{get(_target,key){
+  const current=reasoner(),value=current[key as keyof Reasoner];
+  if(typeof value!=='function')return value;
+  if(nodeSetQueries.some(name=>name===key))return (...args:unknown[])=>new SourceNodeSet(Reflect.apply(value,current,args) as ResultNodeSet);
+  if(nodeQueries.some(name=>name===key))return (...args:unknown[])=>new SourceNode(Reflect.apply(value,current,args) as ResultNode);
+  return value.bind(current);
+}});
+export function loadOntologyWithAxioms(source:string):void {loadedOntology=new FixtureOntology(modelForFunctionalAxioms(source));}
+export const getConfiguration=():Record<string,string|boolean>=>({...activeConfiguration});
+export function createReasoner(configuration?:Record<string,string|boolean>,descriptionGraphs:null=null):void {
+  if(descriptionGraphs!==null)throw new AdapterNotSupportedError('description graph construction is not yet ported');
   if(!loadedOntology)throw new AdapterNotSupportedError('source has not loaded an ontology');
+  if(configuration)activeConfiguration=configuration;
   loadModel(loadedOntology);
+  ontology().onChange=change=>reasoner().applyChange(change);
 }
 export const createOWLReasoner=createReasoner;
 export function loadReasonerWithAxioms(source:string):void {loadOntologyWithAxioms(source);createReasoner();}
@@ -72,6 +94,7 @@ export const OP=(iri:string)=>factory('objectProperty',iri);
 export const DP=(iri:string)=>factory('dataProperty',iri);
 export const NI=(iri:string)=>factory('namedIndividual',iri);
 export const NS_DT=(name:string)=>DT(NS+name);
+export const PL=(lexicalForm:string,languageTag:string)=>factory('literal',lexicalForm,null,languageTag);
 export const NS_C=(name:string)=>factory('owlClass',NS+name);
 export const NS_OP=(name:string)=>factory('objectProperty',NS+name);
 export const NS_DP=(name:string)=>factory('dataProperty',NS+name);
@@ -83,6 +106,42 @@ export function assertSubsumedBy(sub:unknown,sup:unknown,expected:boolean):void 
   assertionCount++;assert.equal(reasoner().isEntailed(factory('subclassOf',concept(sub),concept(sup))),expected);
 }
 export function assertInstanceOf(value:unknown,individual:unknown,expected:boolean):void {assertionCount++;assert.equal(reasoner().hasType(individual,value,false),expected);}
+function assertObjectProperties(name:string,direct:boolean,sub:boolean,inverse:boolean,control:Set<string>[]):void {
+  let property=factory('objectProperty',sourceIRI(name));if(inverse)property=factory('objectInverseOf',property);
+  const actual=sub?reasoner().getSubObjectProperties(property,direct):reasoner().getSuperObjectProperties(property,direct);
+  assertionCount++;assertSourceContainsAll(propertyNodeSetStrings(actual,true),...control);
+}
+export const assertDirectSuperObjectProperties=(name:string,...control:Set<string>[])=>assertObjectProperties(name,true,false,false,control);
+export const assertDirectSuperObjectPropertiesOfInverse=(name:string,...control:Set<string>[])=>assertObjectProperties(name,true,false,true,control);
+export const assertSuperObjectProperties=(name:string,...control:Set<string>[])=>assertObjectProperties(name,false,false,false,control);
+export const assertSuperObjectPropertiesOfInverse=(name:string,...control:Set<string>[])=>assertObjectProperties(name,false,false,true,control);
+export const assertDirectSubObjectProperties=(name:string,...control:Set<string>[])=>assertObjectProperties(name,true,true,false,control);
+export const assertDirectSubObjectPropertiesOfInverse=(name:string,...control:Set<string>[])=>assertObjectProperties(name,true,true,true,control);
+export const assertSubObjectProperties=(name:string,...control:Set<string>[])=>assertObjectProperties(name,false,true,false,control);
+export const assertSubObjectPropertiesOfInverse=(name:string,...control:Set<string>[])=>assertObjectProperties(name,false,true,true,control);
+function assertDataProperties(name:string,direct:boolean,sub:boolean,control:Set<string>[]):void {
+  const property=factory('dataProperty',sourceIRI(name));
+  const actual=sub?reasoner().getSubDataProperties(property,direct):reasoner().getSuperDataProperties(property,direct);
+  assertionCount++;assertSourceContainsAll(propertyNodeSetStrings(actual,false),...control);
+}
+export const assertDirectSuperDataProperties=(name:string,...control:Set<string>[])=>assertDataProperties(name,true,false,control);
+export const assertSuperDataProperties=(name:string,...control:Set<string>[])=>assertDataProperties(name,false,false,control);
+export const assertDirectSubDataProperties=(name:string,...control:Set<string>[])=>assertDataProperties(name,true,true,control);
+export const assertSubDataProperties=(name:string,...control:Set<string>[])=>assertDataProperties(name,false,true,control);
+export function assertEquivalentObjectProperties(name:string,...control:(string|string[])[]):void {
+  const actual=propertyNodeStrings(reasoner().getEquivalentObjectProperties(factory('objectProperty',sourceIRI(name))),true);
+  assertionCount++;assertSourceContainsAll(actual,...sourceStringVarargs(control));
+}
+export function assertEquivalentDataProperties(name:string,...control:(string|string[])[]):void {
+  const actual=propertyNodeStrings(reasoner().getEquivalentDataProperties(factory('dataProperty',sourceIRI(name))),false);
+  assertionCount++;assertSourceContainsAll(actual,...sourceStringVarargs(control));
+}
+export function assertInstancesOf(expression:unknown,direct:boolean,...control:(string|string[])[]):void {
+  const result=new Set<string>();for(const individual of reasoner().getInstances(expression,direct).getFlattened()){
+    const iri=factory('iriString',individual);if(typeof iri!=='string')throw new AdapterNotSupportedError('individual result has no IRI');result.add(iri);
+  }
+  assertionCount++;assertSourceContainsAll(result,...sourceStringVarargs(control));
+}
 export function assertTrue(value:unknown):void {assertionCount++;assert.equal(value,true);}
 export function assertFalse(value:unknown):void {assertionCount++;assert.equal(value,false);}
 export function assertEquals(expected:unknown,actual:unknown):void {
@@ -133,7 +192,7 @@ export function sourceTest(meta:SourceMeta,body:()=>void):void {
       body();assert.equal(assertionCount,meta.assertions,'translated assertion count differs');
       console.log('HERMIT_RESULT '+JSON.stringify({id:meta.id,status:'pass',assertions:assertionCount}));
     }catch(error){
-      const status=error instanceof assert.AssertionError?'assertion-failure':error instanceof AdapterNotSupportedError?'adapter-error':'runtime-error';
+      const status=error instanceof assert.AssertionError?'assertion-failure':error instanceof EngineContractMismatchError?'engine-api-mismatch':error instanceof AdapterNotSupportedError?'adapter-error':'runtime-error';
       console.log('HERMIT_RESULT '+JSON.stringify({id:meta.id,status,assertions:assertionCount,error:error instanceof Error?error.message:String(error)}));
       throw error;
     }finally{disposeActive();}

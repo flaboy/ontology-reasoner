@@ -230,6 +230,34 @@
       "translation": "typed-datatype-helper-port"
     },
     {
+      "methodId": "org.semanticweb.HermiT.reasoner.ComplexConceptTest#testConceptWithDatatypes()",
+      "file": "cases/org/semanticweb/HermiT/reasoner/ComplexConceptTest.test.ts",
+      "methodSha256": "7938771504703f987b594bec6d6af41e64fa4636f4b73b2d8776f1388b3a42fc",
+      "assertions": 1,
+      "translation": "source-statement-helper-port"
+    },
+    {
+      "methodId": "org.semanticweb.HermiT.reasoner.ComplexConceptTest#testConceptWithDatatypes2()",
+      "file": "cases/org/semanticweb/HermiT/reasoner/ComplexConceptTest.test.ts",
+      "methodSha256": "a81728a01b3cd00a8aaafb9441229dee634f3b4d1800c72e0326f70667bf6299",
+      "assertions": 1,
+      "translation": "source-statement-helper-port"
+    },
+    {
+      "methodId": "org.semanticweb.HermiT.reasoner.ComplexConceptTest#testConceptWithNominals()",
+      "file": "cases/org/semanticweb/HermiT/reasoner/ComplexConceptTest.test.ts",
+      "methodSha256": "168b06db559db327feba666ee0b9bb011b68203f6c9c0f2f6c7df5ec2ed0bd2a",
+      "assertions": 1,
+      "translation": "source-statement-helper-port"
+    },
+    {
+      "methodId": "org.semanticweb.HermiT.reasoner.ComplexConceptTest#testConceptWithNominals2()",
+      "file": "cases/org/semanticweb/HermiT/reasoner/ComplexConceptTest.test.ts",
+      "methodSha256": "2774ec10ffd18b755dc68dff39060f4860a388173f3da256003adbd99426d7c2",
+      "assertions": 2,
+      "translation": "source-statement-helper-port"
+    },
+    {
       "methodId": "org.semanticweb.HermiT.reasoner.ComplexConceptTest#testConceptWithNominals3()",
       "file": "cases/org/semanticweb/HermiT/reasoner/ComplexConceptTest.test.ts",
       "methodSha256": "20c6b2c54ef78eecc0c0859443aa79bae7e7ffbb75ac5f4973151d07976a05e5",
@@ -240,6 +268,20 @@
       "methodId": "org.semanticweb.HermiT.reasoner.ComplexConceptTest#testConceptWithNominals4()",
       "file": "cases/org/semanticweb/HermiT/reasoner/ComplexConceptTest.test.ts",
       "methodSha256": "36fa73fa21ef8be4be3f8b6c4d8f9a915de560bf10e152f114910f335df7e03d",
+      "assertions": 1,
+      "translation": "source-statement-helper-port"
+    },
+    {
+      "methodId": "org.semanticweb.HermiT.reasoner.ComplexConceptTest#testConceptWithNominals5()",
+      "file": "cases/org/semanticweb/HermiT/reasoner/ComplexConceptTest.test.ts",
+      "methodSha256": "a6a94743a63eb9f71318c168a041ba56e24b2d15a3956806390f51f065c54924",
+      "assertions": 1,
+      "translation": "source-statement-helper-port"
+    },
+    {
+      "methodId": "org.semanticweb.HermiT.reasoner.ComplexConceptTest#testJustifications()",
+      "file": "cases/org/semanticweb/HermiT/reasoner/ComplexConceptTest.test.ts",
+      "methodSha256": "a0abf221a0c0a02ff3a00564b9147a19a5e901e433ec41a3905f46d514d675c7",
       "assertions": 1,
       "translation": "source-statement-helper-port"
     },
@@ -297,6 +339,13 @@
       "file": "cases/org/semanticweb/HermiT/reasoner/DatatypesTest.test.ts",
       "methodSha256": "35402c4f5de34bccb187007c94676d1e97592961b55c410e6900b7dc4b2fac99",
       "assertions": 1,
+      "translation": "source-statement-helper-port"
+    },
+    {
+      "methodId": "org.semanticweb.HermiT.reasoner.DatatypesTest#testFreshEntitiesQuery()",
+      "file": "cases/org/semanticweb/HermiT/reasoner/DatatypesTest.test.ts",
+      "methodSha256": "f552ad571d3c411db3afee1f9a56b9d943ed79ae8938e21eacdd8620ef37ddaa",
+      "assertions": 4,
       "translation": "source-statement-helper-port"
     },
     {
@@ -1189,6 +1238,20 @@
       "translation": "typed-datatype-helper-port"
     },
     {
+      "methodId": "org.semanticweb.HermiT.reasoner.OWLReasonerTest#testBottomObjectPropertySubs()",
+      "file": "cases/org/semanticweb/HermiT/reasoner/OWLReasonerTest.test.ts",
+      "methodSha256": "25837f699cebf4ab513e985ae4616de3825318a935d67d77b96c9daf7ba58f90",
+      "assertions": 2,
+      "translation": "source-statement-helper-port"
+    },
+    {
+      "methodId": "org.semanticweb.HermiT.reasoner.OWLReasonerTest#testTopObjectPropertySupers()",
+      "file": "cases/org/semanticweb/HermiT/reasoner/OWLReasonerTest.test.ts",
+      "methodSha256": "ffc2ad261a193ae534784a9d780cab9d549333359be33f8ea18caa8e0bf08718",
+      "assertions": 2,
+      "translation": "source-statement-helper-port"
+    },
+    {
       "methodId": "org.semanticweb.HermiT.reasoner.RDFPlainLiteralTest#testLength_1()",
       "file": "cases/org/semanticweb/HermiT/reasoner/RDFPlainLiteralTest.test.ts",
       "methodSha256": "a6dd87f870bacec486e0477b02ce808f5ee78598a4414363d50e54da05478839",
@@ -1455,10 +1518,73 @@
       "translation": "source-statement-helper-port"
     },
     {
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testIncrementalWithSameAs()",
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "methodSha256": "495666d72eff0d3eec0bddf442b80ca9afd0eac11afd474ff4c431637f036276",
+      "assertions": 2,
+      "translation": "source-statement-helper-port"
+    },
+    {
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testIncrementalWithNegatedHasValue()",
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "methodSha256": "e56abc490d232913274120400ad19acbe3137f2f0a89c8d1eab55968d44ddf22",
+      "assertions": 16,
+      "translation": "source-statement-helper-port"
+    },
+    {
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testIncrementalWithHasValue()",
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "methodSha256": "9aa642a3f9884aba6b6f057bbd3c417fe9609bb26c7d3a2261fdc7d07291221a",
+      "assertions": 8,
+      "translation": "source-statement-helper-port"
+    },
+    {
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testIncrementalWithNegatedClass()",
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "methodSha256": "1da44e9d3b03f3c61c5f1014b3843da3724e9c4dadf69cf80ae472a1a370d7fb",
+      "assertions": 12,
+      "translation": "source-statement-helper-port"
+    },
+    {
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testIncrementalWithClass()",
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "methodSha256": "2dc6dab157f9f7693ba27b1be843ee7c41dd90a1b0fd3d812e08dc83a936f7cc",
+      "assertions": 14,
+      "translation": "source-statement-helper-port"
+    },
+    {
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testIncrementalWithNegatedHasSelf()",
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "methodSha256": "58a13e92d7d33fb0ab54a4aa8d1b0979b98f0ac72e30b301fb546f6094566798",
+      "assertions": 6,
+      "translation": "source-statement-helper-port"
+    },
+    {
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testIncrementalWithFreshNames()",
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "methodSha256": "f173e42514cde89d4eb4f2089e9f759491ab5ff65965f0e2120836a7d9b0d6b1",
+      "assertions": 7,
+      "translation": "source-statement-helper-port"
+    },
+    {
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testTopOPEquivalence()",
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "methodSha256": "ab8064548b43772036d9ab730d6ce529e2cec8a2ee83b3022fa3b29cefc7b634",
+      "assertions": 1,
+      "translation": "source-statement-helper-port"
+    },
+    {
       "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testUniversalRoleSubsumption()",
       "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
       "methodSha256": "8cc54a3fb35d4fc0f6b549cba82ff2d4f425976210611586157360c5bbc8cbbf",
       "assertions": 1,
+      "translation": "source-statement-helper-port"
+    },
+    {
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testPrecomputeDisjointClasses()",
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "methodSha256": "761fa8c79944603e6806b40c65daad90e2b863dd438d3744fad6f7f1eec1b6e1",
+      "assertions": 34,
       "translation": "source-statement-helper-port"
     },
     {
@@ -1476,10 +1602,38 @@
       "translation": "source-statement-helper-port"
     },
     {
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testObjectPropertySubsumptionsNoNominals()",
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "methodSha256": "3ab2ca7e28bac628354dae487ede21f305c03245b18c93b8a0523b4e773423b1",
+      "assertions": 1,
+      "translation": "source-statement-helper-port"
+    },
+    {
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testObjectPropertySubsumptionsNominals()",
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "methodSha256": "3cd642ba4e2289953ab18398649d7c2604d5418c93ac3cef3d2494fc1d89ceca",
+      "assertions": 1,
+      "translation": "source-statement-helper-port"
+    },
+    {
       "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testBottomObjectPropertyAssertion()",
       "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
       "methodSha256": "a04a8b73c02e2684c9f45a0c3157efcac76fb6166315daddbd9e99fec2022468",
       "assertions": 1,
+      "translation": "source-statement-helper-port"
+    },
+    {
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testDataPropertyEntailment()",
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "methodSha256": "3f52c3cd2ab2c75b47c60f7bb3c3aed563f2d97a8b519a20ed5894f027982f6c",
+      "assertions": 1,
+      "translation": "source-statement-helper-port"
+    },
+    {
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testClassificationSubClassBug()",
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "methodSha256": "3c6b415c94a9a8312d8ddd6bdf7091be7e50a53967207748fd0570c4fc99633b",
+      "assertions": 2,
       "translation": "source-statement-helper-port"
     },
     {
@@ -1490,6 +1644,27 @@
       "translation": "source-statement-helper-port"
     },
     {
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testPropertyEnailmentFromAlan()",
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "methodSha256": "64f333b75b68c0d558d458ed8990288f271eb1ed9aa8efc4c1b985aa336ec09f",
+      "assertions": 2,
+      "translation": "source-statement-helper-port"
+    },
+    {
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testSubProperties()",
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "methodSha256": "50297069385092f7d3bfe531044fa7bf02e4c8c0b4d7d0591a42356e89c45060",
+      "assertions": 48,
+      "translation": "source-statement-helper-port"
+    },
+    {
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testUnknownClassHierarcyPosition()",
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "methodSha256": "cea2dc31989d7f76a43057e0040951ddcd987588559488064451fe66934da92f",
+      "assertions": 2,
+      "translation": "source-statement-helper-port"
+    },
+    {
       "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testUnknownDatatypes()",
       "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
       "methodSha256": "de37551c0b175f46bcccaf51e73bdb164e15feaafefb423c346a3eb3aae0f39d",
@@ -1497,9 +1672,30 @@
       "translation": "source-statement-helper-port"
     },
     {
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testRoleChains()",
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "methodSha256": "c5bac6931550f48c7bedc34bae08f9f81c26b04c318f5cf0e7317ba95f9d186d",
+      "assertions": 1,
+      "translation": "source-statement-helper-port"
+    },
+    {
       "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testRoleChainsWithTransitiveSymmetric()",
       "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
       "methodSha256": "2230b58aafde5e85ed1f1f7f403c0d6590db9822df9d85f1a8e359513d6eb8d2",
+      "assertions": 1,
+      "translation": "source-statement-helper-port"
+    },
+    {
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testRoleSubsumptionWithChainsTransitiveSymmetric()",
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "methodSha256": "dba1f745d340abc5288a822c00314f28a59117eb2d4aef5fd1f2a14cb3208b16",
+      "assertions": 1,
+      "translation": "source-statement-helper-port"
+    },
+    {
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testRoleSubsumption()",
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "methodSha256": "5fc92c65ad2ea2b970cac6a20e4971fa9eaf6a089df9f59fe5780645908fedaa",
       "assertions": 1,
       "translation": "source-statement-helper-port"
     },
@@ -1515,6 +1711,20 @@
       "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
       "methodSha256": "b2f8bb3d97f04eccd6e20e7681e1342b26547f5ad01b266e91a2a7c4da464345",
       "assertions": 1,
+      "translation": "source-statement-helper-port"
+    },
+    {
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testSubAndSuperConcepts()",
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "methodSha256": "2b923e543218364028eb6036941a76058b058d5b1867f467734323870a05fffc",
+      "assertions": 22,
+      "translation": "source-statement-helper-port"
+    },
+    {
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testSubRolesChain()",
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "methodSha256": "9f8585f500a571f06ed6ecef4b30c7e2076953a9921f1f52ddf3f5589b8de2f9",
+      "assertions": 2,
       "translation": "source-statement-helper-port"
     },
     {
@@ -1623,6 +1833,27 @@
       "translation": "source-statement-helper-port"
     },
     {
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testObjectPropertyHierarchy()",
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "methodSha256": "23bab85d0ef5dd0eb7ef58542cd67ce2b49b45488d2b952ea94008cb32e64b56",
+      "assertions": 10,
+      "translation": "source-statement-helper-port"
+    },
+    {
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testSemanticObjectPropertyClassification()",
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "methodSha256": "c4234d7eeb384d79072185e2bcacfdb94b10da0502c40e221184aa327419d26a",
+      "assertions": 1,
+      "translation": "source-statement-helper-port"
+    },
+    {
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testDataPropertyHierarchy()",
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "methodSha256": "68720e78a64cf2ee9958060229aa4d324c0fa36d26c78ca432e051900524ec32",
+      "assertions": 11,
+      "translation": "source-statement-helper-port"
+    },
+    {
       "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testDataPropertySemantics()",
       "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
       "methodSha256": "7fc415497939fd72e3a088082d34a0d3a800d19322c059fd2c0c2284a04a2d21",
@@ -1630,10 +1861,38 @@
       "translation": "source-statement-helper-port"
     },
     {
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testSemanticDataPropertyClassification()",
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "methodSha256": "a214718c9a0c181c8f4e30491e132d496c4fb7fd3d54cb52e89fdec239574a2d",
+      "assertions": 1,
+      "translation": "source-statement-helper-port"
+    },
+    {
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testComplexConceptInstanceRetrieval()",
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "methodSha256": "746969a1e45907ddb75ec464701f4e834117a8a80c97deba1d341d288050ecde",
+      "assertions": 4,
+      "translation": "source-statement-helper-port"
+    },
+    {
       "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testWidmann1()",
       "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
       "methodSha256": "a6cdeb0af1ee918dc1dac3fee34e78ce168c57e60f849a36e590845c9609ac69",
       "assertions": 1,
+      "translation": "source-statement-helper-port"
+    },
+    {
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testWidmann2()",
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "methodSha256": "02df975a970ab82a4bd2dbdf806f6ebd62ac91828bc96a2f1e1a0d60f9452a0e",
+      "assertions": 1,
+      "translation": "source-statement-helper-port"
+    },
+    {
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testWidmann3()",
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "methodSha256": "c952bb8c1b8374a27b48383f0ad7af99330ce6fd6033e0cee04be59570535b03",
+      "assertions": 2,
       "translation": "source-statement-helper-port"
     },
     {
@@ -1791,6 +2050,76 @@
       "translation": "source-statement-helper-port"
     },
     {
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testHeinsohnTBox4a()",
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "methodSha256": "36ddbad2f1c0e258e4790a0ea4b7dbac65a3cac40e151ad488b4c721d8080102",
+      "assertions": 1,
+      "translation": "source-statement-helper-port"
+    },
+    {
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testHeinsohnTBox4b()",
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "methodSha256": "8962fdc9ac0ce40793b45d464e9407a02b4cc1b2718ea021d8648f35bf792108",
+      "assertions": 1,
+      "translation": "source-statement-helper-port"
+    },
+    {
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testHeinsohnTBox7()",
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "methodSha256": "12b3ec757235774b192f705b23fa0c4d68b94169f561d99ce7ecd9a64915788e",
+      "assertions": 1,
+      "translation": "source-statement-helper-port"
+    },
+    {
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testIanT1a()",
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "methodSha256": "b88f749ec2cd18b96971b0a403025c5eb358e3624de9d3d7a16792945b060354",
+      "assertions": 1,
+      "translation": "source-statement-helper-port"
+    },
+    {
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testIanT1b()",
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "methodSha256": "8dcb8fef89ef99ddceaa386af5acf2dfa1aee70e492f0afb2bb0caa75c1f5f5e",
+      "assertions": 1,
+      "translation": "source-statement-helper-port"
+    },
+    {
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testIanT1c()",
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "methodSha256": "a5c11497b3ae50463da8e14d86331dc4b0fd685bf9b80f32e9300e92e47527d3",
+      "assertions": 1,
+      "translation": "source-statement-helper-port"
+    },
+    {
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testIanT2()",
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "methodSha256": "0ea7ddcecb8e6a3bbc42853fe9c439647bf755a90b6223380819ac89ac9ff67f",
+      "assertions": 2,
+      "translation": "source-statement-helper-port"
+    },
+    {
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testIanT3()",
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "methodSha256": "6750e64141dd71a367e435de9dc1945c51165e5b7f81a82c8c22fab6600d1b7a",
+      "assertions": 6,
+      "translation": "source-statement-helper-port"
+    },
+    {
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testIanT4()",
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "methodSha256": "0aa52fc4d2e7319f76f570a45d7756aaf246c028bd51549ca9822a1d69a6140e",
+      "assertions": 1,
+      "translation": "source-statement-helper-port"
+    },
+    {
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testIanT5()",
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "methodSha256": "f1a48e49f9a32b13846e089729b156d53ff15410f4630655db544f2e6b9808d1",
+      "assertions": 1,
+      "translation": "source-statement-helper-port"
+    },
+    {
       "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testIanT6()",
       "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
       "methodSha256": "7c9613d242bad96a0a4d036c9ae3b8f0daf31769bc4999467c1c99a36d7b2181",
@@ -1924,6 +2253,13 @@
       "translation": "source-statement-helper-port"
     },
     {
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testIanBug6()",
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "methodSha256": "180469b2872d1b0493210db81ead2a6002ce718f51da6d702ceb23e42fe61e39",
+      "assertions": 2,
+      "translation": "source-statement-helper-port"
+    },
+    {
       "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testIanBug7()",
       "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
       "methodSha256": "ff618036cb8c1ec1a1261731aae7b31ac3958db138a1c0f8b12435fc786f5074",
@@ -2011,6 +2347,27 @@
       "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testNominals2()",
       "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
       "methodSha256": "9db14ff05a23d2d856e52b67d3558901bc0c71790d1d8a487e88f6525b8bb6b1",
+      "assertions": 1,
+      "translation": "source-statement-helper-port"
+    },
+    {
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testNominals3()",
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "methodSha256": "5723594bbfa5a83dfa3f7410460b3746057d3c894740f9ac44c5aab25eea2280",
+      "assertions": 1,
+      "translation": "source-statement-helper-port"
+    },
+    {
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testKeys1()",
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "methodSha256": "ab66f0987d68edb9c3090565181a81c5475e1d2f23802e2e3242859839db1771",
+      "assertions": 1,
+      "translation": "source-statement-helper-port"
+    },
+    {
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testKeys2()",
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "methodSha256": "7a108e0b7cdd69a62a1928bf35ba68596d845dbfea679d4e023393d3c68825c4",
       "assertions": 1,
       "translation": "source-statement-helper-port"
     },
@@ -2702,6 +3059,54 @@
       }
     },
     {
+      "id": "org.semanticweb.HermiT.reasoner.ComplexConceptTest::testConceptWithDatatypes()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ComplexConceptTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ComplexConceptTest#testConceptWithDatatypes()",
+      "sourceDisabled": false,
+      "inherited": false,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ComplexConceptTest.test.ts",
+      "assertions": 1,
+      "configuration": {
+        "throwInconsistentOntologyException": false
+      }
+    },
+    {
+      "id": "org.semanticweb.HermiT.reasoner.ComplexConceptTest::testConceptWithDatatypes2()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ComplexConceptTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ComplexConceptTest#testConceptWithDatatypes2()",
+      "sourceDisabled": false,
+      "inherited": false,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ComplexConceptTest.test.ts",
+      "assertions": 1,
+      "configuration": {
+        "throwInconsistentOntologyException": false
+      }
+    },
+    {
+      "id": "org.semanticweb.HermiT.reasoner.ComplexConceptTest::testConceptWithNominals()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ComplexConceptTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ComplexConceptTest#testConceptWithNominals()",
+      "sourceDisabled": false,
+      "inherited": false,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ComplexConceptTest.test.ts",
+      "assertions": 1,
+      "configuration": {
+        "throwInconsistentOntologyException": false
+      }
+    },
+    {
+      "id": "org.semanticweb.HermiT.reasoner.ComplexConceptTest::testConceptWithNominals2()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ComplexConceptTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ComplexConceptTest#testConceptWithNominals2()",
+      "sourceDisabled": false,
+      "inherited": false,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ComplexConceptTest.test.ts",
+      "assertions": 2,
+      "configuration": {
+        "throwInconsistentOntologyException": false
+      }
+    },
+    {
       "id": "org.semanticweb.HermiT.reasoner.ComplexConceptTest::testConceptWithNominals3()",
       "executionClass": "org.semanticweb.HermiT.reasoner.ComplexConceptTest",
       "methodId": "org.semanticweb.HermiT.reasoner.ComplexConceptTest#testConceptWithNominals3()",
@@ -2717,6 +3122,30 @@
       "id": "org.semanticweb.HermiT.reasoner.ComplexConceptTest::testConceptWithNominals4()",
       "executionClass": "org.semanticweb.HermiT.reasoner.ComplexConceptTest",
       "methodId": "org.semanticweb.HermiT.reasoner.ComplexConceptTest#testConceptWithNominals4()",
+      "sourceDisabled": false,
+      "inherited": false,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ComplexConceptTest.test.ts",
+      "assertions": 1,
+      "configuration": {
+        "throwInconsistentOntologyException": false
+      }
+    },
+    {
+      "id": "org.semanticweb.HermiT.reasoner.ComplexConceptTest::testConceptWithNominals5()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ComplexConceptTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ComplexConceptTest#testConceptWithNominals5()",
+      "sourceDisabled": false,
+      "inherited": false,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ComplexConceptTest.test.ts",
+      "assertions": 1,
+      "configuration": {
+        "throwInconsistentOntologyException": false
+      }
+    },
+    {
+      "id": "org.semanticweb.HermiT.reasoner.ComplexConceptTest::testJustifications()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ComplexConceptTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ComplexConceptTest#testJustifications()",
       "sourceDisabled": false,
       "inherited": false,
       "file": "cases/org/semanticweb/HermiT/reasoner/ComplexConceptTest.test.ts",
@@ -2817,6 +3246,18 @@
       "inherited": false,
       "file": "cases/org/semanticweb/HermiT/reasoner/DatatypesTest.test.ts",
       "assertions": 1,
+      "configuration": {
+        "throwInconsistentOntologyException": false
+      }
+    },
+    {
+      "id": "org.semanticweb.HermiT.reasoner.DatatypesTest::testFreshEntitiesQuery()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.DatatypesTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.DatatypesTest#testFreshEntitiesQuery()",
+      "sourceDisabled": false,
+      "inherited": false,
+      "file": "cases/org/semanticweb/HermiT/reasoner/DatatypesTest.test.ts",
+      "assertions": 4,
       "configuration": {
         "throwInconsistentOntologyException": false
       }
@@ -4346,6 +4787,30 @@
       }
     },
     {
+      "id": "org.semanticweb.HermiT.reasoner.OWLReasonerTest::testBottomObjectPropertySubs()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.OWLReasonerTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.OWLReasonerTest#testBottomObjectPropertySubs()",
+      "sourceDisabled": false,
+      "inherited": false,
+      "file": "cases/org/semanticweb/HermiT/reasoner/OWLReasonerTest.test.ts",
+      "assertions": 2,
+      "configuration": {
+        "throwInconsistentOntologyException": false
+      }
+    },
+    {
+      "id": "org.semanticweb.HermiT.reasoner.OWLReasonerTest::testTopObjectPropertySupers()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.OWLReasonerTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.OWLReasonerTest#testTopObjectPropertySupers()",
+      "sourceDisabled": false,
+      "inherited": false,
+      "file": "cases/org/semanticweb/HermiT/reasoner/OWLReasonerTest.test.ts",
+      "assertions": 2,
+      "configuration": {
+        "throwInconsistentOntologyException": false
+      }
+    },
+    {
       "id": "org.semanticweb.HermiT.reasoner.RDFPlainLiteralTest::testLength_1()",
       "executionClass": "org.semanticweb.HermiT.reasoner.RDFPlainLiteralTest",
       "methodId": "org.semanticweb.HermiT.reasoner.RDFPlainLiteralTest#testLength_1()",
@@ -4820,6 +5285,126 @@
       }
     },
     {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerCoreBlockingTest::testIncrementalWithSameAs()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerCoreBlockingTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testIncrementalWithSameAs()",
+      "sourceDisabled": false,
+      "inherited": true,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 2,
+      "configuration": {
+        "throwInconsistentOntologyException": false,
+        "blockingStrategyType": "SIMPLE_CORE",
+        "directBlockingType": "SINGLE",
+        "blockingSignatureCacheType": "NOT_CACHED"
+      }
+    },
+    {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerCoreBlockingTest::testIncrementalWithNegatedHasValue()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerCoreBlockingTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testIncrementalWithNegatedHasValue()",
+      "sourceDisabled": false,
+      "inherited": true,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 16,
+      "configuration": {
+        "throwInconsistentOntologyException": false,
+        "blockingStrategyType": "SIMPLE_CORE",
+        "directBlockingType": "SINGLE",
+        "blockingSignatureCacheType": "NOT_CACHED"
+      }
+    },
+    {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerCoreBlockingTest::testIncrementalWithHasValue()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerCoreBlockingTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testIncrementalWithHasValue()",
+      "sourceDisabled": false,
+      "inherited": true,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 8,
+      "configuration": {
+        "throwInconsistentOntologyException": false,
+        "blockingStrategyType": "SIMPLE_CORE",
+        "directBlockingType": "SINGLE",
+        "blockingSignatureCacheType": "NOT_CACHED"
+      }
+    },
+    {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerCoreBlockingTest::testIncrementalWithNegatedClass()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerCoreBlockingTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testIncrementalWithNegatedClass()",
+      "sourceDisabled": false,
+      "inherited": true,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 12,
+      "configuration": {
+        "throwInconsistentOntologyException": false,
+        "blockingStrategyType": "SIMPLE_CORE",
+        "directBlockingType": "SINGLE",
+        "blockingSignatureCacheType": "NOT_CACHED"
+      }
+    },
+    {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerCoreBlockingTest::testIncrementalWithClass()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerCoreBlockingTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testIncrementalWithClass()",
+      "sourceDisabled": false,
+      "inherited": true,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 14,
+      "configuration": {
+        "throwInconsistentOntologyException": false,
+        "blockingStrategyType": "SIMPLE_CORE",
+        "directBlockingType": "SINGLE",
+        "blockingSignatureCacheType": "NOT_CACHED"
+      }
+    },
+    {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerCoreBlockingTest::testIncrementalWithNegatedHasSelf()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerCoreBlockingTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testIncrementalWithNegatedHasSelf()",
+      "sourceDisabled": false,
+      "inherited": true,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 6,
+      "configuration": {
+        "throwInconsistentOntologyException": false,
+        "blockingStrategyType": "SIMPLE_CORE",
+        "directBlockingType": "SINGLE",
+        "blockingSignatureCacheType": "NOT_CACHED"
+      }
+    },
+    {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerCoreBlockingTest::testIncrementalWithFreshNames()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerCoreBlockingTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testIncrementalWithFreshNames()",
+      "sourceDisabled": false,
+      "inherited": true,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 7,
+      "configuration": {
+        "throwInconsistentOntologyException": false,
+        "blockingStrategyType": "SIMPLE_CORE",
+        "directBlockingType": "SINGLE",
+        "blockingSignatureCacheType": "NOT_CACHED"
+      }
+    },
+    {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerCoreBlockingTest::testTopOPEquivalence()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerCoreBlockingTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testTopOPEquivalence()",
+      "sourceDisabled": false,
+      "inherited": true,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 1,
+      "configuration": {
+        "throwInconsistentOntologyException": false,
+        "blockingStrategyType": "SIMPLE_CORE",
+        "directBlockingType": "SINGLE",
+        "blockingSignatureCacheType": "NOT_CACHED"
+      }
+    },
+    {
       "id": "org.semanticweb.HermiT.reasoner.ReasonerCoreBlockingTest::testUniversalRoleSubsumption()",
       "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerCoreBlockingTest",
       "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testUniversalRoleSubsumption()",
@@ -4827,6 +5412,21 @@
       "inherited": true,
       "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
       "assertions": 1,
+      "configuration": {
+        "throwInconsistentOntologyException": false,
+        "blockingStrategyType": "SIMPLE_CORE",
+        "directBlockingType": "SINGLE",
+        "blockingSignatureCacheType": "NOT_CACHED"
+      }
+    },
+    {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerCoreBlockingTest::testPrecomputeDisjointClasses()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerCoreBlockingTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testPrecomputeDisjointClasses()",
+      "sourceDisabled": false,
+      "inherited": true,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 34,
       "configuration": {
         "throwInconsistentOntologyException": false,
         "blockingStrategyType": "SIMPLE_CORE",
@@ -4865,6 +5465,36 @@
       }
     },
     {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerCoreBlockingTest::testObjectPropertySubsumptionsNoNominals()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerCoreBlockingTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testObjectPropertySubsumptionsNoNominals()",
+      "sourceDisabled": false,
+      "inherited": true,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 1,
+      "configuration": {
+        "throwInconsistentOntologyException": false,
+        "blockingStrategyType": "SIMPLE_CORE",
+        "directBlockingType": "SINGLE",
+        "blockingSignatureCacheType": "NOT_CACHED"
+      }
+    },
+    {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerCoreBlockingTest::testObjectPropertySubsumptionsNominals()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerCoreBlockingTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testObjectPropertySubsumptionsNominals()",
+      "sourceDisabled": false,
+      "inherited": true,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 1,
+      "configuration": {
+        "throwInconsistentOntologyException": false,
+        "blockingStrategyType": "SIMPLE_CORE",
+        "directBlockingType": "SINGLE",
+        "blockingSignatureCacheType": "NOT_CACHED"
+      }
+    },
+    {
       "id": "org.semanticweb.HermiT.reasoner.ReasonerCoreBlockingTest::testBottomObjectPropertyAssertion()",
       "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerCoreBlockingTest",
       "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testBottomObjectPropertyAssertion()",
@@ -4872,6 +5502,36 @@
       "inherited": true,
       "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
       "assertions": 1,
+      "configuration": {
+        "throwInconsistentOntologyException": false,
+        "blockingStrategyType": "SIMPLE_CORE",
+        "directBlockingType": "SINGLE",
+        "blockingSignatureCacheType": "NOT_CACHED"
+      }
+    },
+    {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerCoreBlockingTest::testDataPropertyEntailment()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerCoreBlockingTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testDataPropertyEntailment()",
+      "sourceDisabled": false,
+      "inherited": true,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 1,
+      "configuration": {
+        "throwInconsistentOntologyException": false,
+        "blockingStrategyType": "SIMPLE_CORE",
+        "directBlockingType": "SINGLE",
+        "blockingSignatureCacheType": "NOT_CACHED"
+      }
+    },
+    {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerCoreBlockingTest::testClassificationSubClassBug()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerCoreBlockingTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testClassificationSubClassBug()",
+      "sourceDisabled": false,
+      "inherited": true,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 2,
       "configuration": {
         "throwInconsistentOntologyException": false,
         "blockingStrategyType": "SIMPLE_CORE",
@@ -4895,6 +5555,51 @@
       }
     },
     {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerCoreBlockingTest::testPropertyEnailmentFromAlan()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerCoreBlockingTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testPropertyEnailmentFromAlan()",
+      "sourceDisabled": false,
+      "inherited": true,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 2,
+      "configuration": {
+        "throwInconsistentOntologyException": false,
+        "blockingStrategyType": "SIMPLE_CORE",
+        "directBlockingType": "SINGLE",
+        "blockingSignatureCacheType": "NOT_CACHED"
+      }
+    },
+    {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerCoreBlockingTest::testSubProperties()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerCoreBlockingTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testSubProperties()",
+      "sourceDisabled": false,
+      "inherited": true,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 48,
+      "configuration": {
+        "throwInconsistentOntologyException": false,
+        "blockingStrategyType": "SIMPLE_CORE",
+        "directBlockingType": "SINGLE",
+        "blockingSignatureCacheType": "NOT_CACHED"
+      }
+    },
+    {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerCoreBlockingTest::testUnknownClassHierarcyPosition()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerCoreBlockingTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testUnknownClassHierarcyPosition()",
+      "sourceDisabled": false,
+      "inherited": true,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 2,
+      "configuration": {
+        "throwInconsistentOntologyException": false,
+        "blockingStrategyType": "SIMPLE_CORE",
+        "directBlockingType": "SINGLE",
+        "blockingSignatureCacheType": "NOT_CACHED"
+      }
+    },
+    {
       "id": "org.semanticweb.HermiT.reasoner.ReasonerCoreBlockingTest::testUnknownDatatypes()",
       "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerCoreBlockingTest",
       "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testUnknownDatatypes()",
@@ -4910,9 +5615,54 @@
       }
     },
     {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerCoreBlockingTest::testRoleChains()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerCoreBlockingTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testRoleChains()",
+      "sourceDisabled": false,
+      "inherited": true,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 1,
+      "configuration": {
+        "throwInconsistentOntologyException": false,
+        "blockingStrategyType": "SIMPLE_CORE",
+        "directBlockingType": "SINGLE",
+        "blockingSignatureCacheType": "NOT_CACHED"
+      }
+    },
+    {
       "id": "org.semanticweb.HermiT.reasoner.ReasonerCoreBlockingTest::testRoleChainsWithTransitiveSymmetric()",
       "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerCoreBlockingTest",
       "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testRoleChainsWithTransitiveSymmetric()",
+      "sourceDisabled": false,
+      "inherited": true,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 1,
+      "configuration": {
+        "throwInconsistentOntologyException": false,
+        "blockingStrategyType": "SIMPLE_CORE",
+        "directBlockingType": "SINGLE",
+        "blockingSignatureCacheType": "NOT_CACHED"
+      }
+    },
+    {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerCoreBlockingTest::testRoleSubsumptionWithChainsTransitiveSymmetric()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerCoreBlockingTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testRoleSubsumptionWithChainsTransitiveSymmetric()",
+      "sourceDisabled": false,
+      "inherited": true,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 1,
+      "configuration": {
+        "throwInconsistentOntologyException": false,
+        "blockingStrategyType": "SIMPLE_CORE",
+        "directBlockingType": "SINGLE",
+        "blockingSignatureCacheType": "NOT_CACHED"
+      }
+    },
+    {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerCoreBlockingTest::testRoleSubsumption()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerCoreBlockingTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testRoleSubsumption()",
       "sourceDisabled": false,
       "inherited": true,
       "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
@@ -4947,6 +5697,36 @@
       "inherited": true,
       "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
       "assertions": 1,
+      "configuration": {
+        "throwInconsistentOntologyException": false,
+        "blockingStrategyType": "SIMPLE_CORE",
+        "directBlockingType": "SINGLE",
+        "blockingSignatureCacheType": "NOT_CACHED"
+      }
+    },
+    {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerCoreBlockingTest::testSubAndSuperConcepts()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerCoreBlockingTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testSubAndSuperConcepts()",
+      "sourceDisabled": false,
+      "inherited": true,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 22,
+      "configuration": {
+        "throwInconsistentOntologyException": false,
+        "blockingStrategyType": "SIMPLE_CORE",
+        "directBlockingType": "SINGLE",
+        "blockingSignatureCacheType": "NOT_CACHED"
+      }
+    },
+    {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerCoreBlockingTest::testSubRolesChain()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerCoreBlockingTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testSubRolesChain()",
+      "sourceDisabled": false,
+      "inherited": true,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 2,
       "configuration": {
         "throwInconsistentOntologyException": false,
         "blockingStrategyType": "SIMPLE_CORE",
@@ -5180,6 +5960,51 @@
       }
     },
     {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerCoreBlockingTest::testObjectPropertyHierarchy()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerCoreBlockingTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testObjectPropertyHierarchy()",
+      "sourceDisabled": false,
+      "inherited": true,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 10,
+      "configuration": {
+        "throwInconsistentOntologyException": false,
+        "blockingStrategyType": "SIMPLE_CORE",
+        "directBlockingType": "SINGLE",
+        "blockingSignatureCacheType": "NOT_CACHED"
+      }
+    },
+    {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerCoreBlockingTest::testSemanticObjectPropertyClassification()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerCoreBlockingTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testSemanticObjectPropertyClassification()",
+      "sourceDisabled": false,
+      "inherited": true,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 1,
+      "configuration": {
+        "throwInconsistentOntologyException": false,
+        "blockingStrategyType": "SIMPLE_CORE",
+        "directBlockingType": "SINGLE",
+        "blockingSignatureCacheType": "NOT_CACHED"
+      }
+    },
+    {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerCoreBlockingTest::testDataPropertyHierarchy()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerCoreBlockingTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testDataPropertyHierarchy()",
+      "sourceDisabled": false,
+      "inherited": true,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 11,
+      "configuration": {
+        "throwInconsistentOntologyException": false,
+        "blockingStrategyType": "SIMPLE_CORE",
+        "directBlockingType": "SINGLE",
+        "blockingSignatureCacheType": "NOT_CACHED"
+      }
+    },
+    {
       "id": "org.semanticweb.HermiT.reasoner.ReasonerCoreBlockingTest::testDataPropertySemantics()",
       "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerCoreBlockingTest",
       "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testDataPropertySemantics()",
@@ -5195,6 +6020,36 @@
       }
     },
     {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerCoreBlockingTest::testSemanticDataPropertyClassification()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerCoreBlockingTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testSemanticDataPropertyClassification()",
+      "sourceDisabled": false,
+      "inherited": true,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 1,
+      "configuration": {
+        "throwInconsistentOntologyException": false,
+        "blockingStrategyType": "SIMPLE_CORE",
+        "directBlockingType": "SINGLE",
+        "blockingSignatureCacheType": "NOT_CACHED"
+      }
+    },
+    {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerCoreBlockingTest::testComplexConceptInstanceRetrieval()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerCoreBlockingTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testComplexConceptInstanceRetrieval()",
+      "sourceDisabled": false,
+      "inherited": true,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 4,
+      "configuration": {
+        "throwInconsistentOntologyException": false,
+        "blockingStrategyType": "SIMPLE_CORE",
+        "directBlockingType": "SINGLE",
+        "blockingSignatureCacheType": "NOT_CACHED"
+      }
+    },
+    {
       "id": "org.semanticweb.HermiT.reasoner.ReasonerCoreBlockingTest::testWidmann1()",
       "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerCoreBlockingTest",
       "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testWidmann1()",
@@ -5202,6 +6057,21 @@
       "inherited": true,
       "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
       "assertions": 1,
+      "configuration": {
+        "throwInconsistentOntologyException": false,
+        "blockingStrategyType": "SIMPLE_CORE",
+        "directBlockingType": "SINGLE",
+        "blockingSignatureCacheType": "NOT_CACHED"
+      }
+    },
+    {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerCoreBlockingTest::testWidmann3()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerCoreBlockingTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testWidmann3()",
+      "sourceDisabled": false,
+      "inherited": true,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 2,
       "configuration": {
         "throwInconsistentOntologyException": false,
         "blockingStrategyType": "SIMPLE_CORE",
@@ -5540,6 +6410,156 @@
       }
     },
     {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerCoreBlockingTest::testHeinsohnTBox4a()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerCoreBlockingTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testHeinsohnTBox4a()",
+      "sourceDisabled": false,
+      "inherited": true,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 1,
+      "configuration": {
+        "throwInconsistentOntologyException": false,
+        "blockingStrategyType": "SIMPLE_CORE",
+        "directBlockingType": "SINGLE",
+        "blockingSignatureCacheType": "NOT_CACHED"
+      }
+    },
+    {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerCoreBlockingTest::testHeinsohnTBox4b()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerCoreBlockingTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testHeinsohnTBox4b()",
+      "sourceDisabled": false,
+      "inherited": true,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 1,
+      "configuration": {
+        "throwInconsistentOntologyException": false,
+        "blockingStrategyType": "SIMPLE_CORE",
+        "directBlockingType": "SINGLE",
+        "blockingSignatureCacheType": "NOT_CACHED"
+      }
+    },
+    {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerCoreBlockingTest::testHeinsohnTBox7()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerCoreBlockingTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testHeinsohnTBox7()",
+      "sourceDisabled": false,
+      "inherited": true,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 1,
+      "configuration": {
+        "throwInconsistentOntologyException": false,
+        "blockingStrategyType": "SIMPLE_CORE",
+        "directBlockingType": "SINGLE",
+        "blockingSignatureCacheType": "NOT_CACHED"
+      }
+    },
+    {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerCoreBlockingTest::testIanT1a()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerCoreBlockingTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testIanT1a()",
+      "sourceDisabled": false,
+      "inherited": true,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 1,
+      "configuration": {
+        "throwInconsistentOntologyException": false,
+        "blockingStrategyType": "SIMPLE_CORE",
+        "directBlockingType": "SINGLE",
+        "blockingSignatureCacheType": "NOT_CACHED"
+      }
+    },
+    {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerCoreBlockingTest::testIanT1b()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerCoreBlockingTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testIanT1b()",
+      "sourceDisabled": false,
+      "inherited": true,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 1,
+      "configuration": {
+        "throwInconsistentOntologyException": false,
+        "blockingStrategyType": "SIMPLE_CORE",
+        "directBlockingType": "SINGLE",
+        "blockingSignatureCacheType": "NOT_CACHED"
+      }
+    },
+    {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerCoreBlockingTest::testIanT1c()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerCoreBlockingTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testIanT1c()",
+      "sourceDisabled": false,
+      "inherited": true,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 1,
+      "configuration": {
+        "throwInconsistentOntologyException": false,
+        "blockingStrategyType": "SIMPLE_CORE",
+        "directBlockingType": "SINGLE",
+        "blockingSignatureCacheType": "NOT_CACHED"
+      }
+    },
+    {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerCoreBlockingTest::testIanT2()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerCoreBlockingTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testIanT2()",
+      "sourceDisabled": false,
+      "inherited": true,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 2,
+      "configuration": {
+        "throwInconsistentOntologyException": false,
+        "blockingStrategyType": "SIMPLE_CORE",
+        "directBlockingType": "SINGLE",
+        "blockingSignatureCacheType": "NOT_CACHED"
+      }
+    },
+    {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerCoreBlockingTest::testIanT3()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerCoreBlockingTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testIanT3()",
+      "sourceDisabled": false,
+      "inherited": true,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 6,
+      "configuration": {
+        "throwInconsistentOntologyException": false,
+        "blockingStrategyType": "SIMPLE_CORE",
+        "directBlockingType": "SINGLE",
+        "blockingSignatureCacheType": "NOT_CACHED"
+      }
+    },
+    {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerCoreBlockingTest::testIanT4()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerCoreBlockingTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testIanT4()",
+      "sourceDisabled": false,
+      "inherited": true,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 1,
+      "configuration": {
+        "throwInconsistentOntologyException": false,
+        "blockingStrategyType": "SIMPLE_CORE",
+        "directBlockingType": "SINGLE",
+        "blockingSignatureCacheType": "NOT_CACHED"
+      }
+    },
+    {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerCoreBlockingTest::testIanT5()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerCoreBlockingTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testIanT5()",
+      "sourceDisabled": false,
+      "inherited": true,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 1,
+      "configuration": {
+        "throwInconsistentOntologyException": false,
+        "blockingStrategyType": "SIMPLE_CORE",
+        "directBlockingType": "SINGLE",
+        "blockingSignatureCacheType": "NOT_CACHED"
+      }
+    },
+    {
       "id": "org.semanticweb.HermiT.reasoner.ReasonerCoreBlockingTest::testIanT7a()",
       "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerCoreBlockingTest",
       "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testIanT7a()",
@@ -5795,6 +6815,21 @@
       }
     },
     {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerCoreBlockingTest::testIanBug6()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerCoreBlockingTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testIanBug6()",
+      "sourceDisabled": false,
+      "inherited": true,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 2,
+      "configuration": {
+        "throwInconsistentOntologyException": false,
+        "blockingStrategyType": "SIMPLE_CORE",
+        "directBlockingType": "SINGLE",
+        "blockingSignatureCacheType": "NOT_CACHED"
+      }
+    },
+    {
       "id": "org.semanticweb.HermiT.reasoner.ReasonerCoreBlockingTest::testIanBug7()",
       "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerCoreBlockingTest",
       "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testIanBug7()",
@@ -5978,6 +7013,51 @@
       "id": "org.semanticweb.HermiT.reasoner.ReasonerCoreBlockingTest::testNominals2()",
       "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerCoreBlockingTest",
       "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testNominals2()",
+      "sourceDisabled": false,
+      "inherited": true,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 1,
+      "configuration": {
+        "throwInconsistentOntologyException": false,
+        "blockingStrategyType": "SIMPLE_CORE",
+        "directBlockingType": "SINGLE",
+        "blockingSignatureCacheType": "NOT_CACHED"
+      }
+    },
+    {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerCoreBlockingTest::testNominals3()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerCoreBlockingTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testNominals3()",
+      "sourceDisabled": false,
+      "inherited": true,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 1,
+      "configuration": {
+        "throwInconsistentOntologyException": false,
+        "blockingStrategyType": "SIMPLE_CORE",
+        "directBlockingType": "SINGLE",
+        "blockingSignatureCacheType": "NOT_CACHED"
+      }
+    },
+    {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerCoreBlockingTest::testKeys1()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerCoreBlockingTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testKeys1()",
+      "sourceDisabled": false,
+      "inherited": true,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 1,
+      "configuration": {
+        "throwInconsistentOntologyException": false,
+        "blockingStrategyType": "SIMPLE_CORE",
+        "directBlockingType": "SINGLE",
+        "blockingSignatureCacheType": "NOT_CACHED"
+      }
+    },
+    {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerCoreBlockingTest::testKeys2()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerCoreBlockingTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testKeys2()",
       "sourceDisabled": false,
       "inherited": true,
       "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
@@ -6376,6 +7456,110 @@
       }
     },
     {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerIndividualReuseTest::testIncrementalWithSameAs()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerIndividualReuseTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testIncrementalWithSameAs()",
+      "sourceDisabled": false,
+      "inherited": true,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 2,
+      "configuration": {
+        "throwInconsistentOntologyException": false,
+        "existentialStrategyType": "INDIVIDUAL_REUSE"
+      }
+    },
+    {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerIndividualReuseTest::testIncrementalWithNegatedHasValue()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerIndividualReuseTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testIncrementalWithNegatedHasValue()",
+      "sourceDisabled": false,
+      "inherited": true,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 16,
+      "configuration": {
+        "throwInconsistentOntologyException": false,
+        "existentialStrategyType": "INDIVIDUAL_REUSE"
+      }
+    },
+    {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerIndividualReuseTest::testIncrementalWithHasValue()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerIndividualReuseTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testIncrementalWithHasValue()",
+      "sourceDisabled": false,
+      "inherited": true,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 8,
+      "configuration": {
+        "throwInconsistentOntologyException": false,
+        "existentialStrategyType": "INDIVIDUAL_REUSE"
+      }
+    },
+    {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerIndividualReuseTest::testIncrementalWithNegatedClass()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerIndividualReuseTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testIncrementalWithNegatedClass()",
+      "sourceDisabled": false,
+      "inherited": true,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 12,
+      "configuration": {
+        "throwInconsistentOntologyException": false,
+        "existentialStrategyType": "INDIVIDUAL_REUSE"
+      }
+    },
+    {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerIndividualReuseTest::testIncrementalWithClass()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerIndividualReuseTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testIncrementalWithClass()",
+      "sourceDisabled": false,
+      "inherited": true,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 14,
+      "configuration": {
+        "throwInconsistentOntologyException": false,
+        "existentialStrategyType": "INDIVIDUAL_REUSE"
+      }
+    },
+    {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerIndividualReuseTest::testIncrementalWithNegatedHasSelf()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerIndividualReuseTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testIncrementalWithNegatedHasSelf()",
+      "sourceDisabled": false,
+      "inherited": true,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 6,
+      "configuration": {
+        "throwInconsistentOntologyException": false,
+        "existentialStrategyType": "INDIVIDUAL_REUSE"
+      }
+    },
+    {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerIndividualReuseTest::testIncrementalWithFreshNames()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerIndividualReuseTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testIncrementalWithFreshNames()",
+      "sourceDisabled": false,
+      "inherited": true,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 7,
+      "configuration": {
+        "throwInconsistentOntologyException": false,
+        "existentialStrategyType": "INDIVIDUAL_REUSE"
+      }
+    },
+    {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerIndividualReuseTest::testTopOPEquivalence()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerIndividualReuseTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testTopOPEquivalence()",
+      "sourceDisabled": false,
+      "inherited": true,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 1,
+      "configuration": {
+        "throwInconsistentOntologyException": false,
+        "existentialStrategyType": "INDIVIDUAL_REUSE"
+      }
+    },
+    {
       "id": "org.semanticweb.HermiT.reasoner.ReasonerIndividualReuseTest::testUniversalRoleSubsumption()",
       "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerIndividualReuseTest",
       "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testUniversalRoleSubsumption()",
@@ -6383,6 +7567,19 @@
       "inherited": true,
       "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
       "assertions": 1,
+      "configuration": {
+        "throwInconsistentOntologyException": false,
+        "existentialStrategyType": "INDIVIDUAL_REUSE"
+      }
+    },
+    {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerIndividualReuseTest::testPrecomputeDisjointClasses()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerIndividualReuseTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testPrecomputeDisjointClasses()",
+      "sourceDisabled": false,
+      "inherited": true,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 34,
       "configuration": {
         "throwInconsistentOntologyException": false,
         "existentialStrategyType": "INDIVIDUAL_REUSE"
@@ -6415,6 +7612,32 @@
       }
     },
     {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerIndividualReuseTest::testObjectPropertySubsumptionsNoNominals()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerIndividualReuseTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testObjectPropertySubsumptionsNoNominals()",
+      "sourceDisabled": false,
+      "inherited": true,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 1,
+      "configuration": {
+        "throwInconsistentOntologyException": false,
+        "existentialStrategyType": "INDIVIDUAL_REUSE"
+      }
+    },
+    {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerIndividualReuseTest::testObjectPropertySubsumptionsNominals()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerIndividualReuseTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testObjectPropertySubsumptionsNominals()",
+      "sourceDisabled": false,
+      "inherited": true,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 1,
+      "configuration": {
+        "throwInconsistentOntologyException": false,
+        "existentialStrategyType": "INDIVIDUAL_REUSE"
+      }
+    },
+    {
       "id": "org.semanticweb.HermiT.reasoner.ReasonerIndividualReuseTest::testBottomObjectPropertyAssertion()",
       "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerIndividualReuseTest",
       "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testBottomObjectPropertyAssertion()",
@@ -6422,6 +7645,32 @@
       "inherited": true,
       "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
       "assertions": 1,
+      "configuration": {
+        "throwInconsistentOntologyException": false,
+        "existentialStrategyType": "INDIVIDUAL_REUSE"
+      }
+    },
+    {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerIndividualReuseTest::testDataPropertyEntailment()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerIndividualReuseTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testDataPropertyEntailment()",
+      "sourceDisabled": false,
+      "inherited": true,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 1,
+      "configuration": {
+        "throwInconsistentOntologyException": false,
+        "existentialStrategyType": "INDIVIDUAL_REUSE"
+      }
+    },
+    {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerIndividualReuseTest::testClassificationSubClassBug()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerIndividualReuseTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testClassificationSubClassBug()",
+      "sourceDisabled": false,
+      "inherited": true,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 2,
       "configuration": {
         "throwInconsistentOntologyException": false,
         "existentialStrategyType": "INDIVIDUAL_REUSE"
@@ -6441,6 +7690,45 @@
       }
     },
     {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerIndividualReuseTest::testPropertyEnailmentFromAlan()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerIndividualReuseTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testPropertyEnailmentFromAlan()",
+      "sourceDisabled": false,
+      "inherited": true,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 2,
+      "configuration": {
+        "throwInconsistentOntologyException": false,
+        "existentialStrategyType": "INDIVIDUAL_REUSE"
+      }
+    },
+    {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerIndividualReuseTest::testSubProperties()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerIndividualReuseTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testSubProperties()",
+      "sourceDisabled": false,
+      "inherited": true,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 48,
+      "configuration": {
+        "throwInconsistentOntologyException": false,
+        "existentialStrategyType": "INDIVIDUAL_REUSE"
+      }
+    },
+    {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerIndividualReuseTest::testUnknownClassHierarcyPosition()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerIndividualReuseTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testUnknownClassHierarcyPosition()",
+      "sourceDisabled": false,
+      "inherited": true,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 2,
+      "configuration": {
+        "throwInconsistentOntologyException": false,
+        "existentialStrategyType": "INDIVIDUAL_REUSE"
+      }
+    },
+    {
       "id": "org.semanticweb.HermiT.reasoner.ReasonerIndividualReuseTest::testUnknownDatatypes()",
       "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerIndividualReuseTest",
       "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testUnknownDatatypes()",
@@ -6454,9 +7742,48 @@
       }
     },
     {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerIndividualReuseTest::testRoleChains()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerIndividualReuseTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testRoleChains()",
+      "sourceDisabled": false,
+      "inherited": true,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 1,
+      "configuration": {
+        "throwInconsistentOntologyException": false,
+        "existentialStrategyType": "INDIVIDUAL_REUSE"
+      }
+    },
+    {
       "id": "org.semanticweb.HermiT.reasoner.ReasonerIndividualReuseTest::testRoleChainsWithTransitiveSymmetric()",
       "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerIndividualReuseTest",
       "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testRoleChainsWithTransitiveSymmetric()",
+      "sourceDisabled": false,
+      "inherited": true,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 1,
+      "configuration": {
+        "throwInconsistentOntologyException": false,
+        "existentialStrategyType": "INDIVIDUAL_REUSE"
+      }
+    },
+    {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerIndividualReuseTest::testRoleSubsumptionWithChainsTransitiveSymmetric()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerIndividualReuseTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testRoleSubsumptionWithChainsTransitiveSymmetric()",
+      "sourceDisabled": false,
+      "inherited": true,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 1,
+      "configuration": {
+        "throwInconsistentOntologyException": false,
+        "existentialStrategyType": "INDIVIDUAL_REUSE"
+      }
+    },
+    {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerIndividualReuseTest::testRoleSubsumption()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerIndividualReuseTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testRoleSubsumption()",
       "sourceDisabled": false,
       "inherited": true,
       "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
@@ -6487,6 +7814,32 @@
       "inherited": true,
       "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
       "assertions": 1,
+      "configuration": {
+        "throwInconsistentOntologyException": false,
+        "existentialStrategyType": "INDIVIDUAL_REUSE"
+      }
+    },
+    {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerIndividualReuseTest::testSubAndSuperConcepts()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerIndividualReuseTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testSubAndSuperConcepts()",
+      "sourceDisabled": false,
+      "inherited": true,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 22,
+      "configuration": {
+        "throwInconsistentOntologyException": false,
+        "existentialStrategyType": "INDIVIDUAL_REUSE"
+      }
+    },
+    {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerIndividualReuseTest::testSubRolesChain()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerIndividualReuseTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testSubRolesChain()",
+      "sourceDisabled": false,
+      "inherited": true,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 2,
       "configuration": {
         "throwInconsistentOntologyException": false,
         "existentialStrategyType": "INDIVIDUAL_REUSE"
@@ -6688,6 +8041,45 @@
       }
     },
     {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerIndividualReuseTest::testObjectPropertyHierarchy()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerIndividualReuseTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testObjectPropertyHierarchy()",
+      "sourceDisabled": false,
+      "inherited": true,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 10,
+      "configuration": {
+        "throwInconsistentOntologyException": false,
+        "existentialStrategyType": "INDIVIDUAL_REUSE"
+      }
+    },
+    {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerIndividualReuseTest::testSemanticObjectPropertyClassification()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerIndividualReuseTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testSemanticObjectPropertyClassification()",
+      "sourceDisabled": false,
+      "inherited": true,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 1,
+      "configuration": {
+        "throwInconsistentOntologyException": false,
+        "existentialStrategyType": "INDIVIDUAL_REUSE"
+      }
+    },
+    {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerIndividualReuseTest::testDataPropertyHierarchy()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerIndividualReuseTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testDataPropertyHierarchy()",
+      "sourceDisabled": false,
+      "inherited": true,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 11,
+      "configuration": {
+        "throwInconsistentOntologyException": false,
+        "existentialStrategyType": "INDIVIDUAL_REUSE"
+      }
+    },
+    {
       "id": "org.semanticweb.HermiT.reasoner.ReasonerIndividualReuseTest::testDataPropertySemantics()",
       "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerIndividualReuseTest",
       "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testDataPropertySemantics()",
@@ -6701,6 +8093,32 @@
       }
     },
     {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerIndividualReuseTest::testSemanticDataPropertyClassification()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerIndividualReuseTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testSemanticDataPropertyClassification()",
+      "sourceDisabled": false,
+      "inherited": true,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 1,
+      "configuration": {
+        "throwInconsistentOntologyException": false,
+        "existentialStrategyType": "INDIVIDUAL_REUSE"
+      }
+    },
+    {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerIndividualReuseTest::testComplexConceptInstanceRetrieval()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerIndividualReuseTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testComplexConceptInstanceRetrieval()",
+      "sourceDisabled": false,
+      "inherited": true,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 4,
+      "configuration": {
+        "throwInconsistentOntologyException": false,
+        "existentialStrategyType": "INDIVIDUAL_REUSE"
+      }
+    },
+    {
       "id": "org.semanticweb.HermiT.reasoner.ReasonerIndividualReuseTest::testWidmann1()",
       "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerIndividualReuseTest",
       "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testWidmann1()",
@@ -6708,6 +8126,32 @@
       "inherited": true,
       "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
       "assertions": 1,
+      "configuration": {
+        "throwInconsistentOntologyException": false,
+        "existentialStrategyType": "INDIVIDUAL_REUSE"
+      }
+    },
+    {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerIndividualReuseTest::testWidmann2()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerIndividualReuseTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testWidmann2()",
+      "sourceDisabled": false,
+      "inherited": true,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 1,
+      "configuration": {
+        "throwInconsistentOntologyException": false,
+        "existentialStrategyType": "INDIVIDUAL_REUSE"
+      }
+    },
+    {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerIndividualReuseTest::testWidmann3()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerIndividualReuseTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testWidmann3()",
+      "sourceDisabled": false,
+      "inherited": true,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 2,
       "configuration": {
         "throwInconsistentOntologyException": false,
         "existentialStrategyType": "INDIVIDUAL_REUSE"
@@ -7000,6 +8444,136 @@
       }
     },
     {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerIndividualReuseTest::testHeinsohnTBox4a()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerIndividualReuseTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testHeinsohnTBox4a()",
+      "sourceDisabled": false,
+      "inherited": true,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 1,
+      "configuration": {
+        "throwInconsistentOntologyException": false,
+        "existentialStrategyType": "INDIVIDUAL_REUSE"
+      }
+    },
+    {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerIndividualReuseTest::testHeinsohnTBox4b()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerIndividualReuseTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testHeinsohnTBox4b()",
+      "sourceDisabled": false,
+      "inherited": true,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 1,
+      "configuration": {
+        "throwInconsistentOntologyException": false,
+        "existentialStrategyType": "INDIVIDUAL_REUSE"
+      }
+    },
+    {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerIndividualReuseTest::testHeinsohnTBox7()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerIndividualReuseTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testHeinsohnTBox7()",
+      "sourceDisabled": false,
+      "inherited": true,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 1,
+      "configuration": {
+        "throwInconsistentOntologyException": false,
+        "existentialStrategyType": "INDIVIDUAL_REUSE"
+      }
+    },
+    {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerIndividualReuseTest::testIanT1a()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerIndividualReuseTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testIanT1a()",
+      "sourceDisabled": false,
+      "inherited": true,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 1,
+      "configuration": {
+        "throwInconsistentOntologyException": false,
+        "existentialStrategyType": "INDIVIDUAL_REUSE"
+      }
+    },
+    {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerIndividualReuseTest::testIanT1b()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerIndividualReuseTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testIanT1b()",
+      "sourceDisabled": false,
+      "inherited": true,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 1,
+      "configuration": {
+        "throwInconsistentOntologyException": false,
+        "existentialStrategyType": "INDIVIDUAL_REUSE"
+      }
+    },
+    {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerIndividualReuseTest::testIanT1c()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerIndividualReuseTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testIanT1c()",
+      "sourceDisabled": false,
+      "inherited": true,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 1,
+      "configuration": {
+        "throwInconsistentOntologyException": false,
+        "existentialStrategyType": "INDIVIDUAL_REUSE"
+      }
+    },
+    {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerIndividualReuseTest::testIanT2()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerIndividualReuseTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testIanT2()",
+      "sourceDisabled": false,
+      "inherited": true,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 2,
+      "configuration": {
+        "throwInconsistentOntologyException": false,
+        "existentialStrategyType": "INDIVIDUAL_REUSE"
+      }
+    },
+    {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerIndividualReuseTest::testIanT3()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerIndividualReuseTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testIanT3()",
+      "sourceDisabled": false,
+      "inherited": true,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 6,
+      "configuration": {
+        "throwInconsistentOntologyException": false,
+        "existentialStrategyType": "INDIVIDUAL_REUSE"
+      }
+    },
+    {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerIndividualReuseTest::testIanT4()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerIndividualReuseTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testIanT4()",
+      "sourceDisabled": false,
+      "inherited": true,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 1,
+      "configuration": {
+        "throwInconsistentOntologyException": false,
+        "existentialStrategyType": "INDIVIDUAL_REUSE"
+      }
+    },
+    {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerIndividualReuseTest::testIanT5()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerIndividualReuseTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testIanT5()",
+      "sourceDisabled": false,
+      "inherited": true,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 1,
+      "configuration": {
+        "throwInconsistentOntologyException": false,
+        "existentialStrategyType": "INDIVIDUAL_REUSE"
+      }
+    },
+    {
       "id": "org.semanticweb.HermiT.reasoner.ReasonerIndividualReuseTest::testIanT6()",
       "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerIndividualReuseTest",
       "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testIanT6()",
@@ -7247,6 +8821,19 @@
       }
     },
     {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerIndividualReuseTest::testIanBug6()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerIndividualReuseTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testIanBug6()",
+      "sourceDisabled": false,
+      "inherited": true,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 2,
+      "configuration": {
+        "throwInconsistentOntologyException": false,
+        "existentialStrategyType": "INDIVIDUAL_REUSE"
+      }
+    },
+    {
       "id": "org.semanticweb.HermiT.reasoner.ReasonerIndividualReuseTest::testIanBug7()",
       "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerIndividualReuseTest",
       "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testIanBug7()",
@@ -7406,6 +8993,45 @@
       "id": "org.semanticweb.HermiT.reasoner.ReasonerIndividualReuseTest::testNominals2()",
       "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerIndividualReuseTest",
       "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testNominals2()",
+      "sourceDisabled": false,
+      "inherited": true,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 1,
+      "configuration": {
+        "throwInconsistentOntologyException": false,
+        "existentialStrategyType": "INDIVIDUAL_REUSE"
+      }
+    },
+    {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerIndividualReuseTest::testNominals3()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerIndividualReuseTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testNominals3()",
+      "sourceDisabled": false,
+      "inherited": true,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 1,
+      "configuration": {
+        "throwInconsistentOntologyException": false,
+        "existentialStrategyType": "INDIVIDUAL_REUSE"
+      }
+    },
+    {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerIndividualReuseTest::testKeys1()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerIndividualReuseTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testKeys1()",
+      "sourceDisabled": false,
+      "inherited": true,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 1,
+      "configuration": {
+        "throwInconsistentOntologyException": false,
+        "existentialStrategyType": "INDIVIDUAL_REUSE"
+      }
+    },
+    {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerIndividualReuseTest::testKeys2()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerIndividualReuseTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testKeys2()",
       "sourceDisabled": false,
       "inherited": true,
       "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
@@ -7752,6 +9378,102 @@
       }
     },
     {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerTest::testIncrementalWithSameAs()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testIncrementalWithSameAs()",
+      "sourceDisabled": false,
+      "inherited": false,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 2,
+      "configuration": {
+        "throwInconsistentOntologyException": false
+      }
+    },
+    {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerTest::testIncrementalWithNegatedHasValue()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testIncrementalWithNegatedHasValue()",
+      "sourceDisabled": false,
+      "inherited": false,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 16,
+      "configuration": {
+        "throwInconsistentOntologyException": false
+      }
+    },
+    {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerTest::testIncrementalWithHasValue()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testIncrementalWithHasValue()",
+      "sourceDisabled": false,
+      "inherited": false,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 8,
+      "configuration": {
+        "throwInconsistentOntologyException": false
+      }
+    },
+    {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerTest::testIncrementalWithNegatedClass()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testIncrementalWithNegatedClass()",
+      "sourceDisabled": false,
+      "inherited": false,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 12,
+      "configuration": {
+        "throwInconsistentOntologyException": false
+      }
+    },
+    {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerTest::testIncrementalWithClass()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testIncrementalWithClass()",
+      "sourceDisabled": false,
+      "inherited": false,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 14,
+      "configuration": {
+        "throwInconsistentOntologyException": false
+      }
+    },
+    {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerTest::testIncrementalWithNegatedHasSelf()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testIncrementalWithNegatedHasSelf()",
+      "sourceDisabled": false,
+      "inherited": false,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 6,
+      "configuration": {
+        "throwInconsistentOntologyException": false
+      }
+    },
+    {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerTest::testIncrementalWithFreshNames()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testIncrementalWithFreshNames()",
+      "sourceDisabled": false,
+      "inherited": false,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 7,
+      "configuration": {
+        "throwInconsistentOntologyException": false
+      }
+    },
+    {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerTest::testTopOPEquivalence()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testTopOPEquivalence()",
+      "sourceDisabled": false,
+      "inherited": false,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 1,
+      "configuration": {
+        "throwInconsistentOntologyException": false
+      }
+    },
+    {
       "id": "org.semanticweb.HermiT.reasoner.ReasonerTest::testUniversalRoleSubsumption()",
       "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerTest",
       "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testUniversalRoleSubsumption()",
@@ -7759,6 +9481,18 @@
       "inherited": false,
       "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
       "assertions": 1,
+      "configuration": {
+        "throwInconsistentOntologyException": false
+      }
+    },
+    {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerTest::testPrecomputeDisjointClasses()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testPrecomputeDisjointClasses()",
+      "sourceDisabled": false,
+      "inherited": false,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 34,
       "configuration": {
         "throwInconsistentOntologyException": false
       }
@@ -7788,6 +9522,30 @@
       }
     },
     {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerTest::testObjectPropertySubsumptionsNoNominals()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testObjectPropertySubsumptionsNoNominals()",
+      "sourceDisabled": false,
+      "inherited": false,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 1,
+      "configuration": {
+        "throwInconsistentOntologyException": false
+      }
+    },
+    {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerTest::testObjectPropertySubsumptionsNominals()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testObjectPropertySubsumptionsNominals()",
+      "sourceDisabled": false,
+      "inherited": false,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 1,
+      "configuration": {
+        "throwInconsistentOntologyException": false
+      }
+    },
+    {
       "id": "org.semanticweb.HermiT.reasoner.ReasonerTest::testBottomObjectPropertyAssertion()",
       "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerTest",
       "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testBottomObjectPropertyAssertion()",
@@ -7795,6 +9553,30 @@
       "inherited": false,
       "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
       "assertions": 1,
+      "configuration": {
+        "throwInconsistentOntologyException": false
+      }
+    },
+    {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerTest::testDataPropertyEntailment()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testDataPropertyEntailment()",
+      "sourceDisabled": false,
+      "inherited": false,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 1,
+      "configuration": {
+        "throwInconsistentOntologyException": false
+      }
+    },
+    {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerTest::testClassificationSubClassBug()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testClassificationSubClassBug()",
+      "sourceDisabled": false,
+      "inherited": false,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 2,
       "configuration": {
         "throwInconsistentOntologyException": false
       }
@@ -7812,6 +9594,42 @@
       }
     },
     {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerTest::testPropertyEnailmentFromAlan()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testPropertyEnailmentFromAlan()",
+      "sourceDisabled": false,
+      "inherited": false,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 2,
+      "configuration": {
+        "throwInconsistentOntologyException": false
+      }
+    },
+    {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerTest::testSubProperties()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testSubProperties()",
+      "sourceDisabled": false,
+      "inherited": false,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 48,
+      "configuration": {
+        "throwInconsistentOntologyException": false
+      }
+    },
+    {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerTest::testUnknownClassHierarcyPosition()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testUnknownClassHierarcyPosition()",
+      "sourceDisabled": false,
+      "inherited": false,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 2,
+      "configuration": {
+        "throwInconsistentOntologyException": false
+      }
+    },
+    {
       "id": "org.semanticweb.HermiT.reasoner.ReasonerTest::testUnknownDatatypes()",
       "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerTest",
       "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testUnknownDatatypes()",
@@ -7824,9 +9642,45 @@
       }
     },
     {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerTest::testRoleChains()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testRoleChains()",
+      "sourceDisabled": false,
+      "inherited": false,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 1,
+      "configuration": {
+        "throwInconsistentOntologyException": false
+      }
+    },
+    {
       "id": "org.semanticweb.HermiT.reasoner.ReasonerTest::testRoleChainsWithTransitiveSymmetric()",
       "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerTest",
       "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testRoleChainsWithTransitiveSymmetric()",
+      "sourceDisabled": false,
+      "inherited": false,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 1,
+      "configuration": {
+        "throwInconsistentOntologyException": false
+      }
+    },
+    {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerTest::testRoleSubsumptionWithChainsTransitiveSymmetric()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testRoleSubsumptionWithChainsTransitiveSymmetric()",
+      "sourceDisabled": false,
+      "inherited": false,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 1,
+      "configuration": {
+        "throwInconsistentOntologyException": false
+      }
+    },
+    {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerTest::testRoleSubsumption()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testRoleSubsumption()",
       "sourceDisabled": false,
       "inherited": false,
       "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
@@ -7855,6 +9709,30 @@
       "inherited": false,
       "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
       "assertions": 1,
+      "configuration": {
+        "throwInconsistentOntologyException": false
+      }
+    },
+    {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerTest::testSubAndSuperConcepts()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testSubAndSuperConcepts()",
+      "sourceDisabled": false,
+      "inherited": false,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 22,
+      "configuration": {
+        "throwInconsistentOntologyException": false
+      }
+    },
+    {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerTest::testSubRolesChain()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testSubRolesChain()",
+      "sourceDisabled": false,
+      "inherited": false,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 2,
       "configuration": {
         "throwInconsistentOntologyException": false
       }
@@ -8040,6 +9918,42 @@
       }
     },
     {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerTest::testObjectPropertyHierarchy()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testObjectPropertyHierarchy()",
+      "sourceDisabled": false,
+      "inherited": false,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 10,
+      "configuration": {
+        "throwInconsistentOntologyException": false
+      }
+    },
+    {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerTest::testSemanticObjectPropertyClassification()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testSemanticObjectPropertyClassification()",
+      "sourceDisabled": false,
+      "inherited": false,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 1,
+      "configuration": {
+        "throwInconsistentOntologyException": false
+      }
+    },
+    {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerTest::testDataPropertyHierarchy()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testDataPropertyHierarchy()",
+      "sourceDisabled": false,
+      "inherited": false,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 11,
+      "configuration": {
+        "throwInconsistentOntologyException": false
+      }
+    },
+    {
       "id": "org.semanticweb.HermiT.reasoner.ReasonerTest::testDataPropertySemantics()",
       "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerTest",
       "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testDataPropertySemantics()",
@@ -8052,6 +9966,30 @@
       }
     },
     {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerTest::testSemanticDataPropertyClassification()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testSemanticDataPropertyClassification()",
+      "sourceDisabled": false,
+      "inherited": false,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 1,
+      "configuration": {
+        "throwInconsistentOntologyException": false
+      }
+    },
+    {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerTest::testComplexConceptInstanceRetrieval()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testComplexConceptInstanceRetrieval()",
+      "sourceDisabled": false,
+      "inherited": false,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 4,
+      "configuration": {
+        "throwInconsistentOntologyException": false
+      }
+    },
+    {
       "id": "org.semanticweb.HermiT.reasoner.ReasonerTest::testWidmann1()",
       "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerTest",
       "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testWidmann1()",
@@ -8059,6 +9997,30 @@
       "inherited": false,
       "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
       "assertions": 1,
+      "configuration": {
+        "throwInconsistentOntologyException": false
+      }
+    },
+    {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerTest::testWidmann2()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testWidmann2()",
+      "sourceDisabled": false,
+      "inherited": false,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 1,
+      "configuration": {
+        "throwInconsistentOntologyException": false
+      }
+    },
+    {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerTest::testWidmann3()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testWidmann3()",
+      "sourceDisabled": false,
+      "inherited": false,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 2,
       "configuration": {
         "throwInconsistentOntologyException": false
       }
@@ -8328,6 +10290,126 @@
       }
     },
     {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerTest::testHeinsohnTBox4a()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testHeinsohnTBox4a()",
+      "sourceDisabled": false,
+      "inherited": false,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 1,
+      "configuration": {
+        "throwInconsistentOntologyException": false
+      }
+    },
+    {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerTest::testHeinsohnTBox4b()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testHeinsohnTBox4b()",
+      "sourceDisabled": false,
+      "inherited": false,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 1,
+      "configuration": {
+        "throwInconsistentOntologyException": false
+      }
+    },
+    {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerTest::testHeinsohnTBox7()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testHeinsohnTBox7()",
+      "sourceDisabled": false,
+      "inherited": false,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 1,
+      "configuration": {
+        "throwInconsistentOntologyException": false
+      }
+    },
+    {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerTest::testIanT1a()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testIanT1a()",
+      "sourceDisabled": false,
+      "inherited": false,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 1,
+      "configuration": {
+        "throwInconsistentOntologyException": false
+      }
+    },
+    {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerTest::testIanT1b()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testIanT1b()",
+      "sourceDisabled": false,
+      "inherited": false,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 1,
+      "configuration": {
+        "throwInconsistentOntologyException": false
+      }
+    },
+    {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerTest::testIanT1c()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testIanT1c()",
+      "sourceDisabled": false,
+      "inherited": false,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 1,
+      "configuration": {
+        "throwInconsistentOntologyException": false
+      }
+    },
+    {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerTest::testIanT2()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testIanT2()",
+      "sourceDisabled": false,
+      "inherited": false,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 2,
+      "configuration": {
+        "throwInconsistentOntologyException": false
+      }
+    },
+    {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerTest::testIanT3()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testIanT3()",
+      "sourceDisabled": false,
+      "inherited": false,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 6,
+      "configuration": {
+        "throwInconsistentOntologyException": false
+      }
+    },
+    {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerTest::testIanT4()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testIanT4()",
+      "sourceDisabled": false,
+      "inherited": false,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 1,
+      "configuration": {
+        "throwInconsistentOntologyException": false
+      }
+    },
+    {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerTest::testIanT5()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testIanT5()",
+      "sourceDisabled": false,
+      "inherited": false,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 1,
+      "configuration": {
+        "throwInconsistentOntologyException": false
+      }
+    },
+    {
       "id": "org.semanticweb.HermiT.reasoner.ReasonerTest::testIanT6()",
       "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerTest",
       "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testIanT6()",
@@ -8556,6 +10638,18 @@
       }
     },
     {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerTest::testIanBug6()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testIanBug6()",
+      "sourceDisabled": false,
+      "inherited": false,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 2,
+      "configuration": {
+        "throwInconsistentOntologyException": false
+      }
+    },
+    {
       "id": "org.semanticweb.HermiT.reasoner.ReasonerTest::testIanBug7()",
       "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerTest",
       "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testIanBug7()",
@@ -8703,6 +10797,42 @@
       "id": "org.semanticweb.HermiT.reasoner.ReasonerTest::testNominals2()",
       "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerTest",
       "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testNominals2()",
+      "sourceDisabled": false,
+      "inherited": false,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 1,
+      "configuration": {
+        "throwInconsistentOntologyException": false
+      }
+    },
+    {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerTest::testNominals3()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testNominals3()",
+      "sourceDisabled": false,
+      "inherited": false,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 1,
+      "configuration": {
+        "throwInconsistentOntologyException": false
+      }
+    },
+    {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerTest::testKeys1()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testKeys1()",
+      "sourceDisabled": false,
+      "inherited": false,
+      "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
+      "assertions": 1,
+      "configuration": {
+        "throwInconsistentOntologyException": false
+      }
+    },
+    {
+      "id": "org.semanticweb.HermiT.reasoner.ReasonerTest::testKeys2()",
+      "executionClass": "org.semanticweb.HermiT.reasoner.ReasonerTest",
+      "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testKeys2()",
       "sourceDisabled": false,
       "inherited": false,
       "file": "cases/org/semanticweb/HermiT/reasoner/ReasonerTest.test.ts",
@@ -9362,42 +11492,6 @@
       "reason": "method-body-not-translated"
     },
     {
-      "id": "org.semanticweb.HermiT.reasoner.ComplexConceptTest#testConceptWithDatatypes()",
-      "file": "src/test/java/org/semanticweb/HermiT/reasoner/ComplexConceptTest.java",
-      "line": 20,
-      "reason": "method-body-not-translated"
-    },
-    {
-      "id": "org.semanticweb.HermiT.reasoner.ComplexConceptTest#testConceptWithDatatypes2()",
-      "file": "src/test/java/org/semanticweb/HermiT/reasoner/ComplexConceptTest.java",
-      "line": 47,
-      "reason": "method-body-not-translated"
-    },
-    {
-      "id": "org.semanticweb.HermiT.reasoner.ComplexConceptTest#testConceptWithNominals()",
-      "file": "src/test/java/org/semanticweb/HermiT/reasoner/ComplexConceptTest.java",
-      "line": 65,
-      "reason": "method-body-not-translated"
-    },
-    {
-      "id": "org.semanticweb.HermiT.reasoner.ComplexConceptTest#testConceptWithNominals2()",
-      "file": "src/test/java/org/semanticweb/HermiT/reasoner/ComplexConceptTest.java",
-      "line": 95,
-      "reason": "method-body-not-translated"
-    },
-    {
-      "id": "org.semanticweb.HermiT.reasoner.ComplexConceptTest#testConceptWithNominals5()",
-      "file": "src/test/java/org/semanticweb/HermiT/reasoner/ComplexConceptTest.java",
-      "line": 162,
-      "reason": "method-body-not-translated"
-    },
-    {
-      "id": "org.semanticweb.HermiT.reasoner.ComplexConceptTest#testJustifications()",
-      "file": "src/test/java/org/semanticweb/HermiT/reasoner/ComplexConceptTest.java",
-      "line": 182,
-      "reason": "method-body-not-translated"
-    },
-    {
       "id": "org.semanticweb.HermiT.reasoner.DatalogEngineTest#testBasic()",
       "file": "src/test/java/org/semanticweb/HermiT/reasoner/DatalogEngineTest.java",
       "line": 25,
@@ -9425,12 +11519,6 @@
       "id": "org.semanticweb.HermiT.reasoner.DatatypesTest#testLiteralCustomDatatype()",
       "file": "src/test/java/org/semanticweb/HermiT/reasoner/DatatypesTest.java",
       "line": 97,
-      "reason": "method-body-not-translated"
-    },
-    {
-      "id": "org.semanticweb.HermiT.reasoner.DatatypesTest#testFreshEntitiesQuery()",
-      "file": "src/test/java/org/semanticweb/HermiT/reasoner/DatatypesTest.java",
-      "line": 118,
       "reason": "method-body-not-translated"
     },
     {
@@ -9614,18 +11702,6 @@
       "reason": "method-body-not-translated"
     },
     {
-      "id": "org.semanticweb.HermiT.reasoner.OWLReasonerTest#testBottomObjectPropertySubs()",
-      "file": "src/test/java/org/semanticweb/HermiT/reasoner/OWLReasonerTest.java",
-      "line": 46,
-      "reason": "method-body-not-translated"
-    },
-    {
-      "id": "org.semanticweb.HermiT.reasoner.OWLReasonerTest#testTopObjectPropertySupers()",
-      "file": "src/test/java/org/semanticweb/HermiT/reasoner/OWLReasonerTest.java",
-      "line": 54,
-      "reason": "method-body-not-translated"
-    },
-    {
       "id": "org.semanticweb.HermiT.reasoner.OWLReasonerTest#testIncrementalAddition()",
       "file": "src/test/java/org/semanticweb/HermiT/reasoner/OWLReasonerTest.java",
       "line": 62,
@@ -9728,45 +11804,9 @@
       "reason": "method-body-not-translated"
     },
     {
-      "id": "org.semanticweb.HermiT.reasoner.ReasonerTest#testIncrementalWithSameAs()",
-      "file": "src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java",
-      "line": 106,
-      "reason": "method-body-not-translated"
-    },
-    {
       "id": "org.semanticweb.HermiT.reasoner.ReasonerTest#testClassificationWithValidatedBlockingError()",
       "file": "src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java",
       "line": 118,
-      "reason": "method-body-not-translated"
-    },
-    {
-      "id": "org.semanticweb.HermiT.reasoner.ReasonerTest#testIncrementalWithNegatedHasValue()",
-      "file": "src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java",
-      "line": 128,
-      "reason": "method-body-not-translated"
-    },
-    {
-      "id": "org.semanticweb.HermiT.reasoner.ReasonerTest#testIncrementalWithHasValue()",
-      "file": "src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java",
-      "line": 170,
-      "reason": "method-body-not-translated"
-    },
-    {
-      "id": "org.semanticweb.HermiT.reasoner.ReasonerTest#testIncrementalWithNegatedClass()",
-      "file": "src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java",
-      "line": 199,
-      "reason": "method-body-not-translated"
-    },
-    {
-      "id": "org.semanticweb.HermiT.reasoner.ReasonerTest#testIncrementalWithClass()",
-      "file": "src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java",
-      "line": 228,
-      "reason": "method-body-not-translated"
-    },
-    {
-      "id": "org.semanticweb.HermiT.reasoner.ReasonerTest#testIncrementalWithNegatedHasSelf()",
-      "file": "src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java",
-      "line": 257,
       "reason": "method-body-not-translated"
     },
     {
@@ -9776,21 +11816,9 @@
       "reason": "method-body-not-translated"
     },
     {
-      "id": "org.semanticweb.HermiT.reasoner.ReasonerTest#testIncrementalWithFreshNames()",
-      "file": "src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java",
-      "line": 339,
-      "reason": "method-body-not-translated"
-    },
-    {
       "id": "org.semanticweb.HermiT.reasoner.ReasonerTest#testInstanteManagerError()",
       "file": "src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java",
       "line": 359,
-      "reason": "method-body-not-translated"
-    },
-    {
-      "id": "org.semanticweb.HermiT.reasoner.ReasonerTest#testTopOPEquivalence()",
-      "file": "src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java",
-      "line": 367,
       "reason": "method-body-not-translated"
     },
     {
@@ -9806,75 +11834,9 @@
       "reason": "method-body-not-translated"
     },
     {
-      "id": "org.semanticweb.HermiT.reasoner.ReasonerTest#testPrecomputeDisjointClasses()",
-      "file": "src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java",
-      "line": 478,
-      "reason": "method-body-not-translated"
-    },
-    {
-      "id": "org.semanticweb.HermiT.reasoner.ReasonerTest#testObjectPropertySubsumptionsNoNominals()",
-      "file": "src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java",
-      "line": 559,
-      "reason": "method-body-not-translated"
-    },
-    {
-      "id": "org.semanticweb.HermiT.reasoner.ReasonerTest#testObjectPropertySubsumptionsNominals()",
-      "file": "src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java",
-      "line": 570,
-      "reason": "method-body-not-translated"
-    },
-    {
-      "id": "org.semanticweb.HermiT.reasoner.ReasonerTest#testDataPropertyEntailment()",
-      "file": "src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java",
-      "line": 590,
-      "reason": "method-body-not-translated"
-    },
-    {
       "id": "org.semanticweb.HermiT.reasoner.ReasonerTest#testPropertyInstanceRetrieval()",
       "file": "src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java",
       "line": 600,
-      "reason": "method-body-not-translated"
-    },
-    {
-      "id": "org.semanticweb.HermiT.reasoner.ReasonerTest#testClassificationSubClassBug()",
-      "file": "src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java",
-      "line": 645,
-      "reason": "method-body-not-translated"
-    },
-    {
-      "id": "org.semanticweb.HermiT.reasoner.ReasonerTest#testPropertyEnailmentFromAlan()",
-      "file": "src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java",
-      "line": 683,
-      "reason": "method-body-not-translated"
-    },
-    {
-      "id": "org.semanticweb.HermiT.reasoner.ReasonerTest#testSubProperties()",
-      "file": "src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java",
-      "line": 694,
-      "reason": "method-body-not-translated"
-    },
-    {
-      "id": "org.semanticweb.HermiT.reasoner.ReasonerTest#testUnknownClassHierarcyPosition()",
-      "file": "src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java",
-      "line": 765,
-      "reason": "method-body-not-translated"
-    },
-    {
-      "id": "org.semanticweb.HermiT.reasoner.ReasonerTest#testRoleChains()",
-      "file": "src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java",
-      "line": 786,
-      "reason": "method-body-not-translated"
-    },
-    {
-      "id": "org.semanticweb.HermiT.reasoner.ReasonerTest#testRoleSubsumptionWithChainsTransitiveSymmetric()",
-      "file": "src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java",
-      "line": 813,
-      "reason": "method-body-not-translated"
-    },
-    {
-      "id": "org.semanticweb.HermiT.reasoner.ReasonerTest#testRoleSubsumption()",
-      "file": "src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java",
-      "line": 824,
       "reason": "method-body-not-translated"
     },
     {
@@ -9992,21 +11954,9 @@
       "reason": "method-body-not-translated"
     },
     {
-      "id": "org.semanticweb.HermiT.reasoner.ReasonerTest#testSubAndSuperConcepts()",
-      "file": "src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java",
-      "line": 1152,
-      "reason": "method-body-not-translated"
-    },
-    {
       "id": "org.semanticweb.HermiT.reasoner.ReasonerTest#testSubAndSuperRoles()",
       "file": "src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java",
       "line": 1184,
-      "reason": "method-body-not-translated"
-    },
-    {
-      "id": "org.semanticweb.HermiT.reasoner.ReasonerTest#testSubRolesChain()",
-      "file": "src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java",
-      "line": 1215,
       "reason": "method-body-not-translated"
     },
     {
@@ -10058,123 +12008,9 @@
       "reason": "method-body-not-translated"
     },
     {
-      "id": "org.semanticweb.HermiT.reasoner.ReasonerTest#testObjectPropertyHierarchy()",
-      "file": "src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java",
-      "line": 1481,
-      "reason": "method-body-not-translated"
-    },
-    {
-      "id": "org.semanticweb.HermiT.reasoner.ReasonerTest#testSemanticObjectPropertyClassification()",
-      "file": "src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java",
-      "line": 1504,
-      "reason": "method-body-not-translated"
-    },
-    {
-      "id": "org.semanticweb.HermiT.reasoner.ReasonerTest#testDataPropertyHierarchy()",
-      "file": "src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java",
-      "line": 1511,
-      "reason": "method-body-not-translated"
-    },
-    {
-      "id": "org.semanticweb.HermiT.reasoner.ReasonerTest#testSemanticDataPropertyClassification()",
-      "file": "src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java",
-      "line": 1543,
-      "reason": "method-body-not-translated"
-    },
-    {
-      "id": "org.semanticweb.HermiT.reasoner.ReasonerTest#testComplexConceptInstanceRetrieval()",
-      "file": "src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java",
-      "line": 1552,
-      "reason": "method-body-not-translated"
-    },
-    {
-      "id": "org.semanticweb.HermiT.reasoner.ReasonerTest#testWidmann2()",
-      "file": "src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java",
-      "line": 1581,
-      "reason": "method-body-not-translated"
-    },
-    {
-      "id": "org.semanticweb.HermiT.reasoner.ReasonerTest#testWidmann3()",
-      "file": "src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java",
-      "line": 1596,
-      "reason": "method-body-not-translated"
-    },
-    {
       "id": "org.semanticweb.HermiT.reasoner.ReasonerTest#testChanges()",
       "file": "src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java",
       "line": 1708,
-      "reason": "method-body-not-translated"
-    },
-    {
-      "id": "org.semanticweb.HermiT.reasoner.ReasonerTest#testHeinsohnTBox4a()",
-      "file": "src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java",
-      "line": 1862,
-      "reason": "method-body-not-translated"
-    },
-    {
-      "id": "org.semanticweb.HermiT.reasoner.ReasonerTest#testHeinsohnTBox4b()",
-      "file": "src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java",
-      "line": 1875,
-      "reason": "method-body-not-translated"
-    },
-    {
-      "id": "org.semanticweb.HermiT.reasoner.ReasonerTest#testHeinsohnTBox7()",
-      "file": "src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java",
-      "line": 1892,
-      "reason": "method-body-not-translated"
-    },
-    {
-      "id": "org.semanticweb.HermiT.reasoner.ReasonerTest#testIanT1a()",
-      "file": "src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java",
-      "line": 1905,
-      "reason": "method-body-not-translated"
-    },
-    {
-      "id": "org.semanticweb.HermiT.reasoner.ReasonerTest#testIanT1b()",
-      "file": "src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java",
-      "line": 1924,
-      "reason": "method-body-not-translated"
-    },
-    {
-      "id": "org.semanticweb.HermiT.reasoner.ReasonerTest#testIanT1c()",
-      "file": "src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java",
-      "line": 1941,
-      "reason": "method-body-not-translated"
-    },
-    {
-      "id": "org.semanticweb.HermiT.reasoner.ReasonerTest#testIanT2()",
-      "file": "src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java",
-      "line": 1960,
-      "reason": "method-body-not-translated"
-    },
-    {
-      "id": "org.semanticweb.HermiT.reasoner.ReasonerTest#testIanT3()",
-      "file": "src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java",
-      "line": 1984,
-      "reason": "method-body-not-translated"
-    },
-    {
-      "id": "org.semanticweb.HermiT.reasoner.ReasonerTest#testIanT4()",
-      "file": "src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java",
-      "line": 2052,
-      "reason": "method-body-not-translated"
-    },
-    {
-      "id": "org.semanticweb.HermiT.reasoner.ReasonerTest#testIanT5()",
-      "file": "src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java",
-      "line": 2077,
-      "reason": "method-body-not-translated"
-    },
-    {
-      "id": "org.semanticweb.HermiT.reasoner.ReasonerTest#testIanBug6()",
-      "file": "src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java",
-      "line": 2527,
-      "reason": "method-body-not-translated"
-    },
-    {
-      "id": "org.semanticweb.HermiT.reasoner.ReasonerTest#testNominals3()",
-      "file": "src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java",
-      "line": 2800,
       "reason": "method-body-not-translated"
     },
     {
@@ -10205,18 +12041,6 @@
       "id": "org.semanticweb.HermiT.reasoner.ReasonerTest#testNovelNominals()",
       "file": "src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java",
       "line": 2941,
-      "reason": "method-body-not-translated"
-    },
-    {
-      "id": "org.semanticweb.HermiT.reasoner.ReasonerTest#testKeys1()",
-      "file": "src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java",
-      "line": 2952,
-      "reason": "method-body-not-translated"
-    },
-    {
-      "id": "org.semanticweb.HermiT.reasoner.ReasonerTest#testKeys2()",
-      "file": "src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java",
-      "line": 2962,
       "reason": "method-body-not-translated"
     },
     {

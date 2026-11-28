@@ -1,5 +1,6 @@
 // Test-only OWLAPI construction adapter; no reasoning or expected answers here.
 import { factory,AdapterNotSupportedError } from './model-factory.ts';
+import {sourceIRI} from './property-results.ts';
 const direct:Record<string,{target:string;arity:number[];collection?:boolean}>={
   getOWLClass:{target:'owlClass',arity:[1]}, getOWLDatatype:{target:'datatype',arity:[1]},
   getOWLObjectProperty:{target:'objectProperty',arity:[1]},getOWLDataProperty:{target:'dataProperty',arity:[1]},
@@ -26,7 +27,8 @@ const direct:Record<string,{target:string;arity:number[];collection?:boolean}>={
   getOWLSameIndividualAxiom:{target:'sameIndividual',arity:[],collection:true},getOWLDifferentIndividualsAxiom:{target:'differentIndividuals',arity:[],collection:true}
 };
 export const dataFactoryMethods=new Set([...Object.keys(direct),'getOWLLiteral','getOWLDeclarationAxiom']);
-export const IRI={create:(value:string):string=>value};
+export const IRI=Object.assign(sourceIRI,{create:(value:string):string=>value});
+export const OWLManager={createOWLOntologyManager:()=>({getOWLDataFactory:()=>m_dataFactory})};
 export const m_dataFactory:Record<string,(...args:unknown[])=>unknown>=new Proxy({}, {get(_target,key){
   if(typeof key!=='string'||!dataFactoryMethods.has(key))throw new AdapterNotSupportedError('unported OWLDataFactory method '+String(key));
   return (...args:unknown[]):unknown=>{

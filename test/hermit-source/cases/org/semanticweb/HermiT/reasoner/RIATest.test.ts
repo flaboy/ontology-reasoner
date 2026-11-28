@@ -14,7 +14,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.RIATest#testInverseAndChain()"
                 + "NegativeObjectPropertyAssertion(:isWifeOf :margaret :david) ";
         loadReasonerWithAxioms(axioms);
         assertFalse(m_reasoner.isConsistent());
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/RIATest.java:25
@@ -25,7 +25,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.RIATest#testRIARegularity0()",
         let axioms = "SubObjectPropertyOf(:loves owl:topObjectProperty) "
                 + "SubObjectPropertyOf(ObjectPropertyChain(:pHuman owl:topObjectProperty :pCat) :loves) ";
         assertRegular(axioms, true);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/RIATest.java:34
@@ -33,14 +33,14 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.RIATest#testRIARegularity1()",
         let axioms = "SubObjectPropertyOf(:A :B) " + "SubObjectPropertyOf(:B :C) " + "SubObjectPropertyOf(:C :D) "
                 + "SubObjectPropertyOf(:D :A) ";
         assertRegular(axioms, true);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/RIATest.java:40
 sourceTest({"id":"org.semanticweb.HermiT.reasoner.RIATest#testRIARegularity2()","file":"src/test/java/org/semanticweb/HermiT/reasoner/RIATest.java","startLine":40,"endLine":43,"sha256":"e3a24a3658c21a36b3c7a46ed9d0c6c5f040abb58af4f8ba0e90842fe0572859","assertions":1,"configuration":{"throwInconsistentOntologyException":false}}, () => {
         let axioms = "SubObjectPropertyOf(ObjectPropertyChain(:R :Q) :P) " + "InverseObjectProperties(:P :Q) ";
         assertRegular(axioms, false);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/RIATest.java:45
@@ -49,7 +49,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.RIATest#testRIARegularity3()",
         let axioms = "SubObjectPropertyOf(ObjectPropertyChain(:R ObjectInverseOf(:Q)) :P) "
                 + "InverseObjectProperties(:P :Q) ";
         assertRegular(axioms, false);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/RIATest.java:52
@@ -57,7 +57,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.RIATest#testRIARegularity4()",
         let axioms = "SubObjectPropertyOf(ObjectPropertyChain(:R :Q :P) :P) "
                 + "SubObjectPropertyOf(ObjectPropertyChain(:P :S) :Q) " + "SubObjectPropertyOf(:Q :R) ";
         assertRegular(axioms, false);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/RIATest.java:58
@@ -66,14 +66,14 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.RIATest#testRIARegularity5()",
                 + "SubObjectPropertyOf(ObjectPropertyChain(:P :S) :L) " + "SubObjectPropertyOf(:L :R) "
                 + "SubObjectPropertyOf(:R :L) ";
         assertRegular(axioms, true);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/RIATest.java:65
 sourceTest({"id":"org.semanticweb.HermiT.reasoner.RIATest#testRIARegularity6()","file":"src/test/java/org/semanticweb/HermiT/reasoner/RIATest.java","startLine":65,"endLine":68,"sha256":"9cb972249ff761b45541f78146b503a0412b5986f297dbb9fd174a28597f8aca","assertions":1,"configuration":{"throwInconsistentOntologyException":false}}, () => {
         let axioms = "SubObjectPropertyOf(ObjectPropertyChain(:P ObjectInverseOf(:P) :P) :P) ";
         assertRegular(axioms, false);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/RIATest.java:70
@@ -81,7 +81,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.RIATest#testRIARegularity7()",
         let axioms = "InverseObjectProperties(:P :P-) " + "SubObjectPropertyOf(ObjectPropertyChain(:L :P-) :L) "
                 + "SubObjectPropertyOf(ObjectPropertyChain(:R :L) :P) ";
         assertRegular(axioms, false);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/RIATest.java:76
@@ -93,7 +93,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.RIATest#testRIARegularity8()",
                 + "EquivalentObjectProperties( :R2 :R3 )" + "EquivalentObjectProperties( :R3 :R4 )"
                 + "EquivalentObjectProperties( :R4 :R1 )";
         assertRegular(axioms, true);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/RIATest.java:86
@@ -101,5 +101,5 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.RIATest#testRIARegularity9()",
         let axioms = "SubObjectPropertyOf(ObjectPropertyChain(:R1 :R2 :R3) :R) "
                 + "EquivalentObjectProperties( :R2 :R )";
         assertRegular(axioms, false);
-    
+
 });

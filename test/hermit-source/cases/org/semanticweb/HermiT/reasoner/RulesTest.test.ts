@@ -20,7 +20,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.RulesTest#testSameAsInBody1()"
         createReasoner();
 
         assertABoxSatisfiable(false);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/RulesTest.java:38
@@ -41,7 +41,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.RulesTest#testSameAsInBody2()"
         createReasoner();
 
         assertABoxSatisfiable(true);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/RulesTest.java:57
@@ -59,7 +59,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.RulesTest#testSameAsInBodyWith
         createReasoner();
 
         assertABoxSatisfiable(false);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/RulesTest.java:73
@@ -76,7 +76,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.RulesTest#testDataPropertiesIn
         createReasoner();
 
         assertABoxSatisfiable(false);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/RulesTest.java:88
@@ -90,7 +90,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.RulesTest#testIndividualsInRul
         createReasoner();
 
         assertABoxSatisfiable(false);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/RulesTest.java:440
@@ -104,7 +104,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.RulesTest#testNegDRInHead()","
         loadOntologyWithAxioms(axioms);
         createReasoner();
         assertTrue(!m_reasoner.isConsistent());
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/RulesTest.java:452
@@ -116,7 +116,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.RulesTest#testSameAs()","file"
         loadOntologyWithAxioms(axioms);
         createReasoner();
         assertTrue(!m_reasoner.isConsistent());
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/RulesTest.java:462
@@ -128,5 +128,5 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.RulesTest#testDifferentFrom()"
         loadOntologyWithAxioms(axioms);
         createReasoner();
         assertTrue(!m_reasoner.isConsistent());
-    
+
 });

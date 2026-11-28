@@ -1,15 +1,40 @@
 import { createRequire } from 'node:module';
+import type {ResultNode,ResultNodeSet} from './query-results.ts';
 const require=createRequire(import.meta.url);
 export interface Reasoner {
   isConsistent:()=>boolean; isSatisfiable:(expression:unknown)=>boolean;
   isEntailed:(axiom:unknown)=>boolean; hasType:(individual:unknown,concept:unknown,direct:boolean)=>boolean;
   classifyClasses:()=>unknown;dispose:()=>void;
+  getSuperObjectProperties:(property:unknown,direct:boolean)=>ResultNodeSet;
+  getSubObjectProperties:(property:unknown,direct:boolean)=>ResultNodeSet;
+  getEquivalentObjectProperties:(property:unknown)=>ResultNode;
+  getSuperDataProperties:(property:unknown,direct:boolean)=>ResultNodeSet;
+  getSubDataProperties:(property:unknown,direct:boolean)=>ResultNodeSet;
+  getEquivalentDataProperties:(property:unknown)=>ResultNode;
+  getInstances:(expression:unknown,direct:boolean)=>ResultNodeSet;
+  getSuperClasses:(expression:unknown,direct:boolean)=>ResultNodeSet;
+  getSubClasses:(expression:unknown,direct:boolean)=>ResultNodeSet;
+  getDisjointClasses:(expression:unknown)=>ResultNodeSet;
+  getTypes:(individual:unknown,direct:boolean)=>ResultNodeSet;
+  getDifferentIndividuals:(individual:unknown)=>ResultNodeSet;
+  getObjectPropertyValues:(individual:unknown,property:unknown)=>ResultNodeSet;
+  getEquivalentClasses:(expression:unknown)=>ResultNode;
+  getInverseObjectProperties:(property:unknown)=>ResultNode;
+  getSameIndividuals:(individual:unknown)=>ResultNodeSet;
+  getUnsatisfiableClasses:()=>ResultNode;
+  applyChange:(change:{axiom:unknown;isAdd:boolean})=>unknown;
+  flush:()=>void;canProcessPendingChangesIncrementally:()=>boolean;
+  precomputeInferences:(...types:string[])=>void;
+  hasObjectPropertyRelationship:(subject:unknown,property:unknown,object:unknown)=>boolean;
 }
 const library=require('../../../src/index.js') as {
   E:Record<string,unknown>;
+  INFERENCE_TYPE:Readonly<Record<string,string>>;
   createReasoner:(o:{getAxioms:()=>unknown[]},config:Record<string,string|boolean>)=>Reasoner;
 };
 export class AdapterNotSupportedError extends Error {}
+export class EngineContractMismatchError extends Error {}
+export const InferenceType=library.INFERENCE_TYPE;
 export function factory(name:string,...args:unknown[]):unknown {
   const method=library.E[name];
   if(typeof method!=='function')throw new AdapterNotSupportedError('missing model factory '+name);

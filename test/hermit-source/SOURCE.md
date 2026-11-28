@@ -21,3 +21,12 @@ Configurations are translated from the actual `getConfiguration` method bodies, 
 With Node 24 and npm: `npm run type-check:hermit-source` checks all TS tests, and `npm run test:hermit-source` runs the mapped executions. The latter intentionally exits nonzero while source assertions, runtime failures or adapter gaps remain. Reports default to ignored `test/hermit-source/results/`. Source completeness is a separate strict gate in the parent project's `tools/owl-audit/hermit-source-check.ts`; a successful subset does not mean the complete test suite has been ported.
 
 Do not edit expected results to match the fork, declare unported methods passed, or treat the existing `hermit-oracles*.test.js` suite as full equivalence: those files contain explicitly documented divergences that need reconciliation.
+
+
+The extended helpers port property taxonomy assertions without flattening equivalence groups: named and inverse property IRIs retain the source spelling and the original `assertContainsAll` size/membership checks. `IRIs` and vararg array calls preserve source expansion rules.
+
+`FixtureOntology` reproduces test-side OWLAPI mutation/listener ordering. It changes the actual ontology model and queues the actual reasoner change; it does not flush, rebuild, substitute answers or fix the engine. Assertions before and after the source's explicit `flush()` remain in their original order. Query wrappers expose the real Node/NodeSet result containers under the source's stream spelling and preserve one-use stream counts.
+
+A result with the wrong public shape raises `EngineContractMismatchError` and is reported as `engine-api-mismatch`, not an adapter success. For example, the current fork returns NodeSet from `getSameIndividuals`, while the HermiT source expects Node; this is kept as a failure. The TypeScript application declaration reflects the current runtime shape until a separately verified engine fix changes it. No reasoning implementation has been repaired as part of this source-port stage.
+
+Node strip-only execution is checked with `erasableSyntaxOnly`; Java long literals outside the safe numeric range remain pending instead of being rounded. Generated whitespace outside string tokens is normalized, while source snapshots and resource bytes remain unchanged.

@@ -1,6 +1,6 @@
 // Translated from HermiT 94bdca96647789de51d9f8c47a20f4b0bb22d076; LGPL-3.0-or-later.
 // Each body preserves the source helper calls, values, statement order and assertions.
-import {sourceTest, loadReasonerWithAxioms, NS_C, assertSatisfiable, m_reasoner, assertABoxSatisfiable, assertTrue} from "../../../../../support/harness.ts";
+import {sourceTest, loadReasonerWithAxioms, NS_C, assertSatisfiable, m_reasoner, assertABoxSatisfiable, assertTrue, m_dataFactory, IRI, NS, assertFalse} from "../../../../../support/harness.ts";
 
 // src/test/java/org/semanticweb/HermiT/reasoner/DatatypesTest.java:14
 sourceTest({"id":"org.semanticweb.HermiT.reasoner.DatatypesTest#testEnumWithIntPlusFloatRestriction()","file":"src/test/java/org/semanticweb/HermiT/reasoner/DatatypesTest.java","startLine":14,"endLine":21,"sha256":"8f68405e99f27897b282e2b4cf5ac1f11e15c2049be97911ee03b14507e294bd","assertions":1,"configuration":{"throwInconsistentOntologyException":false}}, () => {
@@ -10,7 +10,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.DatatypesTest#testEnumWithIntP
         loadReasonerWithAxioms(axioms);
         let mtc = NS_C("MeterToCentimeter");
         assertSatisfiable(mtc, false);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/DatatypesTest.java:23
@@ -41,7 +41,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.DatatypesTest#testRationalConv
         loadReasonerWithAxioms(axioms);
         m_reasoner.classifyClasses();
         assertABoxSatisfiable(true);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/DatatypesTest.java:52
@@ -52,7 +52,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.DatatypesTest#testNotXsdString
                 + "DatatypeDefinition(:dt DatatypeRestriction(xsd:string xsd:pattern \"[AB]+\"^^rdf:PlainLiteral)) ";
         loadReasonerWithAxioms(axioms);
         assertABoxSatisfiable(false);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/DatatypesTest.java:61
@@ -63,7 +63,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.DatatypesTest#testdateTimeTime
                 + "DataPropertyAssertion(:birthDate :Peter \"1956-06-25T10:00:00+01:00\"^^xsd:dateTime)";
         loadReasonerWithAxioms(axioms);
         assertABoxSatisfiable(false);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/DatatypesTest.java:70
@@ -74,7 +74,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.DatatypesTest#testDatatypeDef5
                 + "DataPropertyAssertion(:dp :a \"16\"^^xsd:integer)";
         loadReasonerWithAxioms(axioms);
         assertABoxSatisfiable(false);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/DatatypesTest.java:79
@@ -86,7 +86,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.DatatypesTest#testNominalsAndD
                 + "DataPropertyAssertion(:dp :b \"43\"^^xsd:integer)";
         loadReasonerWithAxioms(axioms);
         assertTrue(m_reasoner.isConsistent());
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/DatatypesTest.java:89
@@ -96,7 +96,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.DatatypesTest#testDifferentLex
                 + "FunctionalDataProperty(:dp)";
         loadReasonerWithAxioms(axioms);
         assertTrue(m_reasoner.isConsistent());
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/DatatypesTest.java:109
@@ -107,7 +107,20 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.DatatypesTest#testINF()","file
                 + "NegativeDataPropertyAssertion(:dp :a \"Infinity\"^^xsd:double)";
         loadReasonerWithAxioms(axioms);
         assertABoxSatisfiable(false);
-    
+
+});
+
+// src/test/java/org/semanticweb/HermiT/reasoner/DatatypesTest.java:118
+sourceTest({"id":"org.semanticweb.HermiT.reasoner.DatatypesTest#testFreshEntitiesQuery()","file":"src/test/java/org/semanticweb/HermiT/reasoner/DatatypesTest.java","startLine":118,"endLine":127,"sha256":"f552ad571d3c411db3afee1f9a56b9d943ed79ae8938e21eacdd8620ef37ddaa","assertions":4,"configuration":{"throwInconsistentOntologyException":false}}, () => {
+        let axioms = "Declaration(NamedIndividual(:a)) Declaration(Class(:A))" + "ClassAssertion(:A :a)";
+        loadReasonerWithAxioms(axioms);
+        let dp = m_dataFactory.getOWLDataProperty(IRI.create(NS + "dp"));
+        let dp2 = m_dataFactory.getOWLDataProperty(IRI.create(NS + "dp2"));
+        assertTrue(m_reasoner.getSubDataProperties(dp, false).containsEntity(m_dataFactory.getOWLBottomDataProperty()));
+        assertTrue(m_reasoner.getSuperDataProperties(dp, false).containsEntity(m_dataFactory.getOWLTopDataProperty()));
+        assertFalse(m_reasoner.getSuperDataProperties(dp, false).containsEntity(dp2));
+        assertFalse(m_reasoner.getSubDataProperties(dp, false).containsEntity(dp2));
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/DatatypesTest.java:141
@@ -117,7 +130,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.DatatypesTest#testStringAbbrev
                 + "ClassAssertion(DataMaxCardinality(1 :dp) :a)";
         loadReasonerWithAxioms(axioms);
         assertABoxSatisfiable(true);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/DatatypesTest.java:149
@@ -126,7 +139,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.DatatypesTest#testLangAbbrevia
                 + "DataPropertyAssertion(:dp :a \"abc\"@es)" + "ClassAssertion(DataMaxCardinality(1 :dp) :a)";
         loadReasonerWithAxioms(axioms);
         assertABoxSatisfiable(true);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/DatatypesTest.java:156
@@ -135,7 +148,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.DatatypesTest#testDatatypesUns
                 + "SubClassOf(:A DataSomeValuesFrom(:dp xsd:integer)) " + "ClassAssertion(:A :a) ";
         loadReasonerWithAxioms(axioms);
         assertABoxSatisfiable(false);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/DatatypesTest.java:163
@@ -146,7 +159,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.DatatypesTest#testDatatypesUns
                 + "ClassAssertion(ObjectComplementOf(:Eighteen) :a)";
         loadReasonerWithAxioms(axioms);
         assertABoxSatisfiable(false);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/DatatypesTest.java:172
@@ -155,7 +168,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.DatatypesTest#testDatatypesUns
                 + "ClassAssertion(DataHasValue(:hasAge \"aString\"^^xsd:string) :a) ";
         loadReasonerWithAxioms(axioms);
         assertABoxSatisfiable(false);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/DatatypesTest.java:179
@@ -165,7 +178,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.DatatypesTest#testDatatypesUns
                 + "ClassAssertion(DataHasValue(:hasAge \"19\"^^xsd:integer) :a) ";
         loadReasonerWithAxioms(axioms);
         assertABoxSatisfiable(false);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/DatatypesTest.java:187
@@ -174,7 +187,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.DatatypesTest#testDatatypesSat
                 + "ClassAssertion(:A :a) " + "ClassAssertion(DataAllValuesFrom(:dp xsd:integer) :a) ";
         loadReasonerWithAxioms(axioms);
         assertABoxSatisfiable(true);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/DatatypesTest.java:194
@@ -184,7 +197,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.DatatypesTest#testMinInclusive
                 + "ClassAssertion(:A :a)";
         loadReasonerWithAxioms(axioms);
         assertABoxSatisfiable(false);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/DatatypesTest.java:202
@@ -195,7 +208,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.DatatypesTest#testDisjointDPsU
                 + "ClassAssertion(:A :a)";
         loadReasonerWithAxioms(axioms);
         assertABoxSatisfiable(false);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/DatatypesTest.java:211
@@ -207,7 +220,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.DatatypesTest#testDisjointDPsU
                 + "ClassAssertion(:A :a)";
         loadReasonerWithAxioms(axioms);
         assertABoxSatisfiable(false);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/DatatypesTest.java:221
@@ -218,7 +231,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.DatatypesTest#testDisjointDPsS
                 + "ClassAssertion(:A :a)";
         loadReasonerWithAxioms(axioms);
         assertABoxSatisfiable(true);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/DatatypesTest.java:230
@@ -230,7 +243,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.DatatypesTest#testAllValuesFro
                 + "ClassAssertion(:A :a)";
         loadReasonerWithAxioms(axioms);
         assertABoxSatisfiable(false);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/DatatypesTest.java:240
@@ -242,7 +255,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.DatatypesTest#testAllValuesFro
                 + "ClassAssertion(DataSomeValuesFrom(:dp DataComplementOf(DataOneOf(\"3\"^^xsd:integer))) :a)";
         loadReasonerWithAxioms(axioms);
         assertABoxSatisfiable(false);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/DatatypesTest.java:250
@@ -254,7 +267,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.DatatypesTest#testAllValuesFro
                 + "ClassAssertion(:A :a)";
         loadReasonerWithAxioms(axioms);
         assertABoxSatisfiable(true);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/DatatypesTest.java:260
@@ -266,7 +279,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.DatatypesTest#testAllValuesFro
                 + "ClassAssertion(DataSomeValuesFrom(:dp DataComplementOf(DataOneOf(\"3\"^^xsd:integer))) :a)";
         loadReasonerWithAxioms(axioms);
         assertABoxSatisfiable(false);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/DatatypesTest.java:270
@@ -278,7 +291,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.DatatypesTest#testAllValuesFro
                 + "ClassAssertion(DataSomeValuesFrom(:dp DataComplementOf(DataOneOf(\"3\"^^xsd:integer))) :a)";
         loadReasonerWithAxioms(axioms);
         assertABoxSatisfiable(false);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/DatatypesTest.java:280
@@ -288,7 +301,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.DatatypesTest#testAllValuesFro
                 + "ClassAssertion(DataSomeValuesFrom(:dp DataOneOf(\"6542145\"^^xsd:integer)) :a)";
         loadReasonerWithAxioms(axioms);
         assertABoxSatisfiable(false);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/DatatypesTest.java:288
@@ -299,7 +312,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.DatatypesTest#testAllValuesFro
                 + "ClassAssertion(:A :a)" + "ClassAssertion(DataSomeValuesFrom(:dp DataOneOf(\"3\"^^xsd:integer)) :a)";
         loadReasonerWithAxioms(axioms);
         assertABoxSatisfiable(true);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/DatatypesTest.java:297
@@ -309,7 +322,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.DatatypesTest#testNegZero1Inte
                 + "ClassAssertion(DataSomeValuesFrom(:dp DataOneOf(\"-0\"^^xsd:integer)) :a)";
         loadReasonerWithAxioms(axioms);
         assertABoxSatisfiable(true);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/DatatypesTest.java:305
@@ -319,7 +332,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.DatatypesTest#testNegZero2Inte
                 + "ClassAssertion(DataSomeValuesFrom(:dp DataOneOf(\"-0\"^^xsd:integer)) :a)";
         loadReasonerWithAxioms(axioms);
         assertABoxSatisfiable(true);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/DatatypesTest.java:313
@@ -332,7 +345,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.DatatypesTest#testIntPlusDecim
                 + "ClassAssertion(:A :a) " + "ClassAssertion(DataSomeValuesFrom(:dp rdfs:Literal) :a)";
         loadReasonerWithAxioms(axioms);
         assertABoxSatisfiable(true);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/DatatypesTest.java:324
@@ -346,7 +359,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.DatatypesTest#testIntPlusDecim
                 + "NegativeDataPropertyAssertion(:dp :a \"6\"^^xsd:unsignedInt) ";
         loadReasonerWithAxioms(axioms);
         assertABoxSatisfiable(false);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/DatatypesTest.java:336
@@ -360,7 +373,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.DatatypesTest#testDecimals()",
                 + "NegativeDataPropertyAssertion(:dp :a \"6\"^^xsd:unsignedInt) ";
         loadReasonerWithAxioms(axioms);
         assertABoxSatisfiable(true);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/DatatypesTest.java:348
@@ -371,7 +384,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.DatatypesTest#testDecimalPlusO
                 + "ClassAssertion(:A :a) ";
         loadReasonerWithAxioms(axioms);
         assertABoxSatisfiable(true);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/DatatypesTest.java:357
@@ -382,7 +395,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.DatatypesTest#testDecimalPlusI
                 + "ClassAssertion(:A :a) " + "NegativeDataPropertyAssertion(:dp :a \"0\"^^xsd:unsignedInt) ";
         loadReasonerWithAxioms(axioms);
         assertABoxSatisfiable(false);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/DatatypesTest.java:366
@@ -392,7 +405,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.DatatypesTest#testDifferentOne
                 + "ClassAssertion(DataMinCardinality(2 :dp) :a) " + "ClassAssertion(:A :a) ";
         loadReasonerWithAxioms(axioms);
         assertABoxSatisfiable(false);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/DatatypesTest.java:374
@@ -404,7 +417,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.DatatypesTest#testFloatZeros()
                 + "FunctionalDataProperty(:numberOfChildren)";
         loadReasonerWithAxioms(axioms);
         assertABoxSatisfiable(false);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/DatatypesTest.java:384
@@ -415,7 +428,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.DatatypesTest#testFloatEnumInc
                 + "xsd:maxExclusive \"1.401298464324817e-45\"^^xsd:float)) :a)";
         loadReasonerWithAxioms(axioms);
         assertABoxSatisfiable(false);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/DatatypesTest.java:393
@@ -425,7 +438,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.DatatypesTest#testRationals1()
                 + "ClassAssertion(DataMinCardinality(2 :dp) :a)";
         loadReasonerWithAxioms(axioms);
         assertABoxSatisfiable(true);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/DatatypesTest.java:401
@@ -435,7 +448,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.DatatypesTest#testRationals2()
                 + "ClassAssertion(DataMinCardinality(2 :dp) :a)";
         loadReasonerWithAxioms(axioms);
         assertABoxSatisfiable(false);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/DatatypesTest.java:409
@@ -446,7 +459,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.DatatypesTest#testRationals3()
                 + "ClassAssertion(DataMinCardinality(2 :dp) :a)";
         loadReasonerWithAxioms(axioms);
         assertABoxSatisfiable(true);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/DatatypesTest.java:418
@@ -456,7 +469,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.DatatypesTest#testDateTime1()"
                 + "ClassAssertion(:A :a)";
         loadReasonerWithAxioms(axioms);
         assertABoxSatisfiable(true);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/DatatypesTest.java:426
@@ -467,7 +480,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.DatatypesTest#testDateTime2()"
                 + "ClassAssertion(:A :a)";
         loadReasonerWithAxioms(axioms);
         assertABoxSatisfiable(false);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/DatatypesTest.java:435
@@ -478,7 +491,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.DatatypesTest#testSelfInequali
                 + "ClassAssertion(:A :a)";
         loadReasonerWithAxioms(axioms);
         assertABoxSatisfiable(false);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/DatatypesTest.java:444
@@ -488,7 +501,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.DatatypesTest#testDatatypeDef1
                 + "DataPropertyRange(:hasSSN :SSN)" + "DataPropertyAssertion(:hasSSN :Peter \"123-45-6789\")";
         loadReasonerWithAxioms(axioms);
         assertABoxSatisfiable(true);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/DatatypesTest.java:452
@@ -498,7 +511,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.DatatypesTest#testDatatypeDef2
                 + "DataPropertyRange(:hasSSN :SSN)" + "DataPropertyAssertion(:hasSSN :Peter \"13-42-64\")";
         loadReasonerWithAxioms(axioms);
         assertABoxSatisfiable(false);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/DatatypesTest.java:460
@@ -508,7 +521,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.DatatypesTest#testDatatypeDef3
                 + "DataPropertyRange(:dp :newDT)" + "DataPropertyAssertion(:dp :a \"13\"^^xsd:integer)";
         loadReasonerWithAxioms(axioms);
         assertABoxSatisfiable(false);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/DatatypesTest.java:468
@@ -519,7 +532,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.DatatypesTest#testDatatypeDef4
                 + "DataPropertyAssertion(:dp :a \"13\"^^xsd:integer)";
         loadReasonerWithAxioms(axioms);
         assertABoxSatisfiable(true);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/DatatypesTest.java:477
@@ -530,7 +543,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.DatatypesTest#testDatatypeDef6
                 + "DataPropertyAssertion(:dp :a \"16\"^^xsd:integer)";
         loadReasonerWithAxioms(axioms);
         assertABoxSatisfiable(true);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/DatatypesTest.java:486
@@ -539,7 +552,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.DatatypesTest#testDatatypeUnio
                 + "ClassAssertion(DataMinCardinality(2 :dp rdfs:Literal) :a)";
         loadReasonerWithAxioms(axioms);
         assertABoxSatisfiable(false);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/DatatypesTest.java:493
@@ -548,7 +561,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.DatatypesTest#testDatatypeUnio
                 + "ClassAssertion(DataMinCardinality(1 :dp rdfs:Literal) :a)";
         loadReasonerWithAxioms(axioms);
         assertABoxSatisfiable(true);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/DatatypesTest.java:500
@@ -557,7 +570,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.DatatypesTest#testDatatypeUnio
                 + "ClassAssertion(DataMinCardinality(2 :dp rdfs:Literal) :a)";
         loadReasonerWithAxioms(axioms);
         assertABoxSatisfiable(true);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/DatatypesTest.java:507
@@ -566,7 +579,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.DatatypesTest#testDatatypeUnio
                 + "ClassAssertion(DataMinCardinality(3 :dp rdfs:Literal) :a)";
         loadReasonerWithAxioms(axioms);
         assertABoxSatisfiable(false);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/DatatypesTest.java:514
@@ -575,7 +588,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.DatatypesTest#testDatatypeUnio
                 + "ClassAssertion(DataMinCardinality(3 :dp rdfs:Literal) :a)";
         loadReasonerWithAxioms(axioms);
         assertABoxSatisfiable(true);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/DatatypesTest.java:521
@@ -584,7 +597,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.DatatypesTest#testDatatypeUnio
                 + "DataPropertyAssertion(:dp :a \"0\"^^xsd:integer)" + "ClassAssertion(ObjectComplementOf(:A) :a)";
         loadReasonerWithAxioms(axioms);
         assertABoxSatisfiable(false);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/DatatypesTest.java:528
@@ -593,7 +606,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.DatatypesTest#testDatatypeUnio
                 + "DataPropertyAssertion(:dp :a \"abc\"^^xsd:string)" + "ClassAssertion(ObjectComplementOf(:A) :a)";
         loadReasonerWithAxioms(axioms);
         assertABoxSatisfiable(false);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/DatatypesTest.java:535
@@ -602,7 +615,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.DatatypesTest#testDatatypeUnio
                 + "DataPropertyAssertion(:dp :a \"5\"^^xsd:integer)" + "ClassAssertion(ObjectComplementOf(:A) :a)";
         loadReasonerWithAxioms(axioms);
         assertABoxSatisfiable(true);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/DatatypesTest.java:542
@@ -611,5 +624,5 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.DatatypesTest#testNegativeDPAs
                 + "NegativeDataPropertyAssertion(:dp :a \"5\"^^xsd:integer)" + "ClassAssertion(:A :a)";
         loadReasonerWithAxioms(axioms);
         assertABoxSatisfiable(false);
-    
+
 });

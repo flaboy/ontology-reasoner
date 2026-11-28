@@ -1,6 +1,6 @@
 // Translated from HermiT 94bdca96647789de51d9f8c47a20f4b0bb22d076; LGPL-3.0-or-later.
 // Each body preserves the source helper calls, values, statement order and assertions.
-import {sourceTest, loadOntologyWithAxioms, createReasoner, NS_C, m_dataFactory, assertFalse, m_reasoner, NS_OP, assertSubsumedBy, NS_NI, assertTrue, loadReasonerWithAxioms, assertABoxSatisfiable, assertSatisfiable, IRI} from "../../../../../support/harness.ts";
+import {sourceTest, loadOntologyWithAxioms, createReasoner, NS_C, m_dataFactory, assertFalse, m_reasoner, NS_OP, NS_NI, m_ontology, assertTrue, InferenceType, assertSubsumedBy, assertDirectSuperObjectProperties, EQ, assertDirectSuperDataProperties, assertEquivalentObjectProperties, IRIs, assertDirectSubObjectProperties, EQInv, assertDirectSubObjectPropertiesOfInverse, assertDirectSuperObjectPropertiesOfInverse, loadReasonerWithAxioms, assertABoxSatisfiable, IRI, assertEquivalentDataProperties, OWLManager, assertInstancesOf, assertSatisfiable, assertInstanceOf, getConfiguration} from "../../../../../support/harness.ts";
 
 // src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:80
 sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testIsEntailed()","file":"src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java","startLine":80,"endLine":95,"sha256":"34c053d1996f2cc340e7bac76d2051f049a648d3ce1847ddc8b597428546e8da","assertions":2,"configuration":{"throwInconsistentOntologyException":false}}, () => {
@@ -18,7 +18,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testIsEntailed()"
         and = m_dataFactory.getOWLObjectIntersectionOf(infection,
                 m_dataFactory.getOWLObjectAllValuesFrom(attribute, notDomainCategory));
         assertFalse(m_reasoner.isSatisfiable(and));
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:97
@@ -29,7 +29,214 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testUniversalRole
                 + "ClassAssertion( ObjectComplementOf( :B ) :nb )" + "\n" + "ClassAssertion( :A :a )");
         createReasoner();
         assertFalse(m_reasoner.isConsistent());
-    
+
+});
+
+// src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:106
+sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testIncrementalWithSameAs()","file":"src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java","startLine":106,"endLine":116,"sha256":"495666d72eff0d3eec0bddf442b80ca9afd0eac11afd474ff4c431637f036276","assertions":2,"configuration":{"throwInconsistentOntologyException":false}}, () => {
+        let axioms = "Declaration( Class( :A ) )" + "\n" + "Declaration( NamedIndividual( :a ) )" + "\n"
+                + "ClassAssertion(:A :a)";
+        loadOntologyWithAxioms(axioms);
+        createReasoner();
+        let b = NS_NI("b");
+        m_ontology.add(m_dataFactory.getOWLClassAssertionAxiom(NS_C("A"), b));
+        let result = m_reasoner.getSameIndividuals(b);
+        assertTrue(result.contains(b));
+        assertFalse(result.contains(NS_NI("a")));
+
+});
+
+// src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:128
+sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testIncrementalWithNegatedHasValue()","file":"src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java","startLine":128,"endLine":168,"sha256":"e56abc490d232913274120400ad19acbe3137f2f0a89c8d1eab55968d44ddf22","assertions":16,"configuration":{"throwInconsistentOntologyException":false}}, () => {
+        let axioms = "Declaration( ObjectProperty( :r ) )" + "\n" + "Declaration( Class( :A ) )" + "\n"
+                + "Declaration( Class( :B ) )" + "\n" + "SubClassOf( :A ObjectSomeValuesFrom(:r :B) )" + "\n"
+                + "Declaration( NamedIndividual( :a ) )" + "\n" + "Declaration( NamedIndividual( :b ) )" + "\n"
+                + "ClassAssertion(:A :a)";
+        loadOntologyWithAxioms(axioms);
+        createReasoner();
+        m_reasoner.precomputeInferences(InferenceType.CLASS_HIERARCHY, InferenceType.CLASS_ASSERTIONS);
+        assertTrue(m_reasoner.hasType(NS_NI("a"), NS_C("A"), false));
+        assertFalse(m_reasoner.hasType(NS_NI("a"), NS_C("B"), false));
+        assertFalse(m_reasoner.hasType(NS_NI("b"), NS_C("A"), false));
+        assertFalse(m_reasoner.hasType(NS_NI("b"), NS_C("B"), false));
+        assertFalse(m_reasoner.hasObjectPropertyRelationship(NS_NI("a"), NS_OP("r"), NS_NI("b")));
+        m_ontology.add(m_dataFactory.getOWLClassAssertionAxiom(
+                m_dataFactory.getOWLObjectComplementOf(m_dataFactory.getOWLObjectHasValue(NS_OP("r"), NS_NI("b"))),
+                NS_NI("a")));
+        assertTrue(m_reasoner.canProcessPendingChangesIncrementally());
+        m_reasoner.flush();
+        assertFalse(m_reasoner.hasObjectPropertyRelationship(NS_NI("a"), NS_OP("r"), NS_NI("b")));
+        assertFalse(m_reasoner.hasObjectPropertyRelationship(NS_NI("b"), NS_OP("r"), NS_NI("a")));
+        assertFalse(m_reasoner.hasType(NS_NI("a"), NS_C("B"), false));
+        assertFalse(m_reasoner.hasType(NS_NI("b"), NS_C("A"), false));
+        assertFalse(m_reasoner.hasType(NS_NI("b"), NS_C("B"), false));
+        m_ontology.add(m_dataFactory.getOWLDeclarationAxiom(NS_OP("s")));
+        m_ontology.add(m_dataFactory.getOWLClassAssertionAxiom(
+                m_dataFactory.getOWLObjectComplementOf(m_dataFactory.getOWLObjectHasValue(NS_OP("s"), NS_NI("b"))),
+                NS_NI("a")));
+        assertFalse(m_reasoner.canProcessPendingChangesIncrementally());
+        m_reasoner.flush();
+        assertFalse(m_reasoner.hasObjectPropertyRelationship(NS_NI("a"), NS_OP("s"), NS_NI("b")));
+        m_ontology.add(m_dataFactory.getOWLDeclarationAxiom(NS_NI("c")));
+        m_ontology.add(m_dataFactory.getOWLClassAssertionAxiom(
+                m_dataFactory.getOWLObjectComplementOf(m_dataFactory.getOWLObjectHasValue(NS_OP("s"), NS_NI("c"))),
+                NS_NI("a")));
+        assertFalse(m_reasoner.canProcessPendingChangesIncrementally());
+        m_reasoner.flush();
+        assertFalse(m_reasoner.hasObjectPropertyRelationship(NS_NI("a"), NS_OP("s"), NS_NI("c")));
+        m_ontology.add(m_dataFactory.getOWLObjectPropertyAssertionAxiom(NS_OP("s"), NS_NI("a"), NS_NI("c")));
+        m_reasoner.flush();
+        assertFalse(m_reasoner.isConsistent());
+
+});
+
+// src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:170
+sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testIncrementalWithHasValue()","file":"src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java","startLine":170,"endLine":197,"sha256":"9aa642a3f9884aba6b6f057bbd3c417fe9609bb26c7d3a2261fdc7d07291221a","assertions":8,"configuration":{"throwInconsistentOntologyException":false}}, () => {
+        let axioms = "Declaration( ObjectProperty( :r ) )" + "\n" + "Declaration( Class( :A ) )" + "\n"
+                + "Declaration( Class( :B ) )" + "\n" + "SubClassOf( :A ObjectSomeValuesFrom(:r :B) )" + "\n"
+                + "Declaration( NamedIndividual( :a ) )" + "\n" + "Declaration( NamedIndividual( :b ) )" + "\n"
+                + "ClassAssertion(:A :a)";
+        loadOntologyWithAxioms(axioms);
+        createReasoner();
+        m_reasoner.precomputeInferences(InferenceType.CLASS_HIERARCHY, InferenceType.CLASS_ASSERTIONS);
+        assertTrue(m_reasoner.hasType(NS_NI("a"), NS_C("A"), false));
+        assertFalse(m_reasoner.hasType(NS_NI("a"), NS_C("B"), false));
+        m_ontology.add(m_dataFactory
+                .getOWLClassAssertionAxiom(m_dataFactory.getOWLObjectHasValue(NS_OP("r"), NS_NI("b")), NS_NI("a")));
+        assertTrue(m_reasoner.canProcessPendingChangesIncrementally());
+        m_reasoner.flush();
+        assertTrue(m_reasoner.hasObjectPropertyRelationship(NS_NI("a"), NS_OP("r"), NS_NI("b")));
+        m_ontology.add(m_dataFactory.getOWLDeclarationAxiom(NS_OP("s")));
+        m_ontology.add(m_dataFactory
+                .getOWLClassAssertionAxiom(m_dataFactory.getOWLObjectHasValue(NS_OP("s"), NS_NI("b")), NS_NI("a")));
+        assertFalse(m_reasoner.canProcessPendingChangesIncrementally());
+        m_reasoner.flush();
+        assertTrue(m_reasoner.hasObjectPropertyRelationship(NS_NI("a"), NS_OP("s"), NS_NI("b")));
+        m_ontology.add(m_dataFactory.getOWLDeclarationAxiom(NS_NI("c")));
+        m_ontology.add(m_dataFactory
+                .getOWLClassAssertionAxiom(m_dataFactory.getOWLObjectHasValue(NS_OP("r"), NS_NI("c")), NS_NI("a")));
+        assertFalse(m_reasoner.canProcessPendingChangesIncrementally());
+        m_reasoner.flush();
+        assertTrue(m_reasoner.hasObjectPropertyRelationship(NS_NI("a"), NS_OP("r"), NS_NI("c")));
+
+});
+
+// src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:199
+sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testIncrementalWithNegatedClass()","file":"src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java","startLine":199,"endLine":226,"sha256":"1da44e9d3b03f3c61c5f1014b3843da3724e9c4dadf69cf80ae472a1a370d7fb","assertions":12,"configuration":{"throwInconsistentOntologyException":false}}, () => {
+        let axioms = "Declaration( ObjectProperty( :r ) )" + "\n" + "Declaration( Class( :A ) )" + "\n"
+                + "Declaration( Class( :B ) )" + "\n" + "SubClassOf( :A ObjectSomeValuesFrom(:r :B) )" + "\n"
+                + "Declaration( NamedIndividual( :a ) )" + "\n" + "ClassAssertion(:A :a)";
+        loadOntologyWithAxioms(axioms);
+        createReasoner();
+        m_reasoner.precomputeInferences(InferenceType.CLASS_HIERARCHY, InferenceType.CLASS_ASSERTIONS);
+        assertTrue(m_reasoner.hasType(NS_NI("a"), NS_C("A"), false));
+        assertFalse(m_reasoner.hasType(NS_NI("a"), NS_C("B"), false));
+        m_ontology.add(
+                m_dataFactory.getOWLClassAssertionAxiom(m_dataFactory.getOWLObjectComplementOf(NS_C("C")), NS_NI("a")));
+        assertFalse(m_reasoner.canProcessPendingChangesIncrementally());
+        m_reasoner.flush();
+        assertTrue(m_reasoner.hasType(NS_NI("a"), NS_C("A"), false));
+        assertFalse(m_reasoner.hasType(NS_NI("a"), NS_C("B"), false));
+        assertFalse(m_reasoner.hasType(NS_NI("a"), NS_C("C"), false));
+        m_ontology.add(
+                m_dataFactory.getOWLClassAssertionAxiom(m_dataFactory.getOWLObjectComplementOf(NS_C("B")), NS_NI("a")));
+        assertTrue(m_reasoner.canProcessPendingChangesIncrementally());
+        m_reasoner.flush();
+        assertTrue(m_reasoner.hasType(NS_NI("a"), NS_C("A"), false));
+        assertFalse(m_reasoner.hasType(NS_NI("a"), NS_C("B"), false));
+        assertFalse(m_reasoner.hasType(NS_NI("a"), NS_C("C"), false));
+        m_ontology.add(m_dataFactory.getOWLClassAssertionAxiom(NS_C("C"), NS_NI("a")));
+        assertTrue(m_reasoner.canProcessPendingChangesIncrementally());
+        m_reasoner.flush();
+        assertFalse(m_reasoner.isConsistent());
+
+});
+
+// src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:228
+sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testIncrementalWithClass()","file":"src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java","startLine":228,"endLine":255,"sha256":"2dc6dab157f9f7693ba27b1be843ee7c41dd90a1b0fd3d812e08dc83a936f7cc","assertions":14,"configuration":{"throwInconsistentOntologyException":false}}, () => {
+        let axioms = "Declaration( ObjectProperty( :r ) )" + "\n" + "Declaration( Class( :A ) )" + "\n"
+                + "Declaration( Class( :B ) )" + "\n" + "SubClassOf( :A ObjectSomeValuesFrom(:r :B) )" + "\n"
+                + "Declaration( NamedIndividual( :a ) )" + "\n" + "ClassAssertion(:A :a)";
+        loadOntologyWithAxioms(axioms);
+        createReasoner();
+        m_reasoner.precomputeInferences(InferenceType.CLASS_HIERARCHY, InferenceType.CLASS_ASSERTIONS);
+        assertTrue(m_reasoner.hasType(NS_NI("a"), NS_C("A"), false));
+        assertFalse(m_reasoner.hasType(NS_NI("a"), NS_C("B"), false));
+        m_ontology.add(m_dataFactory.getOWLClassAssertionAxiom(NS_C("C"), NS_NI("a")));
+        assertFalse(m_reasoner.canProcessPendingChangesIncrementally());
+        m_reasoner.flush();
+        assertTrue(m_reasoner.hasType(NS_NI("a"), NS_C("A"), false));
+        assertFalse(m_reasoner.hasType(NS_NI("a"), NS_C("B"), false));
+        assertTrue(m_reasoner.hasType(NS_NI("a"), NS_C("C"), false));
+        m_ontology.add(m_dataFactory.getOWLSubClassOfAxiom(NS_C("A"), NS_C("C")));
+        assertFalse(m_reasoner.canProcessPendingChangesIncrementally());
+        m_reasoner.flush();
+        assertTrue(m_reasoner.hasType(NS_NI("a"), NS_C("A"), false));
+        assertFalse(m_reasoner.hasType(NS_NI("a"), NS_C("B"), false));
+        assertTrue(m_reasoner.hasType(NS_NI("a"), NS_C("C"), false));
+        m_ontology.add(m_dataFactory.getOWLClassAssertionAxiom(NS_C("B"), NS_NI("a")));
+        assertTrue(m_reasoner.canProcessPendingChangesIncrementally());
+        m_reasoner.flush();
+        assertTrue(m_reasoner.hasType(NS_NI("a"), NS_C("A"), false));
+        assertTrue(m_reasoner.hasType(NS_NI("a"), NS_C("B"), false));
+        assertTrue(m_reasoner.hasType(NS_NI("a"), NS_C("C"), false));
+
+});
+
+// src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:257
+sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testIncrementalWithNegatedHasSelf()","file":"src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java","startLine":257,"endLine":275,"sha256":"58a13e92d7d33fb0ab54a4aa8d1b0979b98f0ac72e30b301fb546f6094566798","assertions":6,"configuration":{"throwInconsistentOntologyException":false}}, () => {
+        let axioms = "Declaration( ObjectProperty( :r ) )" + "\n" + "Declaration( Class( :A ) )" + "\n"
+                + "Declaration( Class( :B ) )" + "\n" + "SubClassOf( :A ObjectSomeValuesFrom(:r :B) )" + "\n"
+                + "Declaration( NamedIndividual( :a ) )" + "\n" + "ClassAssertion(:A :a)";
+        loadOntologyWithAxioms(axioms);
+        createReasoner();
+        m_reasoner.precomputeInferences(InferenceType.CLASS_HIERARCHY, InferenceType.CLASS_ASSERTIONS);
+        assertTrue(m_reasoner.hasType(NS_NI("a"), NS_C("A"), false));
+        assertFalse(m_reasoner.hasType(NS_NI("a"), NS_C("B"), false));
+        m_ontology.add(m_dataFactory.getOWLClassAssertionAxiom(
+                m_dataFactory.getOWLObjectComplementOf(m_dataFactory.getOWLObjectHasSelf(NS_OP("r"))), NS_NI("a")));
+        assertTrue(m_reasoner.canProcessPendingChangesIncrementally());
+        m_reasoner.flush();
+        assertFalse(m_reasoner.hasObjectPropertyRelationship(NS_NI("a"), NS_OP("r"), NS_NI("a")));
+        m_ontology.add(m_dataFactory.getOWLObjectPropertyAssertionAxiom(NS_OP("r"), NS_NI("a"), NS_NI("a")));
+        assertTrue(m_reasoner.canProcessPendingChangesIncrementally());
+        m_reasoner.flush();
+        assertFalse(m_reasoner.isConsistent());
+
+});
+
+// src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:339
+sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testIncrementalWithFreshNames()","file":"src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java","startLine":339,"endLine":357,"sha256":"f173e42514cde89d4eb4f2089e9f759491ab5ff65965f0e2120836a7d9b0d6b1","assertions":7,"configuration":{"throwInconsistentOntologyException":false}}, () => {
+        let axioms = "Declaration( Class( :A ) )\n" + "Declaration( Class( :B ) )\n"
+                + "Declaration( Class( :C ) )\n" + "SubClassOf( :A :B )\n"
+                + "Declaration( NamedIndividual( :a ) )\n" + "Declaration( NamedIndividual( :c ) )\n"
+                + "ClassAssertion(:A :a)\n" + "ClassAssertion(:C :c)";
+        loadOntologyWithAxioms(axioms);
+        createReasoner();
+        m_reasoner.precomputeInferences(InferenceType.CLASS_HIERARCHY, InferenceType.CLASS_ASSERTIONS);
+        assertTrue(m_reasoner.hasType(NS_NI("a"), NS_C("A"), false));
+        assertTrue(m_reasoner.hasType(NS_NI("a"), NS_C("B"), false));
+        m_ontology.add(m_dataFactory.getOWLDeclarationAxiom(NS_C("D")));
+        m_ontology.add(m_dataFactory.getOWLClassAssertionAxiom(NS_C("D"), NS_NI("c")));
+        m_reasoner.flush();
+        assertTrue(m_reasoner.hasType(NS_NI("a"), NS_C("A"), false));
+        assertTrue(m_reasoner.hasType(NS_NI("a"), NS_C("B"), false));
+        assertTrue(m_reasoner.hasType(NS_NI("c"), NS_C("D"), false));
+        assertFalse(m_reasoner.hasType(NS_NI("c"), NS_C("A"), false));
+        assertFalse(m_reasoner.hasType(NS_NI("c"), NS_C("B"), false));
+
+});
+
+// src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:367
+sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testTopOPEquivalence()","file":"src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java","startLine":367,"endLine":375,"sha256":"ab8064548b43772036d9ab730d6ce529e2cec8a2ee83b3022fa3b29cefc7b634","assertions":1,"configuration":{"throwInconsistentOntologyException":false}}, () => {
+        loadOntologyWithAxioms("Declaration( NamedIndividual( :a ) )\n" + "Declaration( ObjectProperty( :op ) )\n"
+                + "SubClassOf( owl:Thing ObjectOneOf( :a ) )\n"
+                + "SubClassOf( ObjectOneOf(:a) ObjectSomeValuesFrom( :op owl:Thing ) )\n");
+        createReasoner();
+
+        let op = NS_OP("op");
+        assertTrue(m_reasoner.getEquivalentObjectProperties(op).contains(m_dataFactory.getOWLTopObjectProperty()));
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:468
@@ -41,7 +248,67 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testUniversalRole
                 + "EquivalentClasses( :Ax3 ObjectAllValuesFrom( owl:topObjectProperty ObjectUnionOf( ObjectComplementOf( :C ) :E ) ) )");
         createReasoner();
         assertSubsumedBy(NS_C(":Ax2"), NS_C(":Ax3"), false);
-    
+
+});
+
+// src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:478
+sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testPrecomputeDisjointClasses()","file":"src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java","startLine":478,"endLine":534,"sha256":"761fa8c79944603e6806b40c65daad90e2b863dd438d3744fad6f7f1eec1b6e1","assertions":34,"configuration":{"throwInconsistentOntologyException":false}}, () => {
+        loadOntologyWithAxioms("Declaration( Class( :A ) )" + "Declaration( Class( :B ) )"
+                + "Declaration( Class( :C ) )" + "Declaration( Class( :D ) )" + "Declaration( Class( :E ) )"
+                + "Declaration( Class( :F ) )" + "SubClassOf( :A :B )" + "SubClassOf( :A :C )" + "SubClassOf( :C :E )"
+                + "SubClassOf( :B :E )" + "SubClassOf( :B :D )" + "SubClassOf( :F owl:Thing )"
+                + "SubClassOf( :E ObjectComplementOf(:F) )" + "SubClassOf( :B ObjectComplementOf(:C) )");
+        createReasoner();
+        m_reasoner.precomputeInferences(InferenceType.DISJOINT_CLASSES);
+        let a = NS_C("A");
+        let b = NS_C("B");
+        let c = NS_C("C");
+        let d = NS_C("D");
+        let e = NS_C("E");
+        let f = NS_C("F");
+        let bot = m_dataFactory.getOWLNothing();
+        let top = m_dataFactory.getOWLThing();
+        let disjoints = m_reasoner.getDisjointClasses(a);
+        assertTrue(disjoints.containsEntity(a));
+        assertTrue(disjoints.containsEntity(b));
+        assertTrue(disjoints.containsEntity(c));
+        assertTrue(disjoints.containsEntity(d));
+        assertTrue(disjoints.containsEntity(e));
+        assertTrue(disjoints.containsEntity(f));
+        assertTrue(disjoints.containsEntity(bot));
+        assertTrue(disjoints.containsEntity(top));
+        assertTrue(disjoints.entities().count() == 8);
+        assertTrue(disjoints.nodes().count() == 7);
+        disjoints = m_reasoner.getDisjointClasses(b);
+        assertTrue(disjoints.containsEntity(f));
+        assertTrue(disjoints.containsEntity(a));
+        assertTrue(disjoints.containsEntity(c));
+        assertTrue(disjoints.containsEntity(bot));
+        assertTrue(disjoints.entities().count() == 4);
+        disjoints = m_reasoner.getDisjointClasses(c);
+        assertTrue(disjoints.containsEntity(b));
+        assertTrue(disjoints.containsEntity(f));
+        assertTrue(disjoints.containsEntity(a));
+        assertTrue(disjoints.containsEntity(bot));
+        assertTrue(disjoints.entities().count() == 4);
+        disjoints = m_reasoner.getDisjointClasses(d);
+        assertTrue(disjoints.containsEntity(a));
+        assertTrue(disjoints.containsEntity(bot));
+        assertTrue(disjoints.entities().count() == 2);
+        disjoints = m_reasoner.getDisjointClasses(e);
+        assertTrue(disjoints.containsEntity(f));
+        assertTrue(disjoints.containsEntity(a));
+        assertTrue(disjoints.containsEntity(bot));
+        assertTrue(disjoints.entities().count() == 3);
+        disjoints = m_reasoner.getDisjointClasses(f);
+        assertTrue(disjoints.containsEntity(e));
+        assertTrue(disjoints.containsEntity(b));
+        assertTrue(disjoints.containsEntity(c));
+        assertTrue(disjoints.containsEntity(a));
+        assertTrue(disjoints.containsEntity(bot));
+        assertTrue(disjoints.nodes().count() == 4);
+        assertTrue(disjoints.entities().count() == 5);
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:536
@@ -56,7 +323,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testKeys3()","fil
         let peter = NS_NI("Peter");
         let stpeter = NS_NI("StPeter");
         assertTrue(!m_reasoner.isEntailed(m_dataFactory.getOWLSameIndividualAxiom(peter, stpeter)));
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:549
@@ -68,7 +335,30 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testEquivalentCla
         createReasoner();
         assertTrue(m_reasoner.hasType(NS_NI("car"), NS_C("Automobile"), false));
         assertTrue(m_reasoner.hasType(NS_NI("auto"), NS_C("Car"), false));
-    
+
+});
+
+// src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:559
+sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testObjectPropertySubsumptionsNoNominals()","file":"src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java","startLine":559,"endLine":568,"sha256":"3ab2ca7e28bac628354dae487ede21f305c03245b18c93b8a0523b4e773423b1","assertions":1,"configuration":{"throwInconsistentOntologyException":false}}, () => {
+        loadOntologyWithAxioms("Declaration(ObjectProperty(:op1))" + "Declaration(ObjectProperty(:op2))"
+                + "Declaration(ObjectProperty(:op3))"
+                + "SubClassOf(ObjectSomeValuesFrom(:op1 owl:Thing) ObjectSomeValuesFrom(:op2 owl:Thing))"
+                + "SubObjectPropertyOf(:op1 :op3)" + "SubObjectPropertyOf(:op2 :op3)"
+                + "FunctionalObjectProperty(:op3)");
+        createReasoner();
+        assertDirectSuperObjectProperties("op1", EQ("op2"));
+
+});
+
+// src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:570
+sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testObjectPropertySubsumptionsNominals()","file":"src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java","startLine":570,"endLine":578,"sha256":"3cd642ba4e2289953ab18398649d7c2604d5418c93ac3cef3d2494fc1d89ceca","assertions":1,"configuration":{"throwInconsistentOntologyException":false}}, () => {
+        loadOntologyWithAxioms("Declaration(NamedIndividual(:a))" + "Declaration(NamedIndividual(:b))"
+                + "Declaration(ObjectProperty(:op1))" + "Declaration(ObjectProperty(:op2))"
+                + "ObjectPropertyAssertion(:op1 :a :b)" + "ObjectPropertyDomain(:op2 ObjectOneOf(:a))"
+                + "ObjectPropertyRange(:op2 ObjectOneOf(:b))");
+        createReasoner();
+        assertDirectSuperObjectProperties("op2", EQ("op1"));
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:580
@@ -80,7 +370,47 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testBottomObjectP
                 + "ObjectPropertyAssertion(:r :a :b)" + "ObjectPropertyAssertion(:s :b :c)");
         createReasoner();
         assertFalse(m_reasoner.isConsistent());
-    
+
+});
+
+// src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:590
+sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testDataPropertyEntailment()","file":"src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java","startLine":590,"endLine":598,"sha256":"3f52c3cd2ab2c75b47c60f7bb3c3aed563f2d97a8b519a20ed5894f027982f6c","assertions":1,"configuration":{"throwInconsistentOntologyException":false}}, () => {
+        loadOntologyWithAxioms("Declaration(DataProperty(:d1))" + "Declaration(DataProperty(:d2))"
+                + "SubClassOf(owl:Thing DataSomeValuesFrom(:d1 xsd:int))"
+                + "SubClassOf(owl:Thing DataAllValuesFrom(:d1 DatatypeRestriction(xsd:int xsd:minInclusive \"1\"^^xsd:int xsd:maxInclusive \"1\"^^xsd:int)))"
+                + "SubClassOf(owl:Thing DataSomeValuesFrom(:d2 DataOneOf(\"1\"^^xsd:int)))");
+        createReasoner();
+        assertDirectSuperDataProperties("d1", EQ("d2"));
+
+});
+
+// src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:645
+sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testClassificationSubClassBug()","file":"src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java","startLine":645,"endLine":670,"sha256":"3c6b415c94a9a8312d8ddd6bdf7091be7e50a53967207748fd0570c4fc99633b","assertions":2,"configuration":{"throwInconsistentOntologyException":false}}, () => {
+        loadOntologyWithAxioms("Declaration(Class(:c1)) \n" + "Declaration(Class(:ps1)) \n"
+                + "Declaration(Class(:DomainEntity)) \n" + "Declaration(Class(:ps3)) \n"
+                + "Declaration(Class(:c4)) \n" + "Declaration(Class(:PetalShape)) \n"
+                + "Declaration(Class(:Petal)) \n" + "Declaration(Class(:ps2)) \n"
+                + "Declaration(Class(:Corolla)) \n" + "Declaration(Class(:c2)) \n"
+                + "Declaration(ObjectProperty(:hasPart)) \n" + "Declaration(ObjectProperty(:hasShape)) \n"
+                + "SubClassOf(:Petal ObjectIntersectionOf(:DomainEntity ObjectSomeValuesFrom(:hasShape :PetalShape))) "
+                + "\n" + "SubClassOf(:ps2 :PetalShape) \n" + "SubClassOf(:PetalShape :DomainEntity) \n"
+                + "SubClassOf(:Corolla :DomainEntity) \n"
+                + "SubClassOf(:c1 ObjectIntersectionOf(:Corolla ObjectExactCardinality(4 :hasPart :Petal))) \n"
+                + "SubClassOf(:ps3 :PetalShape) \n" + "SubClassOf(:c2 ObjectIntersectionOf(:Corolla \n"
+                + "ObjectAllValuesFrom(:hasPart ObjectUnionOf(ObjectComplementOf(:Petal) ObjectAllValuesFrom(:hasShape ObjectUnionOf(:ps1 :ps2)))) "
+                + "\n"
+                + "ObjectExactCardinality(1 :hasPart ObjectIntersectionOf(:Petal ObjectSomeValuesFrom(:hasShape :ps1))) "
+                + "\n"
+                + "ObjectExactCardinality(3 :hasPart ObjectIntersectionOf(:Petal ObjectSomeValuesFrom(:hasShape :ps2))))) "
+                + "\n" + "SubClassOf(:ps1 :PetalShape) \n"
+                + "EquivalentClasses(:c4 ObjectIntersectionOf(:Corolla ObjectExactCardinality(4 :hasPart :Petal))) "
+                + "\n" + "DisjointClasses(:ps1 :ps2 :ps3) \n" + "DisjointClasses(:Corolla :Petal :PetalShape) \n"
+                + "FunctionalObjectProperty(:hasShape)");
+        createReasoner();
+        assertSubsumedBy("c2", "c4", true);
+        m_reasoner.precomputeInferences(InferenceType.CLASS_HIERARCHY);
+        assertSubsumedBy("c2", "c4", true);
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:672
@@ -93,7 +423,102 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testNegativeObjec
                         + "ClassAssertion(:A :a)" + "NegativeObjectPropertyAssertion(:r :b :a)");
         createReasoner();
         assertFalse(m_reasoner.isConsistent());
-    
+
+});
+
+// src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:683
+sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testPropertyEnailmentFromAlan()","file":"src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java","startLine":683,"endLine":692,"sha256":"64f333b75b68c0d558d458ed8990288f271eb1ed9aa8efc4c1b985aa336ec09f","assertions":2,"configuration":{"throwInconsistentOntologyException":false}}, () => {
+        loadOntologyWithAxioms("Declaration(Class(:a))" + "Declaration(NamedIndividual(:a1))"
+                + "Declaration(ObjectProperty(:p1))" + "Declaration(ObjectProperty(:p2))"
+                + "EquivalentClasses(:a ObjectOneOf(:a1))" + "ObjectPropertyDomain(:p1 :a)"
+                + "ObjectPropertyRange(:p1 :a)" + "ObjectPropertyDomain(:p2 :a)" + "ObjectPropertyRange(:p2 :a)"
+                + "ObjectPropertyAssertion(:p1 :a1 :a1)" + "ObjectPropertyAssertion(:p2 :a1 :a1)");
+        createReasoner();
+        assertEquivalentObjectProperties("p1", IRIs("p2", "p1"));
+        assertEquivalentObjectProperties("p2", IRIs("p2", "p1"));
+
+});
+
+// src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:694
+sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testSubProperties()","file":"src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java","startLine":694,"endLine":763,"sha256":"50297069385092f7d3bfe531044fa7bf02e4c8c0b4d7d0591a42356e89c45060","assertions":48,"configuration":{"throwInconsistentOntologyException":false}}, () => {
+        loadOntologyWithAxioms("Declaration(ObjectProperty(:r1))" + "Declaration(ObjectProperty(:r2))"
+                + "Declaration(ObjectProperty(:r3))" + "Declaration(ObjectProperty(:s1))"
+                + "Declaration(ObjectProperty(:s2))" + "Declaration(ObjectProperty(:s3))"
+                + "Declaration(ObjectProperty(:s4))" + "Declaration(ObjectProperty(:t1))"
+                + "Declaration(ObjectProperty(:t2))" + "Declaration(ObjectProperty(:u))"
+                + "SubObjectPropertyOf(:r1 ObjectInverseOf(:s1))" + "SubObjectPropertyOf(:r1 ObjectInverseOf(:s3))"
+                + "SubObjectPropertyOf(:r2 ObjectInverseOf(:s2))" + "SubObjectPropertyOf(:r3 ObjectInverseOf(:s2))"
+                + "SubObjectPropertyOf(:r3 ObjectInverseOf(:s4))" + "SubObjectPropertyOf(ObjectInverseOf(:s1) :t1)"
+                + "SubObjectPropertyOf(ObjectInverseOf(:s2) :t1)" + "SubObjectPropertyOf(ObjectInverseOf(:s3) :t2)"
+                + "SubObjectPropertyOf(ObjectInverseOf(:s4) :t2)" + "SubObjectPropertyOf(:t1 ObjectInverseOf(:u))"
+                + "SubObjectPropertyOf(:t2 ObjectInverseOf(:u))");
+        createReasoner();
+
+        assertDirectSubObjectProperties("http://www.w3.org/2002/07/owl#bottomObjectProperty");
+        assertDirectSubObjectProperties("r1", EQ("http://www.w3.org/2002/07/owl#bottomObjectProperty"));
+        assertDirectSubObjectProperties("r2", EQ("http://www.w3.org/2002/07/owl#bottomObjectProperty"));
+        assertDirectSubObjectProperties("r3", EQ("http://www.w3.org/2002/07/owl#bottomObjectProperty"));
+        assertDirectSubObjectProperties("s1", EQInv("r1"));
+        assertDirectSubObjectProperties("s2", EQInv("r2"), EQInv("r3"));
+        assertDirectSubObjectProperties("s3", EQInv("r1"));
+        assertDirectSubObjectProperties("s4", EQInv("r3"));
+        assertDirectSubObjectProperties("t1", EQInv("s1"), EQInv("s2"));
+        assertDirectSubObjectProperties("t2", EQInv("s3"), EQInv("s4"));
+        assertDirectSubObjectProperties("u", EQInv("t1"), EQInv("t2"));
+        assertDirectSubObjectProperties("http://www.w3.org/2002/07/owl#topObjectProperty", EQInv("u"), EQ("u"));
+
+        assertDirectSubObjectPropertiesOfInverse("http://www.w3.org/2002/07/owl#bottomObjectProperty");
+        assertDirectSubObjectPropertiesOfInverse("r1", EQ("http://www.w3.org/2002/07/owl#bottomObjectProperty"));
+        assertDirectSubObjectPropertiesOfInverse("r2", EQ("http://www.w3.org/2002/07/owl#bottomObjectProperty"));
+        assertDirectSubObjectPropertiesOfInverse("r3", EQ("http://www.w3.org/2002/07/owl#bottomObjectProperty"));
+        assertDirectSubObjectPropertiesOfInverse("s1", EQ("r1"));
+        assertDirectSubObjectPropertiesOfInverse("s2", EQ("r2"), EQ("r3"));
+        assertDirectSubObjectPropertiesOfInverse("s3", EQ("r1"));
+        assertDirectSubObjectPropertiesOfInverse("s4", EQ("r3"));
+        assertDirectSubObjectPropertiesOfInverse("t1", EQ("s1"), EQ("s2"));
+        assertDirectSubObjectPropertiesOfInverse("t2", EQ("s3"), EQ("s4"));
+        assertDirectSubObjectPropertiesOfInverse("u", EQ("t1"), EQ("t2"));
+        assertDirectSubObjectPropertiesOfInverse("http://www.w3.org/2002/07/owl#topObjectProperty", EQ("u"),
+                EQInv("u"));
+
+        assertDirectSuperObjectProperties("http://www.w3.org/2002/07/owl#bottomObjectProperty", EQInv("r1"),
+                EQInv("r2"), EQInv("r3"), EQ("r1"), EQ("r2"), EQ("r3"));
+        assertDirectSuperObjectProperties("r1", EQInv("s1"), EQInv("s3"));
+        assertDirectSuperObjectProperties("r2", EQInv("s2"));
+        assertDirectSuperObjectProperties("r3", EQInv("s2"), EQInv("s4"));
+        assertDirectSuperObjectProperties("s1", EQInv("t1"));
+        assertDirectSuperObjectProperties("s2", EQInv("t1"));
+        assertDirectSuperObjectProperties("s3", EQInv("t2"));
+        assertDirectSuperObjectProperties("s4", EQInv("t2"));
+        assertDirectSuperObjectProperties("t1", EQInv("u"));
+        assertDirectSuperObjectProperties("t2", EQInv("u"));
+        assertDirectSuperObjectProperties("u", EQ("http://www.w3.org/2002/07/owl#topObjectProperty"));
+        assertDirectSuperObjectProperties("http://www.w3.org/2002/07/owl#topObjectProperty");
+
+        assertDirectSuperObjectPropertiesOfInverse("http://www.w3.org/2002/07/owl#bottomObjectProperty", EQInv("r1"),
+                EQInv("r2"), EQInv("r3"), EQ("r1"), EQ("r2"), EQ("r3"));
+        assertDirectSuperObjectPropertiesOfInverse("r1", EQ("s1"), EQ("s3"));
+        assertDirectSuperObjectPropertiesOfInverse("r2", EQ("s2"));
+        assertDirectSuperObjectPropertiesOfInverse("r3", EQ("s2"), EQ("s4"));
+        assertDirectSuperObjectPropertiesOfInverse("s1", EQ("t1"));
+        assertDirectSuperObjectPropertiesOfInverse("s2", EQ("t1"));
+        assertDirectSuperObjectPropertiesOfInverse("s3", EQ("t2"));
+        assertDirectSuperObjectPropertiesOfInverse("s4", EQ("t2"));
+        assertDirectSuperObjectPropertiesOfInverse("t1", EQ("u"));
+        assertDirectSuperObjectPropertiesOfInverse("t2", EQ("u"));
+        assertDirectSuperObjectPropertiesOfInverse("u", EQ("http://www.w3.org/2002/07/owl#topObjectProperty"));
+        assertDirectSuperObjectPropertiesOfInverse("http://www.w3.org/2002/07/owl#topObjectProperty");
+
+});
+
+// src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:765
+sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testUnknownClassHierarcyPosition()","file":"src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java","startLine":765,"endLine":771,"sha256":"cea2dc31989d7f76a43057e0040951ddcd987588559488064451fe66934da92f","assertions":2,"configuration":{"throwInconsistentOntologyException":false}}, () => {
+        loadOntologyWithAxioms("SubClassOf( owl:Thing ObjectOneOf( :ind ) )" + "ClassAssertion(:A :i)");
+        createReasoner();
+
+        assertFalse(m_reasoner.getEquivalentClasses(NS_C("D")).contains(NS_C("A")));
+        assertTrue(m_reasoner.getSuperClasses(NS_C("D"), true).containsEntity(NS_C("A")));
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:773
@@ -108,7 +533,20 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testUnknownDataty
 
         createReasoner();
         assertFalse(m_reasoner.isConsistent());
-    
+
+});
+
+// src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:786
+sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testRoleChains()","file":"src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java","startLine":786,"endLine":796,"sha256":"c5bac6931550f48c7bedc34bae08f9f81c26b04c318f5cf0e7317ba95f9d186d","assertions":1,"configuration":{"throwInconsistentOntologyException":false}}, () => {
+        loadOntologyWithAxioms("Declaration(ObjectProperty(:s1))" + "Declaration(ObjectProperty(:r))"
+                + "Declaration(ObjectProperty(:s2))"
+
+                + "SubClassOf(owl:Thing ObjectSomeValuesFrom(:r owl:Thing))"
+                + "SubObjectPropertyOf(ObjectPropertyChain(:s1 :r ObjectInverseOf(:r)) :s2)");
+
+        createReasoner();
+        assertDirectSuperObjectProperties("s1", EQ("s2"));
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:798
@@ -125,7 +563,30 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testRoleChainsWit
                 + "ObjectPropertyAssertion(:r :a :b)");
         createReasoner();
         assertFalse(m_reasoner.isConsistent());
-    
+
+});
+
+// src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:813
+sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testRoleSubsumptionWithChainsTransitiveSymmetric()","file":"src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java","startLine":813,"endLine":822,"sha256":"dba1f745d340abc5288a822c00314f28a59117eb2d4aef5fd1f2a14cb3208b16","assertions":1,"configuration":{"throwInconsistentOntologyException":false}}, () => {
+        loadOntologyWithAxioms("Declaration(ObjectProperty(:r))" + "Declaration(ObjectProperty(:p))"
+                + "Declaration(ObjectProperty(:s))" + "Declaration(ObjectProperty(:t))"
+
+                + "SubClassOf(ObjectSomeValuesFrom(:r owl:Thing) ObjectSomeValuesFrom(:s owl:Thing))"
+                + "SubObjectPropertyOf(ObjectPropertyChain(ObjectInverseOf(:r) :s) :s)" + "SubObjectPropertyOf(:s :t)"
+                + "SubObjectPropertyOf(:r :p)" + "TransitiveObjectProperty(:t)" + "SymmetricObjectProperty(:t)");
+        createReasoner();
+        assertTrue(m_reasoner.getSuperObjectProperties(NS_OP("r"), true).containsEntity(NS_OP("t")));
+
+});
+
+// src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:824
+sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testRoleSubsumption()","file":"src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java","startLine":824,"endLine":831,"sha256":"5fc92c65ad2ea2b970cac6a20e4971fa9eaf6a089df9f59fe5780645908fedaa","assertions":1,"configuration":{"throwInconsistentOntologyException":false}}, () => {
+        loadOntologyWithAxioms("ObjectPropertyDomain(:r ObjectOneOf(:a)) ObjectPropertyRange(:r ObjectOneOf(:b)) "
+                + " ObjectPropertyAssertion(:r :a :b) ObjectPropertyAssertion(:t :a :c) ObjectPropertyAssertion(:t :c :b) "
+                + " TransitiveObjectProperty(:t)");
+        createReasoner();
+        assertDirectSuperObjectProperties("r", EQ("t"));
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:1099
@@ -136,7 +597,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testDataTypeRestr
                 + "NegativeDataPropertyAssertion(:dp :a \"6\"^^xsd:unsignedInt)";
         loadReasonerWithAxioms(axioms);
         assertABoxSatisfiable(false);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:1144
@@ -146,7 +607,52 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testTransitivity(
                 + "SymmetricObjectProperty(:isSiblingOf)";
         loadReasonerWithAxioms(axioms);
         assertABoxSatisfiable(true);
-    
+
+});
+
+// src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:1152
+sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testSubAndSuperConcepts()","file":"src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java","startLine":1152,"endLine":1182,"sha256":"2b923e543218364028eb6036941a76058b058d5b1867f467734323870a05fffc","assertions":22,"configuration":{"throwInconsistentOntologyException":false}}, () => {
+        let axioms = "SubClassOf(:C :D)" + "SubClassOf(:D :E)";
+        loadReasonerWithAxioms(axioms);
+        let c = m_dataFactory.getOWLClass(IRI.create("file:/c/test.owl#C"));
+        let d = m_dataFactory.getOWLClass(IRI.create("file:/c/test.owl#D"));
+        let e = m_dataFactory.getOWLClass(IRI.create("file:/c/test.owl#E"));
+        assertTrue(m_reasoner.isEntailed(m_dataFactory.getOWLSubClassOfAxiom(c, c)));
+        assertTrue(m_reasoner.getSuperClasses(c, false).containsEntity(d));
+        assertTrue(m_reasoner.getSuperClasses(c, false).containsEntity(e));
+        assertTrue(m_reasoner.getSuperClasses(d, false).containsEntity(e));
+        assertFalse(m_reasoner.getSuperClasses(d, false).containsEntity(c));
+        assertFalse(m_reasoner.getSuperClasses(e, false).containsEntity(c));
+        assertFalse(m_reasoner.getSuperClasses(e, false).containsEntity(d));
+
+        assertFalse(m_reasoner.getSubClasses(c, false).containsEntity(d));
+        assertFalse(m_reasoner.getSubClasses(c, false).containsEntity(e));
+        assertTrue(m_reasoner.getSubClasses(d, false).containsEntity(c));
+        assertFalse(m_reasoner.getSubClasses(d, false).containsEntity(e));
+        assertTrue(m_reasoner.getSubClasses(e, false).containsEntity(c));
+        assertTrue(m_reasoner.getSubClasses(e, false).containsEntity(d));
+
+        assertTrue(m_reasoner.isEntailed(m_dataFactory.getOWLSubClassOfAxiom(c, c)));
+        assertTrue(m_reasoner.isEntailed(m_dataFactory.getOWLSubClassOfAxiom(d, d)));
+        assertTrue(m_reasoner.isEntailed(m_dataFactory.getOWLSubClassOfAxiom(e, e)));
+        assertTrue(m_reasoner.isEntailed(m_dataFactory.getOWLSubClassOfAxiom(c, d)));
+        assertTrue(m_reasoner.isEntailed(m_dataFactory.getOWLSubClassOfAxiom(c, e)));
+        assertTrue(m_reasoner.isEntailed(m_dataFactory.getOWLSubClassOfAxiom(d, e)));
+        assertFalse(m_reasoner.isEntailed(m_dataFactory.getOWLSubClassOfAxiom(d, c)));
+        assertFalse(m_reasoner.isEntailed(m_dataFactory.getOWLSubClassOfAxiom(e, c)));
+        assertFalse(m_reasoner.isEntailed(m_dataFactory.getOWLSubClassOfAxiom(e, d)));
+
+});
+
+// src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:1215
+sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testSubRolesChain()","file":"src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java","startLine":1215,"endLine":1222,"sha256":"9f8585f500a571f06ed6ecef4b30c7e2076953a9921f1f52ddf3f5589b8de2f9","assertions":2,"configuration":{"throwInconsistentOntologyException":false}}, () => {
+        let axioms = "SubObjectPropertyOf(ObjectPropertyChain(:r) :s)";
+        loadReasonerWithAxioms(axioms);
+        let r = m_dataFactory.getOWLObjectProperty(IRI.create("file:/c/test.owl#r"));
+        let s = m_dataFactory.getOWLObjectProperty(IRI.create("file:/c/test.owl#s"));
+        assertFalse(m_reasoner.getSubObjectProperties(s, true).containsEntity(s));
+        assertTrue(m_reasoner.getSubObjectProperties(s, true).containsEntity(r));
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:1253
@@ -160,7 +666,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testDomainRange()
                 + "AnnotationPropertyRange(:p6 rdf:PlainLiteral)";
         loadReasonerWithAxioms(axioms);
         assertABoxSatisfiable(true);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:1265
@@ -170,7 +676,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testDateTime2()",
                 + "ClassAssertion(:A :a)";
         loadReasonerWithAxioms(axioms);
         assertABoxSatisfiable(true);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:1290
@@ -180,7 +686,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testChains2()","f
                 + "ObjectPropertyAssertion(:q :b :c)" + "NegativeObjectPropertyAssertion(:p :a :c)";
         loadReasonerWithAxioms(axioms);
         assertABoxSatisfiable(false);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:1310
@@ -190,7 +696,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testChains4()","f
                 + "ClassAssertion(ObjectComplementOf(:A) :c)";
         loadReasonerWithAxioms(axioms);
         assertABoxSatisfiable(false);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:1318
@@ -199,7 +705,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testAnonymousIndi
                 + "ClassAssertion(ObjectComplementOf(:c) _:o)" + "ObjectPropertyAssertion( :p :i _:o )";
         loadReasonerWithAxioms(axioms);
         assertABoxSatisfiable(false);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:1325
@@ -209,7 +715,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testDateTime()","
                 + "ClassAssertion(:A :a)";
         loadReasonerWithAxioms(axioms);
         assertABoxSatisfiable(false);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:1333
@@ -219,7 +725,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testDataRanges()"
                 + "ClassAssertion(:A :a)";
         loadReasonerWithAxioms(axioms);
         assertABoxSatisfiable(true);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:1342
@@ -227,7 +733,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testBottomDataPro
         let axioms = "ClassAssertion( DataSomeValuesFrom( owl:bottomDataProperty rdfs:Literal ) :i )";
         loadReasonerWithAxioms(axioms);
         assertABoxSatisfiable(false);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:1348
@@ -238,7 +744,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testChains()","fi
                 + "NegativeObjectPropertyAssertion( :hasAunt :Stewie :Carol ) ";
         loadReasonerWithAxioms(axioms);
         assertABoxSatisfiable(false);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:1357
@@ -251,7 +757,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testHasKeysOnlyNa
                 + "SubClassOf( :Man :Person )" + "ClassAssertion( ObjectComplementOf( :Man ) :Peter )";
         loadReasonerWithAxioms(axioms);
         assertABoxSatisfiable(true);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:1368
@@ -261,7 +767,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testNegativeDataP
                 + "DataPropertyAssertion( :hasAge :Meg \"5\"^^xsd:integer )";
         loadReasonerWithAxioms(axioms);
         assertABoxSatisfiable(false);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:1376
@@ -276,7 +782,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testKeys()","file
                 + "DifferentIndividuals(:TestPatient1 :TestPatient2)";
         loadReasonerWithAxioms(axioms);
         assertABoxSatisfiable(false);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:1389
@@ -293,7 +799,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testKeysNegatedCl
                 + "DifferentIndividuals(:TestPatient1 :TestPatient2)";
         loadReasonerWithAxioms(axioms);
         assertABoxSatisfiable(false);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:1404
@@ -308,7 +814,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testNonUnaryKeys(
                 + "DataPropertyAssertion(:nationality :myCar3 \"British\")" + "DifferentIndividuals(:myCar1 :myCar2)";
         loadReasonerWithAxioms(axioms);
         assertABoxSatisfiable(false);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:1417
@@ -324,7 +830,62 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testNonUnaryKeys2
                 + "DifferentIndividuals(:myCar2 :myCar3)";
         loadReasonerWithAxioms(axioms);
         assertABoxSatisfiable(true);
-    
+
+});
+
+// src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:1481
+sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testObjectPropertyHierarchy()","file":"src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java","startLine":1481,"endLine":1502,"sha256":"23bab85d0ef5dd0eb7ef58542cd67ce2b49b45488d2b952ea94008cb32e64b56","assertions":10,"configuration":{"throwInconsistentOntologyException":false}}, () => {
+        let axioms = "SubObjectPropertyOf( :r4 :r2 ) " + "SubObjectPropertyOf( :r4 :r3 ) "
+                + "SubObjectPropertyOf( :r3 :r5 ) " + "SubObjectPropertyOf( :r5 :r3 ) "
+                + "SubObjectPropertyOf( ObjectInverseOf(:r2) ObjectInverseOf(:r1) ) "
+                + "SubObjectPropertyOf( ObjectInverseOf(:r3) ObjectInverseOf(:r1) ) "
+                + "SubObjectPropertyOf( :r4 :r1 ) " + "SubObjectPropertyOf( :r6 :r2 ) "
+                + "SubObjectPropertyOf( :r6 ObjectInverseOf(:r2) ) ";
+        loadReasonerWithAxioms(axioms);
+
+        assertEquivalentObjectProperties("r1", IRIs("r1"));
+        assertEquivalentObjectProperties("r2", IRIs("r2"));
+        assertEquivalentObjectProperties("r3", IRIs("r3", "r5"));
+        assertEquivalentObjectProperties("r4", IRIs("r4"));
+        assertEquivalentObjectProperties("r5", IRIs("r3", "r5"));
+        assertEquivalentObjectProperties("r6", IRIs("r6"));
+
+        assertDirectSuperObjectProperties("r3", EQ("r1"));
+        assertDirectSuperObjectProperties("r4", EQ("r2"), EQ("r3", "r5"));
+        assertDirectSuperObjectProperties("r5", EQ("r1"));
+        assertDirectSuperObjectProperties("r6", EQ("r2"), EQInv("r2"));
+
+});
+
+// src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:1504
+sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testSemanticObjectPropertyClassification()","file":"src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java","startLine":1504,"endLine":1509,"sha256":"c4234d7eeb384d79072185e2bcacfdb94b10da0502c40e221184aa327419d26a","assertions":1,"configuration":{"throwInconsistentOntologyException":false}}, () => {
+        let axioms = "ObjectPropertyRange( :r ObjectOneOf( :a ) ) " + "ObjectPropertyRange( :s ObjectOneOf( :a ) ) "
+                + "EquivalentClasses( ObjectSomeValuesFrom( :r owl:Thing ) ObjectSomeValuesFrom( :s owl:Thing ) ) ";
+        loadReasonerWithAxioms(axioms);
+        assertEquivalentObjectProperties("r", IRIs("s", "r"));
+
+});
+
+// src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:1511
+sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testDataPropertyHierarchy()","file":"src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java","startLine":1511,"endLine":1530,"sha256":"68720e78a64cf2ee9958060229aa4d324c0fa36d26c78ca432e051900524ec32","assertions":11,"configuration":{"throwInconsistentOntologyException":false}}, () => {
+        let axioms = "SubDataPropertyOf( :r4 :r2 ) " + "SubDataPropertyOf( :r4 :r3 ) "
+                + "SubDataPropertyOf( :r3 :r5 ) " + "SubDataPropertyOf( :r5 :r3 ) " + "SubDataPropertyOf( :r2 :r1 ) "
+                + "SubDataPropertyOf( :r3 :r1 ) " + "SubDataPropertyOf( :r4 :r1 ) " + "SubDataPropertyOf( :r6 :r2 ) ";
+        loadReasonerWithAxioms(axioms);
+
+        assertEquivalentDataProperties("r1", IRIs("r1"));
+        assertEquivalentDataProperties("r2", IRIs("r2"));
+        assertEquivalentDataProperties("r3", IRIs("r3", "r5"));
+        assertEquivalentDataProperties("r4", IRIs("r4"));
+        assertEquivalentDataProperties("r5", IRIs("r3", "r5"));
+        assertEquivalentDataProperties("r6", IRIs("r6"));
+
+        assertDirectSuperDataProperties("r2", EQ("r1"));
+        assertDirectSuperDataProperties("r3", EQ("r1"));
+        assertDirectSuperDataProperties("r4", EQ("r2"), EQ("r3", "r5"));
+        assertDirectSuperDataProperties("r5", EQ("r1"));
+        assertDirectSuperDataProperties("r6", EQ("r2"));
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:1532
@@ -337,7 +898,40 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testDataPropertyS
                 + "ClassAssertion( :A :a )";
         loadReasonerWithAxioms(axioms);
         assertFalse(m_reasoner.isConsistent());
-    
+
+});
+
+// src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:1543
+sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testSemanticDataPropertyClassification()","file":"src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java","startLine":1543,"endLine":1550,"sha256":"a214718c9a0c181c8f4e30491e132d496c4fb7fd3d54cb52e89fdec239574a2d","assertions":1,"configuration":{"throwInconsistentOntologyException":false}}, () => {
+        let axioms = "DataPropertyRange( :r xsd:nonNegativeInteger ) "
+                + "DataPropertyRange( :r xsd:nonPositiveInteger ) " + "DataPropertyRange( :s xsd:nonNegativeInteger ) "
+                + "DataPropertyRange( :s xsd:nonPositiveInteger ) "
+                + "EquivalentClasses( DataSomeValuesFrom( :r rdfs:Literal ) DataSomeValuesFrom( :s rdfs:Literal ) ) ";
+        loadReasonerWithAxioms(axioms);
+        assertEquivalentDataProperties("r", IRIs("s", "r"));
+
+});
+
+// src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:1552
+sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testComplexConceptInstanceRetrieval()","file":"src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java","startLine":1552,"endLine":1570,"sha256":"746969a1e45907ddb75ec464701f4e834117a8a80c97deba1d341d288050ecde","assertions":4,"configuration":{"throwInconsistentOntologyException":false}}, () => {
+        let axioms = "EquivalentClasses(:a ObjectSomeValuesFrom(:r :b)) "
+                + "EquivalentClasses(:c ObjectSomeValuesFrom(:r :d)) " + "SubClassOf(:b :e) " + "SubClassOf(:d :e) "
+                + "ClassAssertion(:a :i1) " + "ClassAssertion(:c :i2) " + "ObjectPropertyAssertion(:r :i3 :i4) "
+                + "ClassAssertion(:e :i4) ";
+        loadReasonerWithAxioms(axioms);
+
+        let df = OWLManager.createOWLOntologyManager().getOWLDataFactory();
+        let r = df.getOWLObjectProperty(IRI.create("file:/c/test.owl#r"));
+        let a = df.getOWLClass(IRI.create("file:/c/test.owl#a"));
+        let b = df.getOWLClass(IRI.create("file:/c/test.owl#b"));
+        let e = df.getOWLClass(IRI.create("file:/c/test.owl#e"));
+        let some_r_b = df.getOWLObjectSomeValuesFrom(r, b);
+        let some_r_e = df.getOWLObjectSomeValuesFrom(r, e);
+        assertInstancesOf(a, false, IRIs("i1"));
+        assertInstancesOf(some_r_b, false, IRIs("i1"));
+        assertInstancesOf(some_r_e, false, IRIs("i1", "i2", "i3"));
+        assertInstancesOf(some_r_e, true, IRIs("i3"));
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:1572
@@ -348,7 +942,44 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testWidmann1()","
                 + "SubClassOf(owl:Thing ObjectAllValuesFrom(:a- ObjectAllValuesFrom(:a- ObjectAllValuesFrom(:b ObjectAllValuesFrom(:b- :p))))) ";
         loadReasonerWithAxioms(axioms);
         assertABoxSatisfiable(false);
-    
+
+});
+
+// src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:1581
+sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testWidmann2()","file":"src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java","startLine":1581,"endLine":1594,"sha256":"02df975a970ab82a4bd2dbdf806f6ebd62ac91828bc96a2f1e1a0d60f9452a0e","assertions":1,"configuration":{"throwInconsistentOntologyException":false}}, () => {
+        // <r>q;
+        // <r->[r-][r][r][r]p
+        let axioms = "SubClassOf(owl:Thing ObjectSomeValuesFrom(:r :q)) " + "InverseObjectProperties(:r :r-)"
+                + "SubClassOf(owl:Thing ObjectSomeValuesFrom(:r- ObjectAllValuesFrom(:r- ObjectAllValuesFrom(:r ObjectAllValuesFrom(:r ObjectAllValuesFrom(:r :p)))))) ";
+        loadReasonerWithAxioms(axioms);
+
+        let df = OWLManager.createOWLOntologyManager().getOWLDataFactory();
+        let p = df.getOWLClass(IRI.create("file:/c/test.owl#p"));
+        let invr = df.getOWLObjectProperty(IRI.create("file:/c/test.owl#r-"));
+
+        let desc = df.getOWLObjectSomeValuesFrom(invr, df.getOWLObjectComplementOf(p));
+        assertSatisfiable(desc, false);
+
+});
+
+// src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:1596
+sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testWidmann3()","file":"src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java","startLine":1596,"endLine":1612,"sha256":"c952bb8c1b8374a27b48383f0ad7af99330ce6fd6033e0cee04be59570535b03","assertions":2,"configuration":{"throwInconsistentOntologyException":false}}, () => {
+        // <r-><r>[r]<r->~p;
+        // <r-><r>p;
+        // <r->[r-]<r-><r->[r][r]p;
+        // [r]<r>[r-]<r>[r-][r]p
+        let axioms = "InverseObjectProperties(:r :r-)"
+                + "SubClassOf(owl:Thing ObjectSomeValuesFrom(:r- ObjectSomeValuesFrom(:r ObjectAllValuesFrom(:r ObjectSomeValuesFrom(:r- ObjectComplementOf(:p)))))) "
+                + "SubClassOf(owl:Thing ObjectSomeValuesFrom(:r- ObjectSomeValuesFrom(:r :p))) "
+                + "SubClassOf(owl:Thing ObjectSomeValuesFrom(:r- ObjectAllValuesFrom(:r- ObjectSomeValuesFrom(:r- ObjectSomeValuesFrom(:r- ObjectAllValuesFrom(:r ObjectAllValuesFrom(:r :p))))))) "
+                + "SubClassOf(owl:Thing ObjectAllValuesFrom(:r ObjectSomeValuesFrom(:r ObjectAllValuesFrom(:r- ObjectSomeValuesFrom(:r ObjectAllValuesFrom(:r- ObjectAllValuesFrom(:r :p))))))) ";
+        loadReasonerWithAxioms(axioms);
+
+        assertABoxSatisfiable(false);
+        let df = OWLManager.createOWLOntologyManager().getOWLDataFactory();
+        let desc = df.getOWLThing();
+        assertSatisfiable(desc, false);
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:1614
@@ -357,7 +988,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testReflexivity()
                 + "ClassAssertion(owl:Thing :a)";
         loadReasonerWithAxioms(axioms);
         assertABoxSatisfiable(false);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:1621
@@ -366,7 +997,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testNegProperties
                 + "TransitiveObjectProperty(:r) " + "NegativeObjectPropertyAssertion(:r :a :c)";
         loadReasonerWithAxioms(axioms);
         assertABoxSatisfiable(false);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:1628
@@ -374,7 +1005,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testIrreflexivity
         let axioms = "IrreflexiveObjectProperty(:r) " + "ObjectPropertyAssertion(:r :a :a)";
         loadReasonerWithAxioms(axioms);
         assertABoxSatisfiable(false);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:1634
@@ -383,7 +1014,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testRoleDisjointn
                 + "ObjectPropertyAssertion(:s :a :b)";
         loadReasonerWithAxioms(axioms);
         assertABoxSatisfiable(false);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:1641
@@ -392,7 +1023,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testRoleDisjointn
                 + "ObjectPropertyAssertion(:t :a :b)";
         loadReasonerWithAxioms(axioms);
         assertABoxSatisfiable(false);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:1648
@@ -403,7 +1034,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testRoleDisjointn
                 + "SubObjectPropertyOf(:s :f)";
         loadReasonerWithAxioms(axioms);
         assertABoxSatisfiable(false);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:1657
@@ -412,7 +1043,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testExistsSelf1()
                 + "ClassAssertion(ObjectHasSelf(:r) :a)";
         loadReasonerWithAxioms(axioms);
         assertABoxSatisfiable(false);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:1664
@@ -423,7 +1054,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testExistsSelf2()
                 + "ClassAssertion(ObjectAllValuesFrom(:r " + "ObjectHasSelf(:r)) :a)";
         loadReasonerWithAxioms(axioms);
         assertABoxSatisfiable(true);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:1673
@@ -432,7 +1063,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testAsymmetry()",
                 + "ObjectPropertyAssertion(:as :b :a) " + "ObjectPropertyAssertion(:r :a :b)";
         loadReasonerWithAxioms(axioms);
         assertABoxSatisfiable(false);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:1680
@@ -440,7 +1071,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testSatisfiabilit
         let axioms = "ClassAssertion(:C :a) " + "ClassAssertion(ObjectComplementOf(:C) :a)";
         loadReasonerWithAxioms(axioms);
         assertABoxSatisfiable(false);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:1686
@@ -448,7 +1079,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testSatisfiabilit
         let axioms = "SubClassOf(owl:Thing :C) " + "SubClassOf(owl:Thing " + "ObjectComplementOf(:C))";
         loadReasonerWithAxioms(axioms);
         assertABoxSatisfiable(false);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:1692
@@ -459,7 +1090,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testSatisfiabilit
                 + "ObjectComplementOf(:Grandchild) :peter)";
         loadReasonerWithAxioms(axioms);
         assertABoxSatisfiable(false);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:1701
@@ -468,7 +1099,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testSatisfiabilit
                 + "SubClassOf(owl:Thing ObjectSomeValuesFrom(:R :C)) " + "ClassAssertion(ObjectComplementOf(:C) :b)";
         loadReasonerWithAxioms(axioms);
         assertABoxSatisfiable(false);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:1722
@@ -479,7 +1110,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testSubsumption1(
         assertSubsumedBy("Animal", "Student", false);
         assertSubsumedBy("Student", "Dog", false);
         assertSubsumedBy("Dog", "Student", false);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:1731
@@ -489,7 +1120,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testSubsumption2(
         loadReasonerWithAxioms(axioms);
         assertSubsumedBy("A", "B", true);
         assertSubsumedBy("B", "A", false);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:1739
@@ -499,7 +1130,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testSubsumption3(
         loadReasonerWithAxioms(axioms);
         assertSubsumedBy("A", "B", true);
         assertSubsumedBy("B", "A", true);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:1747
@@ -516,7 +1147,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testHeinsohnTBox1
         assertSatisfiable("complex2", false);
         assertSatisfiable("complex3", false);
         assertSatisfiable("c1", false);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:1762
@@ -529,7 +1160,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testHeinsohnTBox2
         loadReasonerWithAxioms(axioms);
         assertSatisfiable("complex1", false);
         assertSatisfiable("complex2", false);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:1773
@@ -545,7 +1176,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testHeinsohnTBox3
                 + "ObjectMaxCardinality(1 :r) " + "ObjectMaxCardinality(1 :s)))";
         loadReasonerWithAxioms(axioms);
         assertSatisfiable("complex1", false);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:1787
@@ -557,7 +1188,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testHeinsohnTBox3
                 + "))";
         loadReasonerWithAxioms(axioms);
         assertSatisfiable("complex1", false);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:1797
@@ -614,7 +1245,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testHeinsohnTBox3
         assertSubsumedBy("complex2a", "complex2b", true);
         assertSubsumedBy("complex3a", "complex3b", true);
         assertSubsumedBy("complex4a", "complex4b", true);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:1852
@@ -626,7 +1257,261 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testHeinsohnTBox3
         + "SubClassOf(owl:Thing ObjectUnionOf(ObjectMinCardinality(2 :r :C) ObjectMinCardinality(2 :r :D) :B))";
         loadReasonerWithAxioms(buffer);
         assertSubsumedBy("A", "B", true);
-    
+
+});
+
+// src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:1862
+sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testHeinsohnTBox4a()","file":"src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java","startLine":1862,"endLine":1873,"sha256":"36ddbad2f1c0e258e4790a0ea4b7dbac65a3cac40e151ad488b4c721d8080102","assertions":1,"configuration":{"throwInconsistentOntologyException":false}}, () => {
+        // Tests role restrictions
+        loadReasonerWithAxioms("");
+        let df = OWLManager.createOWLOntologyManager().getOWLDataFactory();
+        let D = df.getOWLClass(IRI.create("file:/c/test.owl#D"));
+        let E = df.getOWLClass(IRI.create("file:/c/test.owl#E"));
+        let r = df.getOWLObjectProperty(IRI.create("file:/c/test.owl#r"));
+        let desc1 = df.getOWLObjectIntersectionOf(df.getOWLObjectAllValuesFrom(r, D),
+                df.getOWLObjectAllValuesFrom(r, df.getOWLObjectUnionOf(df.getOWLObjectComplementOf(D), E)));
+        let desc2 = df.getOWLObjectAllValuesFrom(r, E);
+        assertSubsumedBy(desc1, desc2, true);
+
+});
+
+// src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:1875
+sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testHeinsohnTBox4b()","file":"src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java","startLine":1875,"endLine":1890,"sha256":"8962fdc9ac0ce40793b45d464e9407a02b4cc1b2718ea021d8648f35bf792108","assertions":1,"configuration":{"throwInconsistentOntologyException":false}}, () => {
+        // Tests role restrictions
+        let buffer = "DisjointClasses(:C :D)";
+        loadReasonerWithAxioms(buffer);
+        let df = OWLManager.createOWLOntologyManager().getOWLDataFactory();
+        let C = df.getOWLClass(IRI.create("file:/c/test.owl#C"));
+        let D = df.getOWLClass(IRI.create("file:/c/test.owl#D"));
+        let r = df.getOWLObjectProperty(IRI.create("file:/c/test.owl#r"));
+        let s = df.getOWLObjectProperty(IRI.create("file:/c/test.owl#s"));
+        let desc1 = df.getOWLObjectIntersectionOf(
+                df.getOWLObjectAllValuesFrom(r,
+                        df.getOWLObjectUnionOf(df.getOWLObjectComplementOf(df.getOWLObjectMinCardinality(2, s)), C)),
+                df.getOWLObjectAllValuesFrom(r, D));
+        let desc2 = df.getOWLObjectAllValuesFrom(r, df.getOWLObjectMaxCardinality(1, s));
+        assertSubsumedBy(desc1, desc2, true);
+
+});
+
+// src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:1892
+sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testHeinsohnTBox7()","file":"src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java","startLine":1892,"endLine":1903,"sha256":"12b3ec757235774b192f705b23fa0c4d68b94169f561d99ce7ecd9a64915788e","assertions":1,"configuration":{"throwInconsistentOntologyException":false}}, () => {
+        // Tests inverse roles
+        loadReasonerWithAxioms("");
+        let df = OWLManager.createOWLOntologyManager().getOWLDataFactory();
+        let A = df.getOWLClass(IRI.create("file:/c/test.owl#A"));
+        let r = df.getOWLObjectProperty(IRI.create("file:/c/test.owl#r"));
+        let invr = df.getOWLObjectInverseOf(r);
+        let desc1 = df.getOWLObjectIntersectionOf(
+                df.getOWLObjectAllValuesFrom(r, df.getOWLObjectAllValuesFrom(invr, A)),
+                df.getOWLObjectSomeValuesFrom(r, df.getOWLThing()));
+        assertSubsumedBy(desc1, A, true);
+
+});
+
+// src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:1905
+sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testIanT1a()","file":"src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java","startLine":1905,"endLine":1922,"sha256":"b88f749ec2cd18b96971b0a403025c5eb358e3624de9d3d7a16792945b060354","assertions":1,"configuration":{"throwInconsistentOntologyException":false}}, () => {
+        let buffer = "SubClassOf(:p1 ObjectComplementOf(ObjectUnionOf(:p2 :p3 :p4 :p5)))"
+        +"SubClassOf(:p2 ObjectComplementOf(ObjectUnionOf(:p3 :p4 :p5)))"
+        +"SubClassOf(:p3 ObjectComplementOf(ObjectUnionOf(:p4 :p5)))"
+        +"SubClassOf(:p4 ObjectComplementOf(:p5))";
+        loadReasonerWithAxioms(buffer);
+
+        let df = OWLManager.createOWLOntologyManager().getOWLDataFactory();
+        let p1 = df.getOWLClass(IRI.create("file:/c/test.owl#p1"));
+        let p2 = df.getOWLClass(IRI.create("file:/c/test.owl#p2"));
+        let p3 = df.getOWLClass(IRI.create("file:/c/test.owl#p3"));
+        let r = df.getOWLObjectProperty(IRI.create("file:/c/test.owl#r"));
+
+        let desc1 = df.getOWLObjectIntersectionOf(df.getOWLObjectSomeValuesFrom(r, p1),
+                df.getOWLObjectSomeValuesFrom(r, p2), df.getOWLObjectSomeValuesFrom(r, p3),
+                df.getOWLObjectMaxCardinality(2, r));
+        assertSatisfiable(desc1, false);
+
+});
+
+// src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:1924
+sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testIanT1b()","file":"src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java","startLine":1924,"endLine":1939,"sha256":"8dcb8fef89ef99ddceaa386af5acf2dfa1aee70e492f0afb2bb0caa75c1f5f5e","assertions":1,"configuration":{"throwInconsistentOntologyException":false}}, () => {
+        let buffer = "SubClassOf(:p1 ObjectComplementOf(ObjectUnionOf(:p2 :p3 :p4 :p5)))"
+        +"SubClassOf(:p2 ObjectComplementOf(ObjectUnionOf(:p3 :p4 :p5)))"
+        +"SubClassOf(:p3 ObjectComplementOf(ObjectUnionOf(:p4 :p5)))"
+        +"SubClassOf(:p4 ObjectComplementOf(:p5))";
+        loadReasonerWithAxioms(buffer);
+
+        let df = OWLManager.createOWLOntologyManager().getOWLDataFactory();
+        let p1 = df.getOWLClass(IRI.create("file:/c/test.owl#p1"));
+        let r = df.getOWLObjectProperty(IRI.create("file:/c/test.owl#r"));
+        let invr = df.getOWLObjectInverseOf(r);
+
+        let desc1 = df.getOWLObjectSomeValuesFrom(invr, df.getOWLObjectIntersectionOf(
+                df.getOWLObjectSomeValuesFrom(r, p1), df.getOWLObjectMaxCardinality(1, r, p1)));
+        assertSatisfiable(desc1, true);
+
+});
+
+// src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:1941
+sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testIanT1c()","file":"src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java","startLine":1941,"endLine":1958,"sha256":"a5c11497b3ae50463da8e14d86331dc4b0fd685bf9b80f32e9300e92e47527d3","assertions":1,"configuration":{"throwInconsistentOntologyException":false}}, () => {
+        let buffer = "SubClassOf(:p1 ObjectComplementOf(ObjectUnionOf(:p2 :p3 :p4 :p5)))"
+        +"SubClassOf(:p2 ObjectComplementOf(ObjectUnionOf(:p3 :p4 :p5)))"
+        +"SubClassOf(:p3 ObjectComplementOf(ObjectUnionOf(:p4 :p5)))"
+        +"SubClassOf(:p4 ObjectComplementOf(:p5))";
+        loadReasonerWithAxioms(buffer);
+
+        let df = OWLManager.createOWLOntologyManager().getOWLDataFactory();
+        let p1 = df.getOWLClass(IRI.create("file:/c/test.owl#p1"));
+        let p2 = df.getOWLClass(IRI.create("file:/c/test.owl#p2"));
+        let r = df.getOWLObjectProperty(IRI.create("file:/c/test.owl#r"));
+        let invr = df.getOWLObjectInverseOf(r);
+
+        let desc1 = df.getOWLObjectIntersectionOf(p2,
+                df.getOWLObjectSomeValuesFrom(invr, df.getOWLObjectIntersectionOf(df.getOWLObjectSomeValuesFrom(r, p1),
+                        df.getOWLObjectMaxCardinality(1, r))));
+        assertSatisfiable(desc1, false);
+
+});
+
+// src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:1960
+sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testIanT2()","file":"src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java","startLine":1960,"endLine":1982,"sha256":"0ea7ddcecb8e6a3bbc42853fe9c439647bf755a90b6223380819ac89ac9ff67f","assertions":2,"configuration":{"throwInconsistentOntologyException":false}}, () => {
+        let buffer = "SubObjectPropertyOf(:r :f1)"
+        +"SubObjectPropertyOf(:r :f2)"
+        +"SubClassOf(:p1 ObjectComplementOf(:p2))"
+        +"FunctionalObjectProperty(:f1)"
+        +"FunctionalObjectProperty(:f2)";
+        loadReasonerWithAxioms(buffer);
+
+        let df = OWLManager.createOWLOntologyManager().getOWLDataFactory();
+        let p1 = df.getOWLClass(IRI.create("file:/c/test.owl#p1"));
+        let p2 = df.getOWLClass(IRI.create("file:/c/test.owl#p2"));
+        let r = df.getOWLObjectProperty(IRI.create("file:/c/test.owl#r"));
+        let f1 = df.getOWLObjectProperty(IRI.create("file:/c/test.owl#f1"));
+        let f2 = df.getOWLObjectProperty(IRI.create("file:/c/test.owl#f2"));
+
+        let desc1 = df.getOWLObjectIntersectionOf(df.getOWLObjectSomeValuesFrom(f1, p1),
+                df.getOWLObjectSomeValuesFrom(f2, p2));
+        assertSatisfiable(desc1, true);
+
+        desc1 = df.getOWLObjectIntersectionOf(df.getOWLObjectSomeValuesFrom(f1, p1),
+                df.getOWLObjectSomeValuesFrom(f2, p2), df.getOWLObjectSomeValuesFrom(r, df.getOWLThing()));
+        assertSatisfiable(desc1, false);
+
+});
+
+// src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:1984
+sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testIanT3()","file":"src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java","startLine":1984,"endLine":2050,"sha256":"6750e64141dd71a367e435de9dc1945c51165e5b7f81a82c8c22fab6600d1b7a","assertions":6,"configuration":{"throwInconsistentOntologyException":false}}, () => {
+        let buffer = "SubClassOf(:p1 ObjectComplementOf(ObjectUnionOf(:p2 :p3 :p4 :p5)))"
+        +"SubClassOf(:p2 ObjectComplementOf(ObjectUnionOf(:p3 :p4 :p5)))"
+        +"SubClassOf(:p3 ObjectComplementOf(ObjectUnionOf(:p4 :p5)))"
+        +"SubClassOf(:p4 ObjectComplementOf(:p5))";
+        loadReasonerWithAxioms(buffer);
+
+        let df = OWLManager.createOWLOntologyManager().getOWLDataFactory();
+        let p = df.getOWLClass(IRI.create("file:/c/test.owl#p"));
+        let p1 = df.getOWLClass(IRI.create("file:/c/test.owl#p1"));
+        let p2 = df.getOWLClass(IRI.create("file:/c/test.owl#p2"));
+        let p3 = df.getOWLClass(IRI.create("file:/c/test.owl#p3"));
+        let p4 = df.getOWLClass(IRI.create("file:/c/test.owl#p4"));
+        let p5 = df.getOWLClass(IRI.create("file:/c/test.owl#p5"));
+        let r = df.getOWLObjectProperty(IRI.create("file:/c/test.owl#r"));
+
+        let desc = df.getOWLObjectIntersectionOf(df.getOWLObjectSomeValuesFrom(r, p1),
+                df.getOWLObjectSomeValuesFrom(r, p2), df.getOWLObjectSomeValuesFrom(r, p3),
+                df.getOWLObjectSomeValuesFrom(r, df.getOWLObjectIntersectionOf(p1, p)),
+                df.getOWLObjectSomeValuesFrom(r, df.getOWLObjectIntersectionOf(p2, p)),
+                df.getOWLObjectSomeValuesFrom(r, df.getOWLObjectIntersectionOf(p3, p)),
+                df.getOWLObjectMaxCardinality(3, r));
+        assertSatisfiable(desc, true);
+
+        desc = df.getOWLObjectIntersectionOf(df.getOWLObjectSomeValuesFrom(r, p1), df.getOWLObjectSomeValuesFrom(r, p2),
+                df.getOWLObjectSomeValuesFrom(r, p3), df.getOWLObjectSomeValuesFrom(r, p4),
+                df.getOWLObjectSomeValuesFrom(r, df.getOWLObjectIntersectionOf(p1, p)),
+                df.getOWLObjectSomeValuesFrom(r, df.getOWLObjectIntersectionOf(p2, p)),
+                df.getOWLObjectSomeValuesFrom(r, df.getOWLObjectIntersectionOf(p3, p)),
+                df.getOWLObjectMaxCardinality(3, r));
+        assertSatisfiable(desc, false);
+
+        desc = df.getOWLObjectIntersectionOf(df.getOWLObjectSomeValuesFrom(r, p1), df.getOWLObjectSomeValuesFrom(r, p2),
+                df.getOWLObjectSomeValuesFrom(r, p3), df.getOWLObjectSomeValuesFrom(r, p4),
+                df.getOWLObjectMaxCardinality(3, r));
+        assertSatisfiable(desc, false);
+
+        desc = df.getOWLObjectIntersectionOf(df.getOWLObjectSomeValuesFrom(r, p1), df.getOWLObjectSomeValuesFrom(r, p2),
+                df.getOWLObjectSomeValuesFrom(r, p3), df.getOWLObjectSomeValuesFrom(r, p4),
+                df.getOWLObjectSomeValuesFrom(r, df.getOWLObjectIntersectionOf(p1, p)),
+                df.getOWLObjectSomeValuesFrom(r, df.getOWLObjectIntersectionOf(p2, p)),
+                df.getOWLObjectSomeValuesFrom(r, df.getOWLObjectIntersectionOf(p3, p)),
+                df.getOWLObjectSomeValuesFrom(r, df.getOWLObjectIntersectionOf(p4, p)),
+                df.getOWLObjectMaxCardinality(4, r));
+        assertSatisfiable(desc, true);
+
+        desc = df.getOWLObjectIntersectionOf(df.getOWLObjectSomeValuesFrom(r, p1), df.getOWLObjectSomeValuesFrom(r, p2),
+                df.getOWLObjectSomeValuesFrom(r, p3), df.getOWLObjectSomeValuesFrom(r, p4),
+                df.getOWLObjectSomeValuesFrom(r, p5),
+                df.getOWLObjectSomeValuesFrom(r, df.getOWLObjectIntersectionOf(p1, p)),
+                df.getOWLObjectSomeValuesFrom(r, df.getOWLObjectIntersectionOf(p2, p)),
+                df.getOWLObjectSomeValuesFrom(r, df.getOWLObjectIntersectionOf(p3, p)),
+                df.getOWLObjectSomeValuesFrom(r, df.getOWLObjectIntersectionOf(p4, p)),
+                df.getOWLObjectMaxCardinality(4, r));
+        assertSatisfiable(desc, false);
+
+        desc = df.getOWLObjectIntersectionOf(df.getOWLObjectSomeValuesFrom(r, p1), df.getOWLObjectSomeValuesFrom(r, p2),
+                df.getOWLObjectSomeValuesFrom(r, p3), df.getOWLObjectSomeValuesFrom(r, p4),
+                df.getOWLObjectSomeValuesFrom(r, p5),
+                df.getOWLObjectSomeValuesFrom(r, df.getOWLObjectIntersectionOf(p1, p)),
+                df.getOWLObjectSomeValuesFrom(r, df.getOWLObjectIntersectionOf(p2, p)),
+                df.getOWLObjectSomeValuesFrom(r, df.getOWLObjectIntersectionOf(p3, p)),
+                df.getOWLObjectSomeValuesFrom(r, df.getOWLObjectIntersectionOf(p4, p)),
+                df.getOWLObjectSomeValuesFrom(r, df.getOWLObjectIntersectionOf(p5, p)),
+                df.getOWLObjectMaxCardinality(5, r));
+        assertSatisfiable(desc, true);
+
+});
+
+// src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:2052
+sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testIanT4()","file":"src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java","startLine":2052,"endLine":2075,"sha256":"0aa52fc4d2e7319f76f570a45d7756aaf246c028bd51549ca9822a1d69a6140e","assertions":1,"configuration":{"throwInconsistentOntologyException":false}}, () => {
+        let buffer = "TransitiveObjectProperty(:p)"
+        +"InverseObjectProperties(:r :r-)"
+        +"InverseObjectProperties(:p :p-)"
+        +"InverseObjectProperties(:s :s-)"
+        +"EquivalentClasses(:c ObjectAllValuesFrom(:r- ObjectAllValuesFrom(:p- ObjectAllValuesFrom(:s- ObjectComplementOf(:a)))))";
+        loadReasonerWithAxioms(buffer);
+
+        let df = OWLManager.createOWLOntologyManager().getOWLDataFactory();
+        let a = df.getOWLClass(IRI.create("file:/c/test.owl#a"));
+        let c = df.getOWLClass(IRI.create("file:/c/test.owl#c"));
+        let r = df.getOWLObjectProperty(IRI.create("file:/c/test.owl#r"));
+        let s = df.getOWLObjectProperty(IRI.create("file:/c/test.owl#s"));
+        let p = df.getOWLObjectProperty(IRI.create("file:/c/test.owl#p"));
+
+        let desc = df.getOWLObjectIntersectionOf(a,
+                df.getOWLObjectSomeValuesFrom(s,
+                        df.getOWLObjectIntersectionOf(df.getOWLObjectSomeValuesFrom(r, df.getOWLThing()),
+                                df.getOWLObjectSomeValuesFrom(p, df.getOWLThing()), df.getOWLObjectAllValuesFrom(r, c),
+                                df.getOWLObjectAllValuesFrom(p, df.getOWLObjectSomeValuesFrom(r, df.getOWLThing())),
+                                df.getOWLObjectAllValuesFrom(p, df.getOWLObjectSomeValuesFrom(p, df.getOWLThing())),
+                                df.getOWLObjectAllValuesFrom(p, df.getOWLObjectAllValuesFrom(r, c)))));
+        assertSatisfiable(desc, false);
+
+});
+
+// src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:2077
+sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testIanT5()","file":"src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java","startLine":2077,"endLine":2094,"sha256":"f1a48e49f9a32b13846e089729b156d53ff15410f4630655db544f2e6b9808d1","assertions":1,"configuration":{"throwInconsistentOntologyException":false}}, () => {
+        let buffer = "InverseObjectProperties(:r :r-)"
+        +"InverseObjectProperties(:f :f-)"
+        +"TransitiveObjectProperty(:r)"
+        +"SubObjectPropertyOf(:f :r)"
+        +"FunctionalObjectProperty(:f)";
+        loadReasonerWithAxioms(buffer);
+
+        let df = OWLManager.createOWLOntologyManager().getOWLDataFactory();
+        let a = df.getOWLClass(IRI.create("file:/c/test.owl#a"));
+        let invr = df.getOWLObjectProperty(IRI.create("file:/c/test.owl#r-"));
+        let invf = df.getOWLObjectProperty(IRI.create("file:/c/test.owl#f-"));
+
+        let desc = df.getOWLObjectIntersectionOf(df.getOWLObjectComplementOf(a),
+                df.getOWLObjectSomeValuesFrom(invf, a),
+                df.getOWLObjectAllValuesFrom(invr, df.getOWLObjectSomeValuesFrom(invf, a)));
+        assertSatisfiable(desc, true);
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:2096
@@ -648,7 +1533,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testIanT6()","fil
                 m_dataFactory.getOWLObjectSomeValuesFrom(invf, d),
                 m_dataFactory.getOWLObjectAllValuesFrom(invr, m_dataFactory.getOWLObjectSomeValuesFrom(invf, d)));
         assertSatisfiable(desc, false);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:2116
@@ -668,7 +1553,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testIanT7a()","fi
                         m_dataFactory.getOWLObjectAllValuesFrom(invr, m_dataFactory.getOWLObjectComplementOf(p1))))));
         // [and p1 [some r [some r [and p1 [all r- [not p1]]]]]]
         assertSatisfiable(desc, false);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:2134
@@ -696,7 +1581,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testIanT7b()","fi
                                                                 m_dataFactory.getOWLObjectAllValuesFrom(r, p1)))))));
 
         assertSatisfiable(desc, true);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:2160
@@ -716,7 +1601,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testIanT7c()","fi
                 m_dataFactory.getOWLObjectIntersectionOf(p1, m_dataFactory.getOWLObjectAllValuesFrom(invf,
                         m_dataFactory.getOWLObjectSomeValuesFrom(f, m_dataFactory.getOWLObjectComplementOf(p1)))));
         assertSatisfiable(desc, false);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:2178
@@ -739,7 +1624,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testIanT8a()","fi
                         m_dataFactory.getOWLObjectAllValuesFrom(r1, m_dataFactory.getOWLObjectComplementOf(p)))));
 
         assertSatisfiable(desc, true);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:2199
@@ -761,7 +1646,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testIanT8()","fil
                 m_dataFactory.getOWLObjectSomeValuesFrom(r, m_dataFactory.getOWLObjectAllValuesFrom(invr,
                         m_dataFactory.getOWLObjectAllValuesFrom(r1, m_dataFactory.getOWLObjectComplementOf(p)))));
         assertSatisfiable(desc, false);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:2219
@@ -786,7 +1671,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testIanT9()","fil
         let desc = m_dataFactory.getOWLObjectIntersectionOf(itr, m_dataFactory
                 .getOWLObjectAllValuesFrom(descendant, m_dataFactory.getOWLObjectSomeValuesFrom(invsuccessor, root)));
         assertSatisfiable(desc, false);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:2242
@@ -838,7 +1723,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testIanT10()","fi
                                 m_dataFactory.getOWLObjectAllValuesFrom(invf1,
                                         m_dataFactory.getOWLObjectSomeValuesFrom(s, m_dataFactory.getOWLThing())))));
         assertSatisfiable(desc, false);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:2292
@@ -859,7 +1744,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testIanT11()","fi
                 m_dataFactory.getOWLObjectSomeValuesFrom(s, p));
 
         assertSatisfiable(desc, false);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:2311
@@ -884,7 +1769,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testIanT12()","fi
                                         m_dataFactory.getOWLObjectAllValuesFrom(s, p)))));
 
         assertSatisfiable(desc, false);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:2334
@@ -926,7 +1811,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testIanT13()","fi
         desc = m_dataFactory.getOWLObjectIntersectionOf(m_dataFactory.getOWLObjectIntersectionOf(a3c, a2, a1),
                 m_dataFactory.getOWLObjectComplementOf(m_dataFactory.getOWLObjectIntersectionOf(a3c, a2, a1)));
         assertSatisfiable(desc, false);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:2374
@@ -941,7 +1826,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testIanFact1()","
         let desc = m_dataFactory.getOWLObjectUnionOf(m_dataFactory.getOWLObjectIntersectionOf(a, b),
                 m_dataFactory.getOWLObjectIntersectionOf(a, c), m_dataFactory.getOWLObjectIntersectionOf(b, c));
         assertSatisfiable(desc, false);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:2387
@@ -951,7 +1836,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testIanFact2()","
         loadReasonerWithAxioms(buffer);
 
         assertSubsumedBy("c", "d", true);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:2395
@@ -974,7 +1859,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testIanFact3()","
                 m_dataFactory.getOWLObjectSomeValuesFrom(f2, m_dataFactory.getOWLObjectComplementOf(p1)),
                 m_dataFactory.getOWLObjectSomeValuesFrom(f3, p2));
         assertSatisfiable(desc, false);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:2416
@@ -1011,7 +1896,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testIanFact4()","
                 m_dataFactory.getOWLObjectSomeValuesFrom(rx4a, c2));
         desc2 = m_dataFactory.getOWLObjectSomeValuesFrom(rx3a, m_dataFactory.getOWLObjectIntersectionOf(c1, c2));
         assertSubsumedBy(desc1, desc2, false);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:2451
@@ -1028,7 +1913,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testIanBug1b()","
         let desc = m_dataFactory.getOWLObjectIntersectionOf(m_dataFactory.getOWLObjectComplementOf(c), a,
                 m_dataFactory.getOWLObjectComplementOf(b), d);
         assertSatisfiable(desc, false);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:2466
@@ -1052,7 +1937,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testIanBug3()","f
                 m_dataFactory.getOWLObjectMaxCardinality(4, r),
                 m_dataFactory.getOWLObjectMaxCardinality(2, r, m_dataFactory.getOWLObjectIntersectionOf(c, d)));
         assertSatisfiable(desc, true);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:2488
@@ -1076,7 +1961,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testIanBug4()","f
                 m_dataFactory.getOWLObjectSomeValuesFrom(r, m_dataFactory.getOWLObjectSomeValuesFrom(r, c)),
                 m_dataFactory.getOWLObjectAllValuesFrom(r, m_dataFactory.getOWLObjectComplementOf(c)));
         assertSatisfiable(desc, false);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:2510
@@ -1095,7 +1980,37 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testIanBug5()","f
                 m_dataFactory.getOWLObjectAllValuesFrom(r1, p), m_dataFactory.getOWLObjectSomeValuesFrom(r2,
                         m_dataFactory.getOWLObjectSomeValuesFrom(r1, m_dataFactory.getOWLObjectComplementOf(p))));
         assertSatisfiable(desc, false);
-    
+
+});
+
+// src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:2527
+sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testIanBug6()","file":"src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java","startLine":2527,"endLine":2553,"sha256":"180469b2872d1b0493210db81ead2a6002ce718f51da6d702ceb23e42fe61e39","assertions":2,"configuration":{"throwInconsistentOntologyException":false}}, () => {
+        let buffer = "SubObjectPropertyOf(:S1 :R)"
+        +"TransitiveObjectProperty(:S1)"
+        +"SubObjectPropertyOf(:S2 :R)"
+        +"TransitiveObjectProperty(:S2)"
+        +"SubObjectPropertyOf(:P :S1)"
+        +"SubObjectPropertyOf(:P :S2)";
+        loadReasonerWithAxioms(buffer);
+
+        let C = m_dataFactory.getOWLClass(IRI.create("file:/c/test.owl#C"));
+        let R = m_dataFactory.getOWLObjectProperty(IRI.create("file:/c/test.owl#R"));
+        let P = m_dataFactory.getOWLObjectProperty(IRI.create("file:/c/test.owl#P"));
+        let S1 = m_dataFactory.getOWLObjectProperty(IRI.create("file:/c/test.owl#S1"));
+        let S2 = m_dataFactory.getOWLObjectProperty(IRI.create("file:/c/test.owl#S2"));
+
+        // [and [all R C] [some P [some S1 [not C]]]]
+        let desc = m_dataFactory.getOWLObjectIntersectionOf(
+                m_dataFactory.getOWLObjectAllValuesFrom(R, C), m_dataFactory.getOWLObjectSomeValuesFrom(P,
+                        m_dataFactory.getOWLObjectSomeValuesFrom(S1, m_dataFactory.getOWLObjectComplementOf(C))));
+        assertSatisfiable(desc, false);
+
+        // [and [all R C] [some P [some S2 [not C]]]]
+        desc = m_dataFactory.getOWLObjectIntersectionOf(m_dataFactory.getOWLObjectAllValuesFrom(R, C),
+                m_dataFactory.getOWLObjectSomeValuesFrom(P,
+                        m_dataFactory.getOWLObjectSomeValuesFrom(S2, m_dataFactory.getOWLObjectComplementOf(C))));
+        assertSatisfiable(desc, false);
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:2555
@@ -1112,7 +2027,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testIanBug7()","f
                 m_dataFactory.getOWLObjectSomeValuesFrom(r, A), m_dataFactory.getOWLObjectMaxCardinality(1, r, A),
                 m_dataFactory.getOWLObjectSomeValuesFrom(r, B), m_dataFactory.getOWLObjectMaxCardinality(1, r, B));
         assertSatisfiable(desc, true);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:2570
@@ -1122,7 +2037,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testIanBug8()","f
         +"SubClassOf(:A ObjectIntersectionOf(ObjectMinCardinality(1 :r :Y) ObjectMaxCardinality(1 :r :Y)))";
         loadReasonerWithAxioms(buffer);
         assertSatisfiable("file:/c/test.owl#A", true);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:2578
@@ -1173,7 +2088,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testIanMergeTest1
                 m_dataFactory.getOWLObjectSomeValuesFrom(r, m_dataFactory.getOWLObjectIntersectionOf(c, c17)),
                 m_dataFactory.getOWLObjectSomeValuesFrom(r, c18), m_dataFactory.getOWLObjectMaxCardinality(1, r, d));
         assertSatisfiable(desc, true);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:2627
@@ -1225,7 +2140,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testIanMergeTest2
                 m_dataFactory.getOWLObjectSomeValuesFrom(r, c18), m_dataFactory.getOWLObjectMaxCardinality(1, r, d));
 
         assertSatisfiable(desc, true);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:2677
@@ -1236,28 +2151,28 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testIanQNRTest()"
         +"EquivalentClasses(:B ObjectMinCardinality(4 :child))";
         loadReasonerWithAxioms(buffer);
         assertSubsumedBy("file:/c/test.owl#A", "file:/c/test.owl#B", true);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:2686
 sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testIanRecursiveDefinitionTest1()","file":"src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java","startLine":2686,"endLine":2692,"sha256":"e2cce6f3c3c61cc296b2309d260fea43d909bee945ded2d3914827017d06f28c","assertions":1,"configuration":{"throwInconsistentOntologyException":false}}, () => {
-        let buffer = 
+        let buffer =
         "SubClassOf(:A ObjectIntersectionOf(ObjectSomeValuesFrom(:R0 :B) ObjectSomeValuesFrom(:R1 :B) ObjectSomeValuesFrom(:R2 :B) ObjectSomeValuesFrom(:R3 :B) ObjectSomeValuesFrom(:R4 :B) ObjectSomeValuesFrom(:R5 :B) ObjectSomeValuesFrom(:R6 :B) ObjectSomeValuesFrom(:R7 :B) ObjectSomeValuesFrom(:R8 :B) ObjectSomeValuesFrom(:R9 :B)))"
         +"SubClassOf(:B ObjectIntersectionOf(ObjectSomeValuesFrom(:R0 :A) ObjectSomeValuesFrom(:R1 :A) ObjectSomeValuesFrom(:R2 :A) ObjectSomeValuesFrom(:R3 :A) ObjectSomeValuesFrom(:R4 :A) ObjectSomeValuesFrom(:R5 :A) ObjectSomeValuesFrom(:R6 :A) ObjectSomeValuesFrom(:R7 :A) ObjectSomeValuesFrom(:R8 :A) ObjectSomeValuesFrom(:R9 :A)))";
         loadReasonerWithAxioms(buffer);
         assertSatisfiable("file:/c/test.owl#A", true);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:2694
 sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testIanRecursiveDefinitionTest2()","file":"src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java","startLine":2694,"endLine":2701,"sha256":"9dc42e3550bd4a579b35c74cdc93a57928f67b3ea59e99f588ce05edf2050262","assertions":1,"configuration":{"throwInconsistentOntologyException":false}}, () => {
-        let buffer = 
+        let buffer =
         "SubClassOf(:A ObjectIntersectionOf(ObjectSomeValuesFrom(:R0 :B) ObjectSomeValuesFrom(:R1 :B) ObjectSomeValuesFrom(:R2 :B) ObjectSomeValuesFrom(:R3 :B) ObjectSomeValuesFrom(:R4 :B) ObjectSomeValuesFrom(:R5 :B) ObjectSomeValuesFrom(:R6 :B) ObjectSomeValuesFrom(:R7 :B) ObjectSomeValuesFrom(:R8 :B) ObjectSomeValuesFrom(:R9 :B)))"
         +"SubClassOf(:B ObjectIntersectionOf(ObjectSomeValuesFrom(:R0 :C) ObjectSomeValuesFrom(:R1 :C) ObjectSomeValuesFrom(:R2 :C) ObjectSomeValuesFrom(:R3 :C) ObjectSomeValuesFrom(:R4 :C) ObjectSomeValuesFrom(:R5 :C) ObjectSomeValuesFrom(:R6 :C) ObjectSomeValuesFrom(:R7 :C) ObjectSomeValuesFrom(:R8 :C) ObjectSomeValuesFrom(:R9 :C)))"
         +"SubClassOf(:C ObjectIntersectionOf(ObjectSomeValuesFrom(:R0 :A) ObjectSomeValuesFrom(:R1 :A) ObjectSomeValuesFrom(:R2 :A) ObjectSomeValuesFrom(:R3 :A) ObjectSomeValuesFrom(:R4 :A) ObjectSomeValuesFrom(:R5 :A) ObjectSomeValuesFrom(:R6 :A) ObjectSomeValuesFrom(:R7 :A) ObjectSomeValuesFrom(:R8 :A) ObjectSomeValuesFrom(:R9 :A)))";
         loadReasonerWithAxioms(buffer);
         assertSatisfiable("file:/c/test.owl#A", true);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:2703
@@ -1268,7 +2183,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testIanRecursiveD
         +"SubClassOf(:D ObjectIntersectionOf(ObjectSomeValuesFrom(:R0 :A) ObjectSomeValuesFrom(:R1 :A) ObjectSomeValuesFrom(:R2 :A) ObjectSomeValuesFrom(:R3 :A) ObjectSomeValuesFrom(:R4 :A) ObjectSomeValuesFrom(:R5 :A) ObjectSomeValuesFrom(:R6 :A) ObjectSomeValuesFrom(:R7 :A) ObjectSomeValuesFrom(:R8 :A) ObjectSomeValuesFrom(:R9 :A)))";
         loadReasonerWithAxioms(buffer);
         assertSatisfiable("file:/c/test.owl#A", true);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:2712
@@ -1291,7 +2206,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testIanBackjumpin
         +"SubClassOf(:test ObjectIntersectionOf(:C1 :C4 :C5))";
         loadReasonerWithAxioms(buffer);
         assertSatisfiable("file:/c/test.owl#test", false);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:2733
@@ -1315,7 +2230,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testIanBackjumpin
                 + "ObjectUnionOf(:A29 :B29)" + "ObjectUnionOf(:A30 :B30)" + "ObjectUnionOf(:A31 :B31)" + "))";
         loadReasonerWithAxioms(buffer);
         assertSatisfiable("file:/c/test.owl#test", true);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:2755
@@ -1340,7 +2255,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testIanBackjumpin
                 + "ObjectUnionOf(:C4 :C6)" + "ObjectUnionOf(:C5 :C7)" + "))";
         loadReasonerWithAxioms(buffer);
         assertSatisfiable("file:/c/test.owl#test", false);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:2778
@@ -1351,7 +2266,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testNominals1()",
         +"SubClassOf(:A ObjectSomeValuesFrom(:S ObjectOneOf(:n))) ";
         loadReasonerWithAxioms(buffer);
         assertABoxSatisfiable(true);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:2787
@@ -1366,7 +2281,59 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testNominals2()",
         +"ClassAssertion(ObjectMaxCardinality(5 ObjectInverseOf(:S)) :n) ";
         loadReasonerWithAxioms(buffer);
         assertABoxSatisfiable(true);
-    
+
+});
+
+// src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:2800
+sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testNominals3()","file":"src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java","startLine":2800,"endLine":2825,"sha256":"5723594bbfa5a83dfa3f7410460b3746057d3c894740f9ac44c5aab25eea2280","assertions":1,"configuration":{"throwInconsistentOntologyException":false}}, () => {
+        let buffer = "SubClassOf(:A ObjectSomeValuesFrom(:R :A)) "
+        +"SubClassOf(:A ObjectSomeValuesFrom(:S ObjectOneOf(:n))) "
+        +"ClassAssertion(ObjectSomeValuesFrom(:R :A) :a) "
+        +"SubClassOf(:B ObjectSomeValuesFrom(:R :B)) "
+        +"SubClassOf(:B ObjectSomeValuesFrom(:S ObjectOneOf(:n))) "
+        +"ClassAssertion(ObjectSomeValuesFrom(:R :B) :b) "
+        +"ClassAssertion(ObjectMaxCardinality(1 ObjectInverseOf(:S)) :n)";
+        loadOntologyWithAxioms(buffer);
+
+        let A = m_dataFactory.getOWLClass(IRI.create("file:/c/test.owl#A"));
+        let B = m_dataFactory.getOWLClass(IRI.create("file:/c/test.owl#B"));
+        let S = m_dataFactory.getOWLObjectProperty(IRI.create("file:/c/test.owl#S"));
+        let invS = m_dataFactory.getOWLObjectInverseOf(S);
+        let R = m_dataFactory.getOWLObjectProperty(IRI.create("file:/c/test.owl#R"));
+        let n = m_dataFactory.getOWLNamedIndividual(IRI.create("file:/c/test.owl#n"));
+
+        createReasoner();
+
+        // [some [inv S] [and A B [some R [and A B]]]]
+        let desc = m_dataFactory.getOWLObjectSomeValuesFrom(invS,
+                m_dataFactory.getOWLObjectIntersectionOf(A, B,
+                        m_dataFactory.getOWLObjectSomeValuesFrom(R, m_dataFactory.getOWLObjectIntersectionOf(A, B))));
+
+        assertInstanceOf(desc, n, true);
+
+});
+
+// src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:2952
+sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testKeys1()","file":"src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java","startLine":2952,"endLine":2960,"sha256":"ab66f0987d68edb9c3090565181a81c5475e1d2f23802e2e3242859839db1771","assertions":1,"configuration":{"throwInconsistentOntologyException":false}}, () => {
+        let axioms = "DataPropertyAssertion(:hasSSN :Peter \"123-45-6789\") " + "ClassAssertion(:Person :Peter) "
+                + "DataPropertyAssertion(:hasSSN :Peter_Griffin \"123-45-6789\") "
+                + "ClassAssertion(:Person :Peter_Griffin) " + "DifferentIndividuals(:Peter :Peter_Griffin)"
+                + "HasKey(:Person () (:hasSSN))";
+        loadOntologyWithAxioms(axioms);
+        createReasoner(getConfiguration(), null);
+        assertABoxSatisfiable(false);
+
+});
+
+// src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:2962
+sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testKeys2()","file":"src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java","startLine":2962,"endLine":2969,"sha256":"7a108e0b7cdd69a62a1928bf35ba68596d845dbfea679d4e023393d3c68825c4","assertions":1,"configuration":{"throwInconsistentOntologyException":false}}, () => {
+        let axioms = "DataPropertyAssertion(:hasSSN :Peter \"123-45-6789\") " + "ClassAssertion(:Person :Peter) "
+                + "ClassAssertion(ObjectSomeValuesFrom(:marriedTo ObjectIntersectionOf(:Man DataHasValue(:hasSSN \"123-45-6789\"^^xsd:string))) :Lois) "
+                + "SubClassOf(:Man ObjectComplementOf(:Person))" + "HasKey(:Person () (:hasSSN))";
+        loadOntologyWithAxioms(axioms);
+        createReasoner(getConfiguration(), null);
+        assertABoxSatisfiable(true);
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:2971
@@ -1380,7 +2347,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testNominalMergin
         +"InverseFunctionalObjectProperty(:S)";
         loadReasonerWithAxioms(buffer);
         assertABoxSatisfiable(true);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:2983
@@ -1396,7 +2363,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testNIRuleBlockin
         +"SubClassOf( owl:Thing ObjectMaxCardinality(3 :Si owl:Thing))";
         loadReasonerWithAxioms(buffer);
         assertABoxSatisfiable(false);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:2997
@@ -1406,7 +2373,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testPunning()","f
         +"ObjectPropertyAssertion(:hasInput :s1 :Person)";
         loadReasonerWithAxioms(buffer);
         assertABoxSatisfiable(true);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:3005
@@ -1416,7 +2383,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testPunning2()","
         +"ClassAssertion( :Deprecated_Properties :is_located_in )";
         loadReasonerWithAxioms(buffer);
         assertABoxSatisfiable(true);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:3013
@@ -1426,7 +2393,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testPunning3()","
         +"ObjectPropertyDomain( :PersonCompany :Person ) ObjectPropertyRange( :PersonCompany :Company )";
         loadReasonerWithAxioms(buffer);
         assertABoxSatisfiable(true);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:3021
@@ -1434,7 +2401,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testInverses2()",
         let buffer = "InverseObjectProperties( :hasPart :partOf ) ObjectPropertyAssertion(:hasPart :a :b) NegativeObjectPropertyAssertion(:partOf :b :a)";
         loadReasonerWithAxioms(buffer);
         assertABoxSatisfiable(false);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:3043
@@ -1442,7 +2409,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testInverses()","
         let buffer = "EquivalentObjectProperties( :hasPart ObjectInverseOf( :partOf ) ) ObjectPropertyAssertion(:hasPart :a :b) NegativeObjectPropertyAssertion(:partOf :b :a)";
         loadReasonerWithAxioms(buffer);
         assertABoxSatisfiable(false);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:3049
@@ -1450,7 +2417,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testAnonymousIndi
         let axioms = "ObjectPropertyAssertion( :city _:a1 :Paris )";
         loadReasonerWithAxioms(axioms);
         assertABoxSatisfiable(true);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:3055
@@ -1459,7 +2426,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testAnonymousIndi
                 + "ObjectPropertyAssertion( a:city _:a1 a:Quahog )" + "ObjectPropertyAssertion( a:state _:a1 a:RI )";
         loadReasonerWithAxioms(axioms);
         assertABoxSatisfiable(true);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:3062
@@ -1474,7 +2441,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testSatisfiabilit
                 + "SubObjectPropertyOf(ObjectPropertyChain(:dumm :R3) ObjectInverseOf(:R)) ";
         loadReasonerWithAxioms(axioms);
         assertABoxSatisfiable(false);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:3075
@@ -1489,7 +2456,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testSatisfiabilit
                 + "SubObjectPropertyOf(ObjectPropertyChain(:R1 :S- :R2) ObjectInverseOf(:R)) ";
         loadReasonerWithAxioms(axioms);
         assertABoxSatisfiable(false);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:3092
@@ -1501,7 +2468,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testSatisfiabilit
                 + "SubObjectPropertyOf(ObjectPropertyChain(:R3 :R4) :R)";
         loadReasonerWithAxioms(axioms);
         assertABoxSatisfiable(false);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:3102
@@ -1512,7 +2479,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testSatisfiabilit
                 + "ClassAssertion(ObjectAllValuesFrom(:R :C) :a) ";
         loadReasonerWithAxioms(axioms);
         assertABoxSatisfiable(false);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:3111
@@ -1523,7 +2490,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testSatisfiabilit
                 + "SubObjectPropertyOf(ObjectPropertyChain(:R1 :R2) :R) ";
         loadReasonerWithAxioms(axioms);
         assertABoxSatisfiable(false);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:3120
@@ -1533,7 +2500,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testSatisfiabilit
                 + "SubObjectPropertyOf(ObjectPropertyChain(:R1 :R2) ObjectInverseOf(:R)) ";
         loadReasonerWithAxioms(axioms);
         assertABoxSatisfiable(false);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:3128
@@ -1543,7 +2510,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testSatisfiabilit
                 + "SubObjectPropertyOf(ObjectPropertyChain(ObjectInverseOf(:R2) ObjectInverseOf(:R1)) :R) ";
         loadReasonerWithAxioms(axioms);
         assertABoxSatisfiable(false);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:3136
@@ -1556,7 +2523,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testSatisfiabilit
                 + "SubObjectPropertyOf(ObjectPropertyChain(:S ObjectInverseOf(:R1)) :R) ";
         loadReasonerWithAxioms(axioms);
         assertABoxSatisfiable(false);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:3147
@@ -1566,7 +2533,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testSatisfiabilit
                 + "ClassAssertion(ObjectAllValuesFrom(:R :C) :a) ";
         loadReasonerWithAxioms(axioms);
         assertABoxSatisfiable(false);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:3155
@@ -1578,7 +2545,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testSatisfiabilit
                 + "SubObjectPropertyOf(ObjectPropertyChain(:R1 :R2) ObjectInverseOf(:R)) ";
         loadReasonerWithAxioms(axioms);
         assertABoxSatisfiable(false);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:3165
@@ -1591,7 +2558,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testSatisfiabilit
                 + "SubObjectPropertyOf(ObjectPropertyChain(:R1 :R2) :R) ";
         loadReasonerWithAxioms(axioms);
         assertABoxSatisfiable(false);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:3176
@@ -1603,7 +2570,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testSatisfiabilit
                 + "SubObjectPropertyOf(ObjectPropertyChain(:R1 :R2) :R) ";
         loadReasonerWithAxioms(axioms);
         assertABoxSatisfiable(false);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:3186
@@ -1615,7 +2582,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testSatisfiabilit
                 + "SubObjectPropertyOf(ObjectPropertyChain(:R1 :R2) ObjectInverseOf(:R)) ";
         loadReasonerWithAxioms(axioms);
         assertABoxSatisfiable(false);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:3196
@@ -1628,7 +2595,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testSatisfiabilit
                 + "SubObjectPropertyOf(ObjectPropertyChain(:R1 :R2) :R) ";
         loadReasonerWithAxioms(axioms);
         assertABoxSatisfiable(false);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/ReasonerTest.java:3207
@@ -1637,5 +2604,5 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerTest#testSatisfiabilit
                 + "EquivalentClasses( :CP ObjectSomeValuesFrom( :P :Cf ) )" + "ClassAssertion(:Cf :a) ";
         loadReasonerWithAxioms(axioms);
         assertSubsumedBy("CT", "CP", true);
-    
+
 });

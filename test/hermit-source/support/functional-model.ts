@@ -79,6 +79,27 @@ function expression(term:Term,range=false):unknown {
   }
   throw new AdapterNotSupportedError('unsupported fixture expression '+term.op);
 }
+function ruleArgument(term:Term,data=false):unknown {
+  if(typeof term!=='string'){
+    if(term.op!=='Variable'||term.args.length!==1)throw new AdapterNotSupportedError('invalid rule variable');
+    return {type:'SWRLVariable',name:iri(term.args[0])};
+  }
+  return data?literal(term):individual(term);
+}
+function ruleAtom(term:Term):unknown {
+  if(typeof term==='string')throw new AdapterNotSupportedError('rule atom expected');
+  const a=term.args;
+  const arity:Record<string,number>={ClassAtom:2,DataRangeAtom:2,ObjectPropertyAtom:3,DataPropertyAtom:3,SameIndividualAtom:2,DifferentIndividualsAtom:2};
+  if(arity[term.op]===undefined||a.length!==arity[term.op])throw new AdapterNotSupportedError('unsupported rule atom or arity '+term.op);
+  switch(term.op){
+    case 'ClassAtom':return {type:'ClassAtom',classExpression:expression(a[0]),arg:ruleArgument(a[1])};
+    case 'DataRangeAtom':return {type:'DataRangeAtom',dataRange:expression(a[0],true),arg:ruleArgument(a[1],true)};
+    case 'ObjectPropertyAtom':return {type:'ObjectPropertyAtom',property:property(a[0]),arg1:ruleArgument(a[1]),arg2:ruleArgument(a[2])};
+    case 'DataPropertyAtom':return {type:'DataPropertyAtom',property:dataProperty(a[0]),arg1:ruleArgument(a[1]),arg2:ruleArgument(a[2],true)};
+    case 'SameIndividualAtom':return {type:'SameAsAtom',arg1:ruleArgument(a[0]),arg2:ruleArgument(a[1])};
+    case 'DifferentIndividualsAtom':return {type:'DifferentFromAtom',arg1:ruleArgument(a[0]),arg2:ruleArgument(a[1])};
+  }
+}
 function axiom(term:Term):unknown {
   if(typeof term==='string')throw new AdapterNotSupportedError('axiom expected');
   const a=term.args;
@@ -94,6 +115,11 @@ function axiom(term:Term):unknown {
     return {axiomType:'Declaration',entity:factory(types[entity.op],iri(entity.args[0]))};
   }
   switch(term.op){
+    case 'DLSafeRule':{
+      const [body,head]=a;
+      if(a.length!==2||!body||!head||typeof body==='string'||typeof head==='string'||body.op!=='Body'||head.op!=='Head')throw new AdapterNotSupportedError('rule Body/Head expected');
+      return {axiomType:'SWRLRule',body:body.args.map(ruleAtom),head:head.args.map(ruleAtom)};
+    }
     case 'SubClassOf':return factory('subclassOf',expression(a[0]),expression(a[1]));
     case 'EquivalentClasses':return factory('equivalentClasses',a.map(x=>expression(x)));
     case 'DisjointClasses':return factory('disjointClasses',a.map(x=>expression(x)));

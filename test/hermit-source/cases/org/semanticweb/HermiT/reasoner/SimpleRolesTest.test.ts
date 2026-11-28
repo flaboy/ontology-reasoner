@@ -7,7 +7,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.SimpleRolesTest#testSimpleRole
         let axioms = "TransitiveObjectProperty(:R) " + "SubObjectPropertyOf(:R :P) "
                 + "SubClassOf(:C ObjectMinCardinality(2 :P))";
         assertSimple(axioms, false);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/SimpleRolesTest.java:16
@@ -15,7 +15,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.SimpleRolesTest#testSimpleRole
         let axioms = "SubObjectPropertyOf(ObjectPropertyChain(:R :Q) :R) " + "SubObjectPropertyOf(:R :P) "
                 + "SubClassOf(:C ObjectMaxCardinality(2 :P))";
         assertSimple(axioms, false);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/SimpleRolesTest.java:22
@@ -23,7 +23,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.SimpleRolesTest#testSimpleRole
         let axioms = "SubObjectPropertyOf(ObjectPropertyChain(:R :Q) :R) " + "SubObjectPropertyOf(:R :S) "
                 + "InverseObjectProperties(:S :S-) " + "SubClassOf(:C ObjectMaxCardinality(2 :S-))";
         assertSimple(axioms, false);
-    
+
 });
 
 // src/test/java/org/semanticweb/HermiT/reasoner/SimpleRolesTest.java:28
@@ -32,5 +32,5 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.SimpleRolesTest#testSimpleRole
                 + "InverseObjectProperties(:R :R-) " + "InverseObjectProperties(:S :S-) "
                 + "SubClassOf(:C ObjectMaxCardinality(2 :S-))";
         assertSimple(axioms, false);
-    
+
 });

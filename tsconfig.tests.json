@@ -7,8 +7,13 @@
     "noUnusedLocals": true,
     "noEmit": true,
     "allowImportingTsExtensions": true,
-    "types": ["node"],
-    "skipLibCheck": false
+    "types": [
+      "node"
+    ],
+    "skipLibCheck": false,
+    "erasableSyntaxOnly": true
   },
-  "include": ["test/hermit-source/**/*.ts"]
+  "include": [
+    "test/hermit-source/**/*.ts"
+  ]
 }
