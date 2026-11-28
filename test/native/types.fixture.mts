@@ -282,3 +282,18 @@ typedExtensionTable.retrieve(null,[OWL.namedIndividual('urn:a')]);
 typedExtensionTable.addTuple([internAtomicConcept('urn:a'),typedModelNode],new Set([1]));
 // @ts-expect-error negative type oracle: stored tuple derivations cannot be reassigned by consumers
 typedExtensionEntry.dependencySet=dependencies.emptySet();
+
+import {ExtensionManager} from '../../lib/tableau/ExtensionManager.mjs';
+import type {ExtensionManagerOwner} from '../../lib/tableau/ExtensionManager.mjs';
+declare const managerOwner: ExtensionManagerOwner;
+const typedManager = new ExtensionManager(managerOwner);
+// @ts-expect-error negative type oracle: concept assertion inputs cannot be role predicates
+typedManager.addConceptAssertion(internAtomicRole('urn:r'), typedModelNode, dependencies.emptySet());
+// @ts-expect-error negative type oracle: role assertions use model nodes, not OWL named individuals
+typedManager.addRoleAssertion(internAtomicRole('urn:r'), typedModelNode, OWL.namedIndividual('urn:i'), dependencies.emptySet());
+// @ts-expect-error negative type oracle: assertion dependencies cannot be arbitrary sets
+typedManager.addAssertion(internAtomicConcept('urn:a'), typedModelNode, new Set([1]));
+// @ts-expect-error negative type oracle: fixed-arity manager tables preserve their tuple widths
+typedManager.getExtensionTable(2).addTuple([internAtomicRole('urn:r'), typedModelNode, typedModelNode], dependencies.emptySet());
+// @ts-expect-error negative type oracle: clash derivations require an actual dependency set
+typedManager.setClash(new Set([1]));

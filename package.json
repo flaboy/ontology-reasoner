@@ -280,6 +280,14 @@
     "./src/tableau/ExtensionTable.js": {
       "types": "./lib/tableau/ExtensionTable.d.mts",
       "default": "./lib/tableau/ExtensionTable.mjs"
+    },
+    "./src/tableau/ExtensionManager": {
+      "types": "./lib/tableau/ExtensionManager.d.mts",
+      "default": "./lib/tableau/ExtensionManager.mjs"
+    },
+    "./src/tableau/ExtensionManager.js": {
+      "types": "./lib/tableau/ExtensionManager.d.mts",
+      "default": "./lib/tableau/ExtensionManager.mjs"
     }
   },
   "scripts": {
