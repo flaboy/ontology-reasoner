@@ -41,7 +41,7 @@ const { ExistentialExpansionManager } = require('../../lib/tableau/ExistentialEx
 const { NominalIntroductionManager } = require('../../lib/tableau/NominalIntroductionManager.mjs');
 const { DatatypeManager } = require('./DatatypeManager');
 const { BranchingPoint, DisjunctionBranchingPoint } = require('../../lib/tableau/BranchingPoint.mjs');
-const { IndividualReuseStrategy } = require('./ExpansionStrategy');
+const { IndividualReuseStrategy } = require('../../lib/tableau/ExpansionStrategy.mjs');
 const { createBlockingStrategy } = require('../../lib/tableau/BlockingStrategy.mjs');
 
 const {

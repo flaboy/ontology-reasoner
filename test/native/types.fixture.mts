@@ -421,3 +421,28 @@ typedSingleChecker._setFactory.getSet(['urn:a']);
 new DirectBlockingChecker();
 // @ts-expect-error negative type oracle: a blocking strategy requires an implemented candidate policy
 new BlockingStrategy(new SingleDirectBlockingChecker());
+
+import {AbstractExpansionStrategy,CreationOrderStrategy,IndividualReuseStrategy} from '../../lib/tableau/ExpansionStrategy.mjs';
+import type {ExpansionTableau,Satisfaction} from '../../lib/tableau/ExpansionStrategy.mjs';
+declare const expansionTableau: ExpansionTableau;
+const typedCreation=new CreationOrderStrategy(createBlockingStrategy({},false));typedCreation.initialize(expansionTableau);
+const typedReuse=new IndividualReuseStrategy(createBlockingStrategy({},false),true);typedReuse.initialize(expansionTableau);
+// @ts-expect-error negative type oracle: expansion consumes actual model restrictions rather than ordinary class predicates
+typedCreation.expandExistential(internAtomicConcept('urn:a'),typedModelNode);
+// @ts-expect-error negative type oracle: parent reuse applies to object restrictions rather than data ranges
+typedReuse.tryParentReuse(typedDataRestriction,typedModelNode);
+// @ts-expect-error negative type oracle: model reuse applies to object restrictions rather than data ranges
+typedReuse.expandWithModelReuse(typedDataRestriction,typedModelNode);
+// @ts-expect-error negative type oracle: model reuse caches are keyed by atomic concepts rather than roles
+typedReuse.reusedNodes.set(internAtomicRole('urn:r'),{node:typedModelNode,branchingPointLevel:0});
+// @ts-expect-error negative type oracle: reusable individual records hold real model nodes
+typedReuse.reusedNodes.set(internAtomicConcept('urn:a'),{node:{nodeID:1},branchingPointLevel:0});
+// @ts-expect-error negative type oracle: reuse exclusions contain positive atomic concepts rather than negative fillers
+typedReuse.dontReuseConceptsThisRun.add(internAtomicConcept('urn:a').getNegation());
+// @ts-expect-error negative type oracle: strategy initialization requires the complete actual execution ports
+typedCreation.initialize({extensionManager:typedManager});
+// @ts-expect-error negative type oracle: satisfaction states are the three exported finite values
+const invalidSatisfaction:Satisfaction=77;
+void invalidSatisfaction;
+// @ts-expect-error negative type oracle: expansion strategy bases require an implemented concrete algorithm
+new AbstractExpansionStrategy(createBlockingStrategy({},false),true);

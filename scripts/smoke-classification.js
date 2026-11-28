@@ -18,7 +18,7 @@ const {
 } = require('../lib/model/DLPredicate.mjs');
 const { createIndividual, X, Y } = require('../lib/model/Term.mjs');
 const { Tableau } = require('../src/tableau/Tableau');
-const { CreationOrderStrategy } = require('../src/tableau/ExpansionStrategy');
+const { CreationOrderStrategy } = require('../lib/tableau/ExpansionStrategy.mjs');
 const { createBlockingStrategy } = require('../lib/tableau/BlockingStrategy.mjs');
 const { Graph } = require('../lib/graph/Graph.mjs');
 const { Hierarchy, HierarchyNode } = require('../lib/hierarchy/Hierarchy.mjs');

@@ -352,6 +352,14 @@
     "./src/tableau/BlockingStrategy.js": {
       "types": "./lib/tableau/BlockingStrategy.d.mts",
       "default": "./lib/tableau/BlockingStrategy.mjs"
+    },
+    "./src/tableau/ExpansionStrategy": {
+      "types": "./lib/tableau/ExpansionStrategy.d.mts",
+      "default": "./lib/tableau/ExpansionStrategy.mjs"
+    },
+    "./src/tableau/ExpansionStrategy.js": {
+      "types": "./lib/tableau/ExpansionStrategy.d.mts",
+      "default": "./lib/tableau/ExpansionStrategy.mjs"
     }
   },
   "scripts": {
