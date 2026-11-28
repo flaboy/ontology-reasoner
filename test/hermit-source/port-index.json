@@ -108,7 +108,7 @@
       "file": "cases/org/semanticweb/HermiT/reasoner/AnyURITest.test.ts",
       "methodSha256": "ca54b08eee363cce3d16807802165aa346728aaea8bc745072f3615f71e6160b",
       "assertions": 1,
-      "translation": "typed-datatype-helper-port"
+      "translation": "xsd-uri-corrected-port"
     },
     {
       "methodId": "org.semanticweb.HermiT.reasoner.AnyURITest#testPattern1_1()",
@@ -240056,6 +240056,11 @@
       "methodId": "org.semanticweb.HermiT.reasoner.ReasonerTest#testHasKeyEntailment()",
       "methodSha256": "13288670fa56140523a1e94d472c69908a0653f9875b6328e51c5f9dc10f5d62",
       "policy": "OWL-key-property-category"
+    },
+    {
+      "methodId": "org.semanticweb.HermiT.reasoner.AnyURITest#testIntersection()",
+      "methodSha256": "ca54b08eee363cce3d16807802165aa346728aaea8bc745072f3615f71e6160b",
+      "policy": "XSD-anyURI-empty-reference"
     }
   ],
   "notice": "This is an in-progress source port. Pending methods, inherited configurations and factory instances are not counted as translated or passing."

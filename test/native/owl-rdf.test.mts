@@ -3,9 +3,25 @@ import test from 'node:test';
 import * as E from '../../lib/owl/OWLExpressions.mjs';
 import {readRDFXML} from '../../lib/owl/RDFXML.mjs';
 import {mapRDFToOWL,OWLRDFMappingError} from '../../lib/owl/OWLRDF.mjs';
+import {Reasoner} from '../../lib/reasoner/Reasoner.mjs';
 const ex='https://example.org/';
 const doc=(content:string)=>'<rdf:RDF xmlns:rdf="'+E.RDF_NS+'" xmlns:rdfs="'+E.RDFS_NS+'" xmlns:owl="'+E.OWL_NS+'" xmlns:ex="'+ex+'" xml:base="'+ex+'">'+content+'</rdf:RDF>';
 const parse=(content:string)=>mapRDFToOWL(readRDFXML(doc(content),{blankNodeScope:'test'}));
+test('RDF owl:Datatype is a class assertion, not an alias for the rdfs:Datatype declaration',()=>{
+ for(const parsingMode of ['strict','owlapi'] as const){
+  const model=mapRDFToOWL(readRDFXML(doc('<owl:Datatype rdf:about="'+E.XSD_NS+'decimal"/><rdfs:Datatype rdf:about="DeclaredDatatype"/>')),{parsingMode});
+  const assertion=model.getAxioms().find(value=>value.axiomType==='ClassAssertion');
+  assert(assertion?.axiomType==='ClassAssertion');
+  assert.equal(E.structuralKey(assertion.classExpression),E.structuralKey(E.owlClass(E.OWL_NS+'Datatype')));
+  assert.equal(E.structuralKey(assertion.individual),E.structuralKey(E.namedIndividual(E.XSD_NS+'decimal')));
+  assert(model.getAxioms().some(value=>value.axiomType==='Declaration'&&value.entity.entityType==='Datatype'&&value.entity.iri===ex+'DeclaredDatatype'));
+  assert(!model.getAxioms().some(value=>value.axiomType==='Declaration'&&value.entity.iri===E.XSD_NS+'decimal'));
+  const reasoner=new Reasoner(model);try{
+   assert(reasoner.isEntailed(E.classAssertion(E.owlClass(E.OWL_NS+'Datatype'),E.namedIndividual(E.XSD_NS+'decimal'))));
+   assert(reasoner.getSuperClasses(E.owlClass(E.OWL_NS+'Datatype'),true).containsEntity(E.owlThing()));
+  }finally{reasoner.dispose();}
+ }
+});
 test('RDF mapping constructs object restrictions and preserves their named property',()=>{
  const model=parse('<owl:ObjectProperty rdf:about="r"/><owl:Class rdf:about="A"><rdfs:subClassOf><owl:Restriction><owl:onProperty rdf:resource="r"/><owl:someValuesFrom rdf:resource="B"/></owl:Restriction></rdfs:subClassOf></owl:Class>');
  const axiom=model.getAxioms().find(value=>value.axiomType==='SubClassOf');assert(axiom?.axiomType==='SubClassOf');assert.equal(E.structuralKey(axiom.superClass),E.structuralKey(E.objectSomeValuesFrom(E.objectProperty(ex+'r'),E.owlClass(ex+'B'))));
@@ -17,6 +33,29 @@ test('RDF data restriction and property ranges remain data expressions throughou
 test('Named RDF intersection definitions produce equivalence without replacing the named class',()=>{
  const model=parse('<owl:Class rdf:about="A"><owl:intersectionOf rdf:parseType="Collection"><owl:Class rdf:about="B"/><owl:Class rdf:about="C"/></owl:intersectionOf></owl:Class>');
  const axiom=model.getAxioms().find(value=>value.axiomType==='EquivalentClasses');assert(axiom?.axiomType==='EquivalentClasses');assert.equal(E.structuralKey(axiom.classExpressions[0]),E.structuralKey(E.owlClass(ex+'A')));assert.equal(E.structuralKey(axiom.classExpressions[1]),E.structuralKey(E.objectIntersectionOf([E.owlClass(ex+'B'),E.owlClass(ex+'C')])));
+});
+test('each direct named-class enumeration becomes a separate equivalence and retains its consistency constraints',()=>{
+ for(const parsingMode of ['strict','owlapi'] as const)for(const different of [false,true]){
+  const graph=readRDFXML(doc('<owl:Class rdf:about="A"><owl:oneOf rdf:parseType="Collection"><owl:NamedIndividual rdf:about="i"/></owl:oneOf><owl:oneOf rdf:parseType="Collection"><owl:NamedIndividual rdf:about="j"/></owl:oneOf></owl:Class>'+(different?'<rdf:Description rdf:about="i"><owl:differentFrom rdf:resource="j"/></rdf:Description>':'')));
+  const model=mapRDFToOWL(graph,{parsingMode});assert.equal(model.getAxioms().filter(value=>value.axiomType==='EquivalentClasses').length,2);
+  const reasoner=new Reasoner(model,{throwInconsistentOntologyException:false});try{assert.equal(reasoner.isConsistent(),!different);}finally{reasoner.dispose();}
+ }
+});
+test('mixed direct named-class constructors remain separate axioms while anonymous ambiguity is rejected',()=>{
+ const model=parse('<owl:Class rdf:about="A"><owl:intersectionOf rdf:parseType="Collection"><owl:Class rdf:about="B"/><owl:Class rdf:about="C"/></owl:intersectionOf><owl:unionOf rdf:parseType="Collection"><owl:Class rdf:about="D"/><owl:Class rdf:about="E"/></owl:unionOf><owl:complementOf rdf:resource="F"/></owl:Class>');
+ const definitions=model.getAxioms().filter(value=>value.axiomType==='EquivalentClasses');assert.equal(definitions.length,3);
+ for(const expression of [E.objectIntersectionOf([E.owlClass(ex+'B'),E.owlClass(ex+'C')]),E.objectUnionOf([E.owlClass(ex+'D'),E.owlClass(ex+'E')]),E.objectComplementOf(E.owlClass(ex+'F'))])assert(definitions.some(value=>value.axiomType==='EquivalentClasses'&&value.classExpressions.some(item=>E.structuralKey(item)===E.structuralKey(expression))));
+ assert.throws(()=>parse('<owl:Class rdf:nodeID="ambiguous"><owl:oneOf rdf:parseType="Collection"><owl:NamedIndividual rdf:about="i"/></owl:oneOf><owl:oneOf rdf:parseType="Collection"><owl:NamedIndividual rdf:about="j"/></owl:oneOf></owl:Class>'),/Expected one/);
+});
+test('annotations on each direct named-class definition stay with their original constructor triple',()=>{
+ const model=parse('<owl:Class rdf:about="A"><owl:oneOf rdf:nodeID="first"/><owl:oneOf rdf:nodeID="second"/></owl:Class><rdf:Description rdf:nodeID="first"><rdf:first rdf:resource="i"/><rdf:rest rdf:resource="'+E.RDF_NS+'nil"/></rdf:Description><rdf:Description rdf:nodeID="second"><rdf:first rdf:resource="j"/><rdf:rest rdf:resource="'+E.RDF_NS+'nil"/></rdf:Description><owl:Axiom><owl:annotatedSource rdf:resource="A"/><owl:annotatedProperty rdf:resource="'+E.OWL_NS+'oneOf"/><owl:annotatedTarget rdf:nodeID="first"/><rdfs:comment>first only</rdfs:comment></owl:Axiom>');
+ const definitions=model.getAxioms().filter(value=>value.axiomType==='EquivalentClasses');assert.equal(definitions.length,2);assert.equal(definitions.filter(value=>value.annotations?.length===1).length,1);
+ const annotated=definitions.find(value=>value.annotations?.length===1);assert(annotated?.axiomType==='EquivalentClasses');assert(annotated.classExpressions.some(item=>E.structuralKey(item)===E.structuralKey(E.objectOneOf([E.namedIndividual(ex+'i')]))));
+});
+test('a named restriction remains an independent definition alongside direct class constructors',()=>{
+ const model=parse('<owl:Class rdf:about="A"><owl:oneOf rdf:parseType="Collection"><owl:NamedIndividual rdf:about="i"/></owl:oneOf><owl:onProperty rdf:resource="r"/><owl:someValuesFrom rdf:resource="B"/></owl:Class>');
+ const definitions=model.getAxioms().filter(value=>value.axiomType==='EquivalentClasses');assert.equal(definitions.length,2);
+ assert(definitions.some(value=>value.axiomType==='EquivalentClasses'&&value.classExpressions.some(item=>E.structuralKey(item)===E.structuralKey(E.objectSomeValuesFrom(E.objectProperty(ex+'r'),E.owlClass(ex+'B'))))));
 });
 test('Anonymous inverse properties stay property expressions and are not individuals',()=>{
  const model=parse('<owl:ObjectProperty rdf:about="r"/><owl:Class rdf:about="A"><rdfs:subClassOf><owl:Restriction><owl:onProperty><rdf:Description><owl:inverseOf rdf:resource="r"/></rdf:Description></owl:onProperty><owl:someValuesFrom rdf:resource="B"/></owl:Restriction></rdfs:subClassOf></owl:Class>');

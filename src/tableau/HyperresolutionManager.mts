@@ -538,7 +538,7 @@ export class HyperresolutionManager {
   applyDLClauses() {
     for (const arity of this.deltaArities) {
       const table = this.extensionManager.getExtensionTable(arity);
-      const entries = table.getDeltaOldEntries();
+      const entries = table.iterateDeltaOldEntries(this.tupleConsumersByDeltaPredicate);
       for (const entry of entries) {
         if (this.extensionManager.containsClash()) return;
         if (!table.isTupleActive(entry.tuple)) continue;

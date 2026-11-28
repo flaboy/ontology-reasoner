@@ -7,6 +7,14 @@ import {PERMANENT, getDependencySet} from '../../lib/tableau/DependencySet.mjs';
 import * as P from '../../lib/model/DLPredicate.mjs';
 
 const a=P.internAtomicConcept('urn:table:A'),b=P.internAtomicConcept('urn:table:B'),c=P.internAtomicConcept('urn:table:C');
+test('node tuple revisions track membership changes, rollback and clear without touching unrelated nodes',()=>{
+ const {owner}=fixture(),table=new ExtensionTable<BinaryTuple>(owner,2),first=new Node(1,NODE_TYPE.TREE_NODE),other=new Node(2,NODE_TYPE.TREE_NODE);
+ const empty=table.getNodeTupleRevision(first);table.addTuple([a,first],PERMANENT,false);const initial=table.getNodeTupleRevision(first);assert(initial>empty);
+ table.addTuple([a,first],PERMANENT,true);assert.equal(table.getNodeTupleRevision(first),initial);
+ table.addTuple([a,other],PERMANENT);assert.equal(table.getNodeTupleRevision(first),initial);table.branchingPointPushed();
+ table.addTuple([b,first],PERMANENT);const changed=table.getNodeTupleRevision(first);assert(changed>initial);table.backtrack();const restored=table.getNodeTupleRevision(first);assert(restored>changed);
+ table.clear();const cleared=table.getNodeTupleRevision(first);assert(cleared>restored);table.addTuple([c,first],PERMANENT);assert(table.getNodeTupleRevision(first)>cleared);
+});
 function fixture() {
   let level=0;const events:string[]=[];
   const owner:ExtensionTableOwner={needsThingExtension:false,needsRDFSLiteralExtension:false,getCurrentBranchingPoint:() => ({level}),tupleAdded:(_table,tuple) => {events.push('add:'+tupleKey(tuple));},tupleRemoved:(_table,tuple) => {events.push('remove:'+tupleKey(tuple));},assertionCoreSet:tuple => {events.push('core:'+tupleKey(tuple));}};

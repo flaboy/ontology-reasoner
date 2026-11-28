@@ -1,3 +1,5 @@
+import {internAtMostDataRange} from '../model/AtMostDataRange.mjs';
+import {internAtMostConcept} from '../model/AtMostConcept.mjs';
 import type {DescriptionGraph} from '../model/DescriptionGraph.mjs';
 import {validateDateTimeLiteral, validateDateTimeFacets} from '../datatypes/DateTimeValueSpace.mjs';
 import {validateFloatingLiteral,validateFloatingFacets} from '../datatypes/FloatingValueSpace.mjs';
@@ -582,6 +584,9 @@ export class NormalizedAxiomClausifier {
    */
   _visitObjectMaxCardinality(object: OWLObjectCardinalityRestriction<'ObjectMaxCardinality'>): void {
     const cardinality = object.cardinality;
+    // Small clauses retain their source layout; large bounds have constant-size
+    // definitional labels and are enforced against actual live successors.
+    if(cardinality>32){this.headAtoms.push(createAtom(internAtMostConcept(cardinality,getRole(object.property),getLiteralConcept(E.cardinalityFiller(object,false))),X));return;}
     const onObjectProperty = object.property;
     const filler = E.cardinalityFiller(object, false);
     this.ensureYNotZero();
@@ -666,6 +671,7 @@ export class NormalizedAxiomClausifier {
 
   _visitDataMaxCardinality(object: OWLDataCardinalityRestriction<'DataMaxCardinality'>): void {
     const number = object.cardinality;
+    if(number>32){this.headAtoms.push(createAtom(internAtMostDataRange(number,getAtomicRole(object.property),this.dataRangeConverter.convertDataRange(E.cardinalityFiller(object,true))),X));return;}
     const negatedDataRange = this.dataRangeConverter
       .convertDataRange(E.cardinalityFiller(object, true)).getNegation();
     this.ensureYNotZero();

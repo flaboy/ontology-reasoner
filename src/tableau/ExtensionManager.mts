@@ -1,3 +1,4 @@
+import {InequalityExtensionTable} from './InequalityExtensionTable.mjs';
 import type {ExistsDescriptionGraph} from '../model/DescriptionGraph.mjs';
 import type { MergingManager } from './MergingManager.mjs';
 import type { NominalIntroductionManager } from './NominalIntroductionManager.mjs';
@@ -40,14 +41,14 @@ export class ExtensionManager {
   readonly tableau: ExtensionManagerOwner;
   readonly tables = new Map<number, ExtensionTable>();
   readonly binaryTable: ExtensionTable<BinaryTuple>;
-  readonly ternaryTable: ExtensionTable<TernaryTuple>;
+  readonly ternaryTable: InequalityExtensionTable;
   readonly quaternaryTable: ExtensionTable<QuaternaryTuple>;
   clashDependencySet: DependencySet | null = null;
   private _addActive = false;
   constructor(tableau: ExtensionManagerOwner) {
     this.tableau = tableau;
     this.binaryTable = new ExtensionTable<BinaryTuple>(tableau, 2);
-    this.ternaryTable = new ExtensionTable<TernaryTuple>(tableau, 3);
+    this.ternaryTable = new InequalityExtensionTable(tableau);
     this.quaternaryTable = new ExtensionTable<QuaternaryTuple>(tableau, 4);
     this.tables.set(2, this.binaryTable);
     this.tables.set(3, this.ternaryTable);
@@ -68,6 +69,9 @@ export class ExtensionManager {
   getBinaryExtensionTable():ExtensionTable<BinaryTuple>{return this.binaryTable;}
   getTernaryExtensionTable():ExtensionTable<TernaryTuple>{return this.ternaryTable;}
   getAllTables() { return [...this.tables.values()]; }
+
+  addObjectInequalityGroup(nodes:readonly Node[],dependency:DependencySet):void {this.ternaryTable.groups.add(nodes,dependency);}
+  transferObjectInequalities(from:Node,into:Node,dependency:DependencySet):DependencySet|null {return this.ternaryTable.groups.transfer(from,into,dependency);}
 
   // ---- clash state ----------------------------------------------------------
 

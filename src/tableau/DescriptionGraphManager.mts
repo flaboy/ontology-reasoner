@@ -30,7 +30,7 @@ export class DescriptionGraphManager {
  }
  checkGraphConstraints():boolean{
   const em=this.#tableau.extensionManager;let changed=false;
-  for(const table of this.#tables){for(const current of table.retrieveView('DELTA_OLD',null,[])){
+  for(const table of this.#tables){for(const current of table.retrieveStoredView('DELTA_OLD',null,[])){
    const graph=current.tuple[0];if(!(graph instanceof DescriptionGraph))continue;
    for(let position=1;position<current.tuple.length&&!em.containsClash();position++){
     const node=nodeAt(current.tuple,position);

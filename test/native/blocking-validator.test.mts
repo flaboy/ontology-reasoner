@@ -1,3 +1,4 @@
+import {internAtMostConcept} from '../../lib/model/AtMostConcept.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {BlockingValidator} from '../../lib/blocking/BlockingValidator.mjs';
@@ -97,4 +98,14 @@ test('GCI recognition distinguishes inclusions, role rules, keys and data restri
   assert.equal(createDLClause([createAtom(S,X,Y)],[createAtom(R,X,Y)]).isGeneralConceptInclusion(),false);
   assert.equal(createDLClause([],[createAtom(R,X,Y),createAtom(R,Y,X)]).isGeneralConceptInclusion(),false);
   assert.equal(createDLClause([createAtom(P.EQUALITY,X,Z)],[createAtom(P.INTERNAL_NAMED,X),createAtom(P.INTERNAL_NAMED,Z)]).isGeneralConceptInclusion(),false);
+});
+
+test('compact cardinality validation requires full labels, both parent labels and connecting role directions',()=>{
+ const f=fixture(),maximum=internAtMostConcept(1000000000,R,A),clause=createDLClause([createAtom(maximum,X)],[createAtom(A,X)]),validator=new BlockingValidator(f.tableau,[clause]);
+ f.concept(maximum,f.blocker);assert.equal(validator.isBlockValid(f.blocked),false);
+ f.concept(maximum,f.blocked);assert.equal(validator.isBlockValid(f.blocked),true);
+ f.concept(A,f.a);assert.equal(validator.isBlockValid(f.blocked),false);f.concept(A,f.b);
+ f.edge(R,f.a,f.blocker);assert.equal(validator.isBlockValid(f.blocked),false);f.edge(R,f.b,f.blocked);
+ f.edge(S,f.blocker,f.a);assert.equal(validator.isBlockValid(f.blocked),false);f.edge(S,f.blocked,f.b);
+ validator.blockerChanged(f.blocked);assert.equal(validator.isBlockValid(f.blocked),true);
 });

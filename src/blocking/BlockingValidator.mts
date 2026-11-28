@@ -1,3 +1,5 @@
+import {AtMostDataRange} from '../model/AtMostDataRange.mjs';
+import {AtMostConcept} from '../model/AtMostConcept.mjs';
 // Port of HermiT 94bdca96647789de51d9f8c47a20f4b0bb22d076 BlockingValidator;
 // LGPL-3.0-or-later. Typed bindings replace mutable Java retrieval buffers.
 import {AtomicConcept, AtomicRole, AtLeastConcept, AnnotatedEquality} from '../model/DLPredicate.mjs';
@@ -81,12 +83,14 @@ class ClauseInfo {
 
 export class BlockingValidator {
   readonly extensionManager: ExtensionManager;
+  readonly #hasCompactMaximum:boolean;
   readonly #clauses: readonly ClauseInfo[];
   readonly #byConcept = new Map<AtomicConcept, Set<ClauseInfo>>();
   readonly #withoutConcepts: readonly ClauseInfo[];
   constructor(tableau: Pick<BlockingTableau, 'extensionManager'>, clauses: Iterable<DLClause>) {
     this.extensionManager = tableau.extensionManager;
-    this.#clauses = [...clauses].filter(clause => clause.isGeneralConceptInclusion()).map(clause => new ClauseInfo(clause)).filter(info => info.ys.length > 0 || info.zs.length > 0);
+    const all=[...clauses];this.#hasCompactMaximum=all.some(clause=>clause.headAtoms.some(atom=>atom.dlPredicate instanceof AtMostConcept||atom.dlPredicate instanceof AtMostDataRange));
+    this.#clauses = all.filter(clause => clause.isGeneralConceptInclusion()).map(clause => new ClauseInfo(clause)).filter(info => info.ys.length > 0 || info.zs.length > 0);
     this.#withoutConcepts = this.#clauses.filter(info => info.xConcepts.size === 0);
     for (const info of this.#clauses) for (const concept of info.xConcepts) {
       let infos = this.#byConcept.get(concept); if (infos === undefined) { infos = new Set(); this.#byConcept.set(concept, infos); } infos.add(info);
@@ -97,12 +101,22 @@ export class BlockingValidator {
   blockerChanged(node: Node): void { state(parentOf(node)).setHasAlreadyBeenChecked(false); }
   isBlockValid(blocked: Node): boolean {
     if (!blocked.isDirectlyBlocked()) throw new TypeError('Only a directly blocked node can be validated');
-    blockerOf(blocked);
+    const blocker=blockerOf(blocked);
+    if(this.#hasCompactMaximum&&!this.exactPair(blocker,blocked))return false;
     const parent = parentOf(blocked), object = state(parent);
     if (!object.hasAlreadyBeenChecked()) {
       this.resetChildFlags(parent); this.checkParentConstraints(parent); object.setHasAlreadyBeenChecked(true);
     }
     return !state(blocked).blockViolatesParentConstraints() && this.satisfiesBlockedConstraints(blocked);
+  }
+  private exactPair(blocker:Node,blocked:Node):boolean {
+    if(blocker.parent===null||blocked.parent===null)return false;
+    const em=this.extensionManager;
+    const labels=(node:Node)=>new Set(em.binaryTable.retrieve(null,[node]).map(entry=>entry.tuple[0]));
+    const equal=<T,>(left:Set<T>,right:Set<T>)=>left.size===right.size&&[...left].every(value=>right.has(value));
+    if(!equal(labels(blocker),labels(blocked))||!equal(labels(blocker.parent),labels(blocked.parent)))return false;
+    const edges=(from:Node,to:Node)=>new Set(em.ternaryTable.retrieve(null,[from,to]).filter(entry=>entry.tuple[0] instanceof AtomicRole).map(entry=>entry.tuple[0]));
+    return equal(edges(blocker.parent,blocker),edges(blocked.parent,blocked))&&equal(edges(blocker,blocker.parent),edges(blocked,blocked.parent));
   }
   private neighbors(role: Role, from: Node): Node[] {
     const result: Node[] = [];

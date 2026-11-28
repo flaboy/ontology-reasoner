@@ -552,11 +552,12 @@ section('4. prefixes and identifier forms');
   // The correct W3C namespace. HermiT's own Prefixes.java:54 registers the
   // typo'd `1999-02-22-rdf-syntax-ns#`; this port does not reproduce it, because
   // protege-js expands `rdf:` to the correct value.
-  check('4.3 it lists rdf: (correct W3C namespace, NOT HermiT\'s typo)', lines(r.out)[1],
+  check('4.3 it lists rdf: (correct W3C namespace, NOT HermiT\'s typo)', lines(r.out).find(line => line.startsWith('\trdf:\t')),
     '\trdf:\thttp://www.w3.org/1999/02/22-rdf-syntax-ns#');
-  check('4.4 it lists owl:', lines(r.out)[3], '\towl:\thttp://www.w3.org/2002/07/owl#');
-  checkTrue('4.5 it lists the ontology default prefix last (empty name)',
-    lines(r.out)[lines(r.out).length - 1] === '\t:\thttp://purl.obolibrary.org/obo/ogms.owl#');
+  check('4.4 it lists owl:', lines(r.out).find(line => line.startsWith('\towl:\t')), '\towl:\thttp://www.w3.org/2002/07/owl#');
+  checkTrue('4.5 it lists the default prefix first and all prefixes in lexical order',
+    lines(r.out)[1] === '\t:\thttp://purl.obolibrary.org/obo/ogms.owl#'
+    && lines(r.out).slice(1).every((line,index,entries) => index===0 || entries[index-1]! <= line));
   checkTrue('4.6 every entry is tab-separated name/IRI',
     lines(r.out).slice(1).every((l: string) => /^\t[A-Za-z0-9-]*:\t\S+$/.test(l)));
 }

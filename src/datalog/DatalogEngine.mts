@@ -116,7 +116,7 @@ class DatalogEngine {
 
   /**
    * @param {DLOntology} dlOntology a CLAUSIFIED ontology — `reasoner.getDLOntology()`.
-   * @throws {Error} if any DL-clause has a disjunctive head (not Horn).
+   * @throws {Error} if the program is not Horn, including choices encoded by compact maxima.
    */
   constructor(dlOntology: DLOntology) {
     if (!dlOntology || !Array.isArray(dlOntology.dlClauses)) {
@@ -124,12 +124,7 @@ class DatalogEngine {
         + '(reasoner.getDLOntology()).');
     }
     const materializationOntology = createFiniteQueryOntology(dlOntology);
-    for (const dlClause of materializationOntology.dlClauses) {
-      if (dlClause.getHeadLength() > 1) {
-        throw new Error('The supplied DL ontology contains rules with '
-          + 'disjunctive heads.');
-      }
-    }
+    if(!materializationOntology.isHorn)throw new Error('The supplied DL ontology contains rules with disjunctive heads.');
     this.interruptFlag = new InterruptFlag(0);
     this.dlOntology = dlOntology;
     this.materializationOntology = materializationOntology;

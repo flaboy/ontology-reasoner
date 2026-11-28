@@ -27,7 +27,7 @@ export function mapRDFToOWL(graph:RDFGraph,declarations:RDFMappingDeclarations={
  for(const triple of triples){nodes.set(rdfTermKey(triple.subject),triple.subject);if(triple.object.termType!=='Literal')nodes.set(rdfTermKey(triple.object),triple.object);
   if(triple.predicate.value===RDF+'type'&&triple.object.termType==='NamedNode'){
    const type=triple.object.value;if(type.startsWith(SWRL))ruleSyntaxNodes.add(rdfTermKey(triple.subject));if(type===SWRL+'Imp')ruleNodes.add(rdfTermKey(triple.subject));if(type===OWL+'Ontology')ontologyNodes.add(rdfTermKey(triple.subject));
-   if(triple.subject.termType==='NamedNode'){if(type===OWL+'DatatypeProperty')dataProperties.add(triple.subject.value);if(type===OWL+'ObjectProperty')objectProperties.add(triple.subject.value);if(type===OWL+'AnnotationProperty')annotationProperties.add(triple.subject.value);if((type===RDFS+'Datatype'||type===OWL+'DataRange'||type===OWL+'Datatype'))datatypes.add(triple.subject.value);}
+   if(triple.subject.termType==='NamedNode'){if(type===OWL+'DatatypeProperty')dataProperties.add(triple.subject.value);if(type===OWL+'ObjectProperty')objectProperties.add(triple.subject.value);if(type===OWL+'AnnotationProperty')annotationProperties.add(triple.subject.value);if((type===RDFS+'Datatype'||type===OWL+'DataRange'))datatypes.add(triple.subject.value);}
   }
   if(declarations.parsingMode==='owlapi'&&triple.predicate.value===OWL+'imports')ontologyNodes.add(rdfTermKey(triple.subject));
  }
@@ -41,7 +41,7 @@ export function mapRDFToOWL(graph:RDFGraph,declarations:RDFMappingDeclarations={
  const rangeHint=(node:RDFTerm|undefined,seen=new Set<string>()):boolean=>{
   if(!node)return false;if(node.termType==='Literal')return true;if(node.termType==='NamedNode')return datatypes.has(node.value)||node.value.startsWith(E.XSD_NS);
   const key=rdfTermKey(node);if(seen.has(key))return false;seen.add(key);
-  return typed(node,RDFS+'Datatype')||typed(node,OWL+'DataRange')||typed(node,OWL+'Datatype')||has(node,OWL+'onDatatype')||has(node,OWL+'datatypeComplementOf')||graph.objects(node,OWL+'oneOf').some(head=>list(head).some(item=>item.termType==='Literal'))||[OWL+'unionOf',OWL+'intersectionOf'].some(predicate=>graph.objects(node,predicate).some(head=>list(head).some(item=>rangeHint(item,seen))));
+  return typed(node,RDFS+'Datatype')||typed(node,OWL+'DataRange')||has(node,OWL+'onDatatype')||has(node,OWL+'datatypeComplementOf')||graph.objects(node,OWL+'oneOf').some(head=>list(head).some(item=>item.termType==='Literal'))||[OWL+'unionOf',OWL+'intersectionOf'].some(predicate=>graph.objects(node,predicate).some(head=>list(head).some(item=>rangeHint(item,seen))));
  };
  const syntaxPredicates=new Set(['intersectionOf','unionOf','complementOf','datatypeComplementOf','oneOf','onProperty','someValuesFrom','allValuesFrom','hasValue','hasSelf','onClass','onDataRange','minCardinality','maxCardinality','cardinality','minQualifiedCardinality','maxQualifiedCardinality','qualifiedCardinality','onDatatype','withRestrictions','members','distinctMembers','annotatedSource','annotatedProperty','annotatedTarget','sourceIndividual','assertionProperty','targetIndividual','targetValue','versionIRI','imports'].map(name=>OWL+name));
  // Declaration propagation is separate from conversion and never rewrites a
@@ -78,7 +78,7 @@ export function mapRDFToOWL(graph:RDFGraph,declarations:RDFMappingDeclarations={
  const rangeCache=new Map<string,E.DataRange>(),classCache=new Map<string,E.ClassExpression>(),rangeStack=new Set<string>(),classStack=new Set<string>();
  function dataRange(value:RDFTerm|undefined,definition=false):E.DataRange {
   const node=resource(value);if(node.termType==='NamedNode'&&!definition)return E.datatype(node.value);
-  const key=rdfTermKey(node)+(definition?':definition':''),cached=rangeCache.get(key);if(cached)return cached;if(rangeStack.has(key))throw new OWLRDFMappingError('Cyclic data range');rangeStack.add(key);consumeType(node,RDFS+'Datatype');consumeType(node,OWL+'DataRange');consumeType(node,OWL+'Datatype');
+  const key=rdfTermKey(node)+(definition?':definition':''),cached=rangeCache.get(key);if(cached)return cached;if(rangeStack.has(key))throw new OWLRDFMappingError('Cyclic data range');rangeStack.add(key);consumeType(node,RDFS+'Datatype');consumeType(node,OWL+'DataRange');
   let result:E.DataRange;
   if(has(node,OWL+'intersectionOf'))result=E.dataIntersectionOf(list(one(node,OWL+'intersectionOf',true)).map(item=>dataRange(item)));
   else if(has(node,OWL+'unionOf'))result=E.dataUnionOf(list(one(node,OWL+'unionOf',true)).map(item=>dataRange(item)));
@@ -107,7 +107,11 @@ export function mapRDFToOWL(graph:RDFGraph,declarations:RDFMappingDeclarations={
   else if(has(node,OWL+'unionOf'))result=E.objectUnionOf(list(one(node,OWL+'unionOf',true)).map(item=>classExpression(item)));
   else if(has(node,OWL+'complementOf'))result=E.objectComplementOf(classExpression(one(node,OWL+'complementOf',true)));
   else if(has(node,OWL+'oneOf'))result=E.objectOneOf(list(one(node,OWL+'oneOf',true)).map(individual));
-  else {
+  else result=restrictionExpression(node);
+  classStack.delete(key);classCache.set(key,result);return result;
+ }
+ function restrictionExpression(node:RDFResource):E.ClassExpression {
+  let result:E.ClassExpression;
    const property=resource(one(node,OWL+'onProperty',true)),data=property.termType==='NamedNode'&&dataProperties.has(property.value);
    if(has(node,OWL+'someValuesFrom')){const filler=one(node,OWL+'someValuesFrom',true);result=data?E.dataSomeValuesFrom(dataProperty(property),dataRange(filler)):E.objectSomeValuesFrom(objectProperty(property),classExpression(filler));}
    else if(has(node,OWL+'allValuesFrom')){const filler=one(node,OWL+'allValuesFrom',true);result=data?E.dataAllValuesFrom(dataProperty(property),dataRange(filler)):E.objectAllValuesFrom(objectProperty(property),classExpression(filler));}
@@ -118,8 +122,7 @@ export function mapRDFToOWL(graph:RDFGraph,declarations:RDFMappingDeclarations={
     if(data){const filler=qualified?dataRange(one(node,OWL+'onDataRange',true)):E.topDatatype();result=tag.startsWith('min')?E.dataMinCardinality(n,dataProperty(property),filler):tag.startsWith('max')?E.dataMaxCardinality(n,dataProperty(property),filler):E.dataExactCardinality(n,dataProperty(property),filler);}
     else {const filler=qualified?classExpression(one(node,OWL+'onClass',true)):E.owlThing();result=tag.startsWith('min')?E.objectMinCardinality(n,objectProperty(property),filler):tag.startsWith('max')?E.objectMaxCardinality(n,objectProperty(property),filler):E.objectExactCardinality(n,objectProperty(property),filler);}
    }
-  }
-  classStack.delete(key);classCache.set(key,result);return result;
+  return result;
  }
  const annotationValue=(value:RDFTerm):E.OWLAnnotation['value']=>value.termType==='Literal'?literal(value):value.termType==='NamedNode'?value.value:E.anonymousIndividual(value.value);
  const metadataNodes=new Set<string>(),annotationLinks=new Map<string,RDFResource[]>();
@@ -202,14 +205,14 @@ export function mapRDFToOWL(graph:RDFGraph,declarations:RDFMappingDeclarations={
     if(type===OWL+'ObjectProperty'){add({axiomType:'Declaration',entity:E.objectProperty(s.value)},triple);continue;}
     if(type===OWL+'DatatypeProperty'){add({axiomType:'Declaration',entity:E.dataProperty(s.value)},triple);continue;}
     if(type===OWL+'AnnotationProperty'){add({axiomType:'Declaration',entity:new E.OWLEntity(s.value,'AnnotationProperty')},triple);continue;}
-    if(type===RDFS+'Datatype'||type===OWL+'DataRange'||type===OWL+'Datatype'){add({axiomType:'Declaration',entity:E.datatype(s.value)},triple);continue;}
+    if(type===RDFS+'Datatype'||type===OWL+'DataRange'){add({axiomType:'Declaration',entity:E.datatype(s.value)},triple);continue;}
     if(type===RDF+'Property'){add({axiomType:'Declaration',entity:dataProperties.has(s.value)?E.dataProperty(s.value):E.objectProperty(s.value)},triple);continue;}
     if(type===OWL+'NamedIndividual'){add({axiomType:'Declaration',entity:E.namedIndividual(s.value)},triple);continue;}
    }
    if(type===OWL+'FunctionalProperty'){add(s.termType==='NamedNode'&&dataProperties.has(s.value)?{axiomType:'FunctionalDataProperty',property:dataProperty(s)}:{axiomType:'FunctionalObjectProperty',property:objectProperty(s)},triple);continue;}
    const characteristic:Record<string,'InverseFunctionalObjectProperty'|'TransitiveObjectProperty'|'SymmetricObjectProperty'|'AsymmetricObjectProperty'|'ReflexiveObjectProperty'|'IrreflexiveObjectProperty'>={[OWL+'InverseFunctionalProperty']:'InverseFunctionalObjectProperty',[OWL+'TransitiveProperty']:'TransitiveObjectProperty',[OWL+'SymmetricProperty']:'SymmetricObjectProperty',[OWL+'AsymmetricProperty']:'AsymmetricObjectProperty',[OWL+'ReflexiveProperty']:'ReflexiveObjectProperty',[OWL+'IrreflexiveProperty']:'IrreflexiveObjectProperty'};
    const tag=characteristic[type];if(tag){add({axiomType:tag,property:objectProperty(s)},triple);continue;}
-   if([OWL+'Restriction',OWL+'Class',RDFS+'Class',RDFS+'Datatype',OWL+'DataRange',OWL+'Datatype',OWL+'ObjectProperty',RDF+'List',OWL+'AllDisjointClasses',OWL+'AllDisjointProperties',OWL+'AllDifferent',OWL+'NegativePropertyAssertion'].includes(type))continue;
+   if([OWL+'Restriction',OWL+'Class',RDFS+'Class',RDFS+'Datatype',OWL+'DataRange',OWL+'ObjectProperty',RDF+'List',OWL+'AllDisjointClasses',OWL+'AllDisjointProperties',OWL+'AllDifferent',OWL+'NegativePropertyAssertion'].includes(type))continue;
    if(type===OWL+'Ontology')continue;
    if(type.startsWith(SWRL))throw new OWLRDFMappingError('Unsupported SWRL structural type '+type);
    add({axiomType:'ClassAssertion',classExpression:classExpression(o),individual:individual(s)},triple);continue;
@@ -246,7 +249,20 @@ export function mapRDFToOWL(graph:RDFGraph,declarations:RDFMappingDeclarations={
   if(typed(node,OWL+'NegativePropertyAssertion')){consumeType(node,OWL+'NegativePropertyAssertion');const subject=individual(one(node,OWL+'sourceIndividual',true)),property=one(node,OWL+'assertionProperty',true);add(has(node,OWL+'targetValue')?{axiomType:'NegativeDataPropertyAssertion',property:dataProperty(property),subject,literal:literal(one(node,OWL+'targetValue',true))}:{axiomType:'NegativeObjectPropertyAssertion',property:objectProperty(property),subject,object:individual(one(node,OWL+'targetIndividual',true))},node);}
   if(node.termType==='BlankNode'&&has(node,OWL+'inverseOf'))objectProperty(node);
   const constructor=['intersectionOf','unionOf','complementOf','datatypeComplementOf','oneOf','onDatatype','onProperty'].some(name=>has(node,OWL+name));
-  if(constructor){if(rangeHint(node)){const range=dataRange(node,node.termType==='NamedNode');if(node.termType==='NamedNode')add({axiomType:'DatatypeDefinition',datatype:E.datatype(node.value),dataRange:range});}else{const expression=classExpression(node,node.termType==='NamedNode');if(node.termType==='NamedNode')add({axiomType:'EquivalentClasses',classExpressions:[E.owlClass(node.value),expression]});}}
+  if(constructor){
+   if(rangeHint(node)){const range=dataRange(node,node.termType==='NamedNode');if(node.termType==='NamedNode')add({axiomType:'DatatypeDefinition',datatype:E.datatype(node.value),dataRange:range});}
+   else if(node.termType==='NamedNode'){
+    // OWLAPI AbstractNamedEquivalentClassAxiomHandler handles each triple independently.
+    consumeType(node,OWL+'Class');consumeType(node,RDFS+'Class');consumeType(node,OWL+'Restriction');
+    let definitions=0;
+    for(const name of ['intersectionOf','unionOf','complementOf','oneOf'] as const)for(const origin of graph.properties(node).get(OWL+name)??[]){
+     const expression=name==='intersectionOf'?E.objectIntersectionOf(list(origin.object).map(value=>classExpression(value))):name==='unionOf'?E.objectUnionOf(list(origin.object).map(value=>classExpression(value))):name==='complementOf'?E.objectComplementOf(classExpression(origin.object)):E.objectOneOf(list(origin.object).map(individual));
+     add({axiomType:'EquivalentClasses',classExpressions:[E.owlClass(node.value),expression]},origin);definitions++;
+    }
+    if(has(node,OWL+'onProperty')){add({axiomType:'EquivalentClasses',classExpressions:[E.owlClass(node.value),restrictionExpression(node)]});definitions++;}
+    if(definitions===0)throw new OWLRDFMappingError('Missing named class definition');
+   }else classExpression(node);
+  }
  }
  const leftover=triples.filter(triple=>!used.has(triple));if(leftover.length)throw new OWLRDFMappingError('Unmapped RDF triple '+leftover[0]!.predicate.value+' ('+leftover.length+' remaining)');
  const unique=[...new Map(axioms.map(axiom=>[E.structuralKey(axiom),axiom])).values()],anonymousID=ontologyIRI===null?'_:rdf-ontology-'+crypto.randomUUID():undefined;

@@ -684,7 +684,7 @@ class AnonymousIndividualForestBuilder {
             'Internal error: the anonymous individuals were decided to form a valid '
             + 'forest, but actually they do not.');
         }
-        // The recorded property points named → anonymous, so the roll-up needs
+        // The recorded property points anonymous → named, so the roll-up needs
         // its inverse.
         const op = E.inversePropertyOf(itemAt([...ops],0));
         const c = this._getClassExpressionFor(rootKey, null);
@@ -730,7 +730,7 @@ class AnonymousIndividualForestBuilder {
 
         if (subAnon !== objAnon) {
           // Exactly one anonymous: normalise so `sub` is the anonymous one and
-          // the property points named → anonymous.
+          // the property points anonymous → named.
           if (!subAnon) {
             const tmp = sub; sub = obj; obj = tmp;
             ope = E.inversePropertyOf(ope);
@@ -850,6 +850,12 @@ class AnonymousIndividualForestBuilder {
     if (labels !== undefined) {
       for (const l of labels) concepts.push(l);
     }
+    // Named neighbours on non-root vertices remain part of the same witness.
+    // The root anchor is redundant here but retaining it is logically equivalent.
+    const namedRelations = this.specialOPEdges.get(nodeKey);
+    if (namedRelations !== undefined) for (const [namedKey, roles] of namedRelations) {
+      for (const role of roles) concepts.push(E.objectHasValue(role, this._individualForKey(namedKey)));
+    }
 
     for (const successorKey of children) {
       const op = this._edgeProperty(nodeKey, successorKey);
@@ -942,7 +948,7 @@ class AnonymousIndividualForestBuilder {
       for (const ind of component) {
         const special = this.specialOPEdges.get(ind);
         if (special !== undefined) {
-          if (special.size < 2) rootWithOneNamedRelation = ind;
+          if (special.size === 1 && itemAt([...special.values()], 0).size === 1) rootWithOneNamedRelation = ind;
         } else {
           root = ind;
         }

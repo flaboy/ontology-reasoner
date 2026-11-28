@@ -4,13 +4,14 @@ import {ExistentialExpansionManager} from '../../lib/tableau/ExistentialExpansio
 import type {ExistentialExpansionTableau} from '../../lib/tableau/ExistentialExpansionManager.mjs';
 import {ExtensionManager} from '../../lib/tableau/ExtensionManager.mjs';
 import type {ExtensionManagerOwner} from '../../lib/tableau/ExtensionManager.mjs';
+import {Tableau} from '../../lib/tableau/Tableau.mjs';
 import {Node, NODE_TYPE} from '../../lib/tableau/Node.mjs';
 import {PERMANENT, getDependencySet} from '../../lib/tableau/DependencySet.mjs';
 import type {DependencySet} from '../../lib/tableau/DependencySet.mjs';
 import {DLOntology} from '../../lib/model/DLOntology.mjs';
 import {createDLClause} from '../../lib/model/DLClause.mjs';
 import {createAtom} from '../../lib/model/Atom.mjs';
-import {createVariable} from '../../lib/model/Term.mjs';
+import {Variable,createIndividual,createVariable} from '../../lib/model/Term.mjs';
 import * as P from '../../lib/model/DLPredicate.mjs';
 const a=P.internAtomicConcept('urn:ee:A'),b=P.internAtomicConcept('urn:ee:B'),r=P.internAtomicRole('urn:ee:r'),s=P.internAtomicRole('urn:ee:s'),f=P.internAtomicRole('urn:ee:f'),dataRange=P.internInternalDatatype('http://www.w3.org/2001/XMLSchema#integer');
 const x=createVariable('eeX'),y=createVariable('eeY'),z=createVariable('eeZ');
@@ -74,4 +75,55 @@ test('normal expansion requires the source restriction assertion instead of crea
 });
 test('zero-cardinality expansion creates no successor or inequality',()=>{
   const {em,root,created,manager}=fixture(),restriction=P.internAtLeastConcept(0,r,a);em.addConceptAssertion(restriction,root,PERMANENT);manager.expand(restriction,root);assert.equal(created.length,0);assert.equal(em.ternaryTable.size,0);
+});
+
+test('necessary source concepts clash before a billion object witnesses are allocated, preserving both dependencies',()=>{
+ for(const inverse of [false,true]){
+  const {em,root,created,manager}=fixture(),role=inverse?r.getInverse():r;
+  const clause=createDLClause([createAtom(a,inverse?y:x)],[createAtom(r,x,y)]);
+  manager.updateRoleEndpointConcepts(new DLOntology({dlClauses:[clause]}));
+  const restriction=P.internAtLeastConcept(1000000001,role,b);
+  em.addConceptAssertion(a.getNegation(),root,getDependencySet([2]));em.addConceptAssertion(restriction,root,getDependencySet([5]));
+  manager.expand(restriction,root);
+  assert.equal(created.length,0);assert.deepEqual(em.getClashDependencySet()?.levels,[2,5]);
+  assert.deepEqual(em.getConceptAssertionDependencySet(a,root)?.levels,[5]);
+ }
+});
+test('necessary data-role source concepts use the same guarded derivation without creating concrete successors',()=>{
+ const {em,root,created,manager}=fixture();manager.updateRoleEndpointConcepts(new DLOntology({dlClauses:[createDLClause([createAtom(a,x)],[createAtom(r,x,y)])]}));
+ const restriction=P.internAtLeastDataRange(1000000001,r,dataRange);em.addConceptAssertion(a.getNegation(),root,getDependencySet([1]));em.addConceptAssertion(restriction,root,getDependencySet([4]));manager.expand(restriction,root);
+ assert.equal(created.length,0);assert.deepEqual(em.getClashDependencySet()?.levels,[1,4]);
+});
+test('zero minima, guarded clauses, self edges, constants and disjunctions do not imply unconditional endpoint concepts',()=>{
+ const {em,root,manager}=fixture();
+ manager.updateRoleEndpointConcepts(new DLOntology({dlClauses:[createDLClause([createAtom(a,x)],[createAtom(r,x,y)])]}));
+ const zero=P.internAtLeastConcept(0,r,b);em.addConceptAssertion(zero,root,PERMANENT);manager.expand(zero,root);assert.equal(em.containsConceptAssertion(a,root),false);
+ const constant=createIndividual('urn:ee:constant');
+ const guarded=[createDLClause([createAtom(a,x)],[createAtom(r,x,y),createAtom(b,y)]),createDLClause([createAtom(a,x)],[createAtom(r,x,x)]),createDLClause([createAtom(a,x)],[createAtom(r,x,constant)]),createDLClause([createAtom(a,x),createAtom(b,y)],[createAtom(r,x,y)]),createDLClause([],[createAtom(r,x,x)]),createDLClause([],[createAtom(r,new Variable('eeSame'),new Variable('eeSame'))])];
+ manager.updateRoleEndpointConcepts(new DLOntology({dlClauses:guarded}));
+ const one=P.internAtLeastConcept(1,r,b);em.addConceptAssertion(one,root,PERMANENT);manager.expand(one,root);assert.equal(em.containsConceptAssertion(a,root),false);assert.equal(em.containsClash(),false);
+});
+
+test('endpoint indexes merge active ontology rules and discard removed rules; empty roles clash only for positive minima',()=>{
+ const {em,root,created,manager}=fixture(),empty=new DLOntology({}),domain=new DLOntology({dlClauses:[createDLClause([createAtom(a,x)],[createAtom(r,x,y)])]}),range=new DLOntology({dlClauses:[createDLClause([createAtom(b,y)],[createAtom(s,x,y)])]});
+ manager.updateRoleEndpointConcepts(domain,range);
+ const first=P.internAtLeastConcept(1,s.getInverse(),a);em.addConceptAssertion(first,root,PERMANENT);manager.expand(first,root);assert(em.containsConceptAssertion(b,root));
+ manager.updateRoleEndpointConcepts(empty);
+ const second=P.internAtLeastConcept(1,r,b);em.addConceptAssertion(second,root,PERMANENT);manager.expand(second,root);assert.equal(em.containsConceptAssertion(a,root),false);
+ manager.updateRoleEndpointConcepts(new DLOntology({dlClauses:[createDLClause([],[createAtom(f,x,y)])]}));
+ const zero=P.internAtLeastConcept(0,f,a);em.addConceptAssertion(zero,root,PERMANENT);manager.expand(zero,root);assert.equal(em.containsClash(),false);
+ const count=created.length,positive=P.internAtLeastConcept(1000000001,f,a);em.addConceptAssertion(positive,root,getDependencySet([7]));manager.expand(positive,root);assert.equal(created.length,count);assert.deepEqual(em.getClashDependencySet()?.levels,[7]);
+});
+
+test('actual tableau endpoint rules follow attached, replaced and cleared additional ontologies',()=>{
+ const permanent=new DLOntology({}),domain=new DLOntology({dlClauses:[createDLClause([createAtom(a,x)],[createAtom(r,x,y)])]});
+ const run=(tableau:Tableau,wanted:boolean)=>{
+  const ds=tableau.dependencySetFactory.emptySet(),node=tableau.createNewNINode(ds),restriction=P.internAtLeastConcept(1,r,b);
+  tableau.extensionManager.addConceptAssertion(restriction,node,ds);tableau.existentialExpansionManager.expand(restriction,node);
+  assert.equal(tableau.extensionManager.containsConceptAssertion(a,node),wanted);
+ };
+ const tableau=new Tableau({permanentDLOntology:permanent,additionalDLOntology:domain});run(tableau,true);
+ tableau.setAdditionalDLOntology(permanent);run(tableau,false);
+ tableau.setAdditionalDLOntology(domain);run(tableau,true);
+ tableau.clearAdditionalDLOntology();run(tableau,false);
 });

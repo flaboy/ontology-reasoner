@@ -621,6 +621,7 @@
     "cli": "node bin/dl-js-reasoner.mts",
     "type-check:hermit-source": "tsc -p tsconfig.tests.json",
     "test:hermit-source": "node test/hermit-source/run.ts",
+    "verify:wg-slow": "npm run build:engine && node scripts/wg-project.mts",
     "build:public-api": "npm run build:engine",
     "prepare": "npm run build:public-api",
     "build:engine": "tsc -p tsconfig.engine.json",

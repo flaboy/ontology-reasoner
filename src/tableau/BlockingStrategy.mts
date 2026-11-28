@@ -47,6 +47,22 @@ export class SingleDirectBlockingChecker extends DirectBlockingChecker {
 }
 
 export class PairWiseDirectBlockingChecker extends DirectBlockingChecker {
+  readonly #fromParentLabels = new Map<Node, CachedEdgeLabel>();
+  readonly #toParentLabels = new Map<Node, CachedEdgeLabel>();
+  override clear(): void {
+    for (const cache of [this.#fromParentLabels, this.#toParentLabels]) {
+      for (const entry of cache.values()) this._setFactory.removeReference(entry.label);
+      cache.clear();
+    }
+    super.clear();
+  }
+  override forgetNode(node: Node): void {
+    for (const cache of [this.#fromParentLabels, this.#toParentLabels]) {
+      const entry = cache.get(node); if (entry !== undefined) this._setFactory.removeReference(entry.label);
+      cache.delete(node);
+    }
+    super.forgetNode(node);
+  }
   override isBlockedBy(blocker: Node, blocked: Node): boolean {
     if (blocker.isBlocked() || blocker.parent === null || blocked.parent === null) return false;
     if (blocker.nodeType !== NODE_TYPE.TREE_NODE || blocked.nodeType !== NODE_TYPE.TREE_NODE) return false;
@@ -63,8 +79,22 @@ export class PairWiseDirectBlockingChecker extends DirectBlockingChecker {
   override canBeBlocked(node: Node): boolean { return this.canBeBlocker(node); }
 
   // Edge labels are interned too, so a pairwise signature can hold them.
-  getFromParentLabel(node: Node): BlockingLabel { return this.fetchEdgeLabel(parentOf(node), node); }
-  getToParentLabel(node: Node): BlockingLabel { return this.fetchEdgeLabel(node, parentOf(node)); }
+  getFromParentLabel(node: Node): BlockingLabel {
+    return this.getEdgeLabel(node, this.#fromParentLabels, false);
+  }
+  getToParentLabel(node: Node): BlockingLabel {
+    return this.getEdgeLabel(node, this.#toParentLabels, true);
+  }
+  private getEdgeLabel(node: Node, cache: Map<Node, CachedEdgeLabel>, reversed: boolean): BlockingLabel {
+    const parent = parentOf(node), active = node.isActive(), parentActive = parent.isActive();
+    const revision = this.requireTableau().extensionManager.ternaryTable.getNodeTupleRevision(node), cached = cache.get(node);
+    if (cached !== undefined && cached.revision === revision && cached.parent === parent
+        && cached.active === active && cached.parentActive === parentActive) return cached.label;
+    if (cached !== undefined) this._setFactory.removeReference(cached.label);
+    const label = reversed ? this.fetchEdgeLabel(node, parent) : this.fetchEdgeLabel(parent, node);
+    this._setFactory.addReference(label); cache.set(node, {label, revision, parent, active, parentActive});
+    return label;
+  }
   fetchEdgeLabel(nodeFrom: Node, nodeTo: Node): BlockingLabel {
     const entries = this.requireTableau().extensionManager.ternaryTable.retrieve(null, [nodeFrom, nodeTo]);
     const roles: AtomicRole[] = [];
@@ -94,15 +124,22 @@ export class PairWiseDirectBlockingChecker extends DirectBlockingChecker {
   }
 }
 
+interface CachedEdgeLabel {readonly label: BlockingLabel; readonly revision: number; readonly parent: Node; readonly active: boolean; readonly parentActive: boolean}
+interface ExactBlockingSnapshot {
+  readonly binaryRevision: number; readonly ternaryRevision: number;
+  readonly nodeID: number; readonly nodeType: Node['nodeType']; readonly active: boolean;
+  readonly parent: Node | null; readonly parentBinaryRevision: number; readonly parentType: Node['nodeType']; readonly parentActive: boolean;
+  readonly blocker: Node['blocker']; readonly directlyBlocked: boolean;
+}
+
 // ---- blocking strategies -----------------------------------------------------
 
 /**
  * Shared checker, event and core-derivation contract for blocking strategies.
  *
  * Both strategies recompute the blocking status of every active node from
- * scratch once per expansion sweep, so none of HermiT's incremental
- * notification hooks need to do anything: the labels are re-read from the
- * extension tables at the start of the next `computeBlocking()`. They differ
+ * scratch once per expansion sweep. Exact labels are retained until their
+ * node's tuple membership or activity changes. They differ
  * only in *which* nodes are eligible to act as a blocker.
  */
 export abstract class BlockingStrategy {
@@ -182,8 +219,8 @@ export abstract class BlockingStrategy {
   nodesMerged(_mergeFrom: Node, _mergeInto: Node) {}
   nodesUnmerged(_mergeFrom: Node, _mergeInto: Node) {}
   nodeStatusChanged(_node: Node) {}
-  nodeInitialized(_node: Node) {}
-  nodeDestroyed(_node: Node) {}
+  nodeInitialized(node: Node) { this.checker.forgetNode(node); }
+  nodeDestroyed(node: Node) { this.checker.forgetNode(node); }
 }
 
 /**
@@ -194,6 +231,13 @@ export abstract class BlockingStrategy {
  */
 export class AnywhereBlocking extends BlockingStrategy {
   readonly blockers: Node[];
+  readonly #blockersByHash = new Map<number, Node[]>();
+  #blockerHashes = new WeakMap<Node, number>();
+  #snapshots = new WeakMap<Node, ExactBlockingSnapshot>();
+  #firstNode: Node | null = null;
+  #signatureCount = -1;
+  #signatureUsage = false;
+  #forceFull = true;
   constructor(directBlockingChecker: DirectBlockingChecker, blockingSignatureCache: BlockingSignatureCache | null = null) {
     super(directBlockingChecker, blockingSignatureCache);
     /** candidate blockers in creation order */
@@ -203,19 +247,58 @@ export class AnywhereBlocking extends BlockingStrategy {
   override clear() {
     super.clear();
     this.blockers.length = 0;
+    this.#blockersByHash.clear();
+    this.#blockerHashes = new WeakMap(); this.#snapshots = new WeakMap(); this.#firstNode = null; this.#forceFull = true;
+  }
+
+  override initialize(tableau: BlockingTableau): void { super.initialize(tableau); this.clear(); }
+  override nodeDestroyed(node: Node): void { super.nodeDestroyed(node); this.#forceFull = true; }
+
+  private unchanged(node: Node): boolean {
+    const state = this.#snapshots.get(node); if (state === undefined) return false;
+    const extension = this.requireTableau().extensionManager, parent = node.parent;
+    return state.nodeID === node.nodeID && state.nodeType === node.nodeType && state.active === node.isActive()
+      && state.binaryRevision === extension.binaryTable.getNodeTupleRevision(node)
+      && state.ternaryRevision === extension.ternaryTable.getNodeTupleRevision(node)
+      && state.parent === parent && state.parentType === (parent?.nodeType ?? null) && state.parentActive === (parent?.isActive() ?? false)
+      && state.parentBinaryRevision === (parent === null ? 0 : extension.binaryTable.getNodeTupleRevision(parent))
+      && state.blocker === node.blocker && state.directlyBlocked === node.directlyBlocked;
+  }
+  private remember(node: Node): void {
+    const extension = this.requireTableau().extensionManager, parent = node.parent;
+    this.#snapshots.set(node, {nodeID: node.nodeID, nodeType: node.nodeType, active: node.isActive(),
+      binaryRevision: extension.binaryTable.getNodeTupleRevision(node), ternaryRevision: extension.ternaryTable.getNodeTupleRevision(node),
+      parent, parentType: parent?.nodeType ?? null, parentActive: parent?.isActive() ?? false,
+      parentBinaryRevision: parent === null ? 0 : extension.binaryTable.getNodeTupleRevision(parent),
+      blocker: node.blocker, directlyBlocked: node.directlyBlocked});
+  }
+  private removeSuffix(firstChangedID: number): void {
+    while (this.blockers.length > 0 && this.blockers.at(-1)!.nodeID >= firstChangedID) {
+      const node = this.blockers.pop()!, hash = this.#blockerHashes.get(node);
+      if (hash === undefined) throw new TypeError('Exact blocker has no recorded hash');
+      const bucket = this.#blockersByHash.get(hash);
+      if (bucket === undefined || bucket.at(-1) !== node) throw new TypeError('Exact blocker bucket violates creation order');
+      bucket.pop(); if (bucket.length === 0) this.#blockersByHash.delete(hash); this.#blockerHashes.delete(node);
+    }
   }
 
   /**
-   * Full recomputation of the blocking status of every node (HermiT does this
-   * incrementally from the first changed node; a full sweep per expansion
-   * round is simpler and equally correct).
+   * Retain the unchanged creation-order prefix and recompute from the first
+   * changed node, as HermiT does. Revisions also cover stores without event hooks.
    */
   override computeBlocking(_finalChance: boolean): void {
-    this.checker.clear();
-    this.blockers.length = 0;
+    const first = this.requireTableau().firstTableauNode, signatureCount = this.blockingSignatureCache?._numberOfElements ?? 0;
+    const full = this.#forceFull || first !== this.#firstNode || signatureCount !== this.#signatureCount || this._useBlockingSignatureCache !== this.#signatureUsage;
+    let node = first;
+    if (full) { this.blockers.length = 0; this.#blockersByHash.clear(); this.#blockerHashes = new WeakMap(); }
+    else {
+      while (node !== null && this.unchanged(node)) node = node.nextTableauNode;
+      if (node === null) return;
+      this.removeSuffix(node.nodeID);
+    }
+    this.#forceFull = true;
     const checkSignatureCache = this._useBlockingSignatureCache
       && this.blockingSignatureCache !== null && !this.blockingSignatureCache.isEmpty();
-    let node = this.requireTableau().firstTableauNode;
     while (node !== null) {
       if (node.isActive()) {
         const parent = node.parent;
@@ -238,15 +321,24 @@ export class AnywhereBlocking extends BlockingStrategy {
         }
         if (!node.isBlocked() && this.checker.canBeBlocker(node)) {
           this.blockers.push(node);
+          const hash = this.checker.blockingHashCode(node);
+          let bucket = this.#blockersByHash.get(hash);
+          if (bucket === undefined) { bucket = []; this.#blockersByHash.set(hash, bucket); }
+          bucket.push(node); this.#blockerHashes.set(node, hash);
         }
       }
+      this.remember(node);
       node = node.nextTableauNode;
     }
+    this.#firstNode = first; this.#signatureCount = signatureCount; this.#signatureUsage = this._useBlockingSignatureCache; this.#forceFull = false;
   }
 
   /** First earlier unblocked node whose label covers `node`'s. */
   getBlocker(node: Node): Node | null {
-    for (const candidate of this.blockers) {
+    if (!this.checker.canBeBlocked(node)) return null;
+    const bucket = this.#blockersByHash.get(this.checker.blockingHashCode(node));
+    if (bucket === undefined) return null;
+    for (const candidate of bucket) {
       if (candidate.nodeID >= node.nodeID) break; // creation order
       if (this.checker.isBlockedBy(candidate, node)) return candidate;
     }
@@ -267,7 +359,6 @@ export class AnywhereBlocking extends BlockingStrategy {
  */
 export class AncestorBlocking extends BlockingStrategy {
   override computeBlocking(_finalChance: boolean): void {
-    this.checker.clear();
     let node = this.requireTableau().firstTableauNode;
     while (node !== null) {
       if (node.isActive()) {

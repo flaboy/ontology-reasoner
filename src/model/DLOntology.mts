@@ -1,3 +1,5 @@
+import {AtMostDataRange} from './AtMostDataRange.mjs';
+import {AtMostConcept} from './AtMostConcept.mjs';
 import {DescriptionGraph,ExistsDescriptionGraph} from './DescriptionGraph.mjs';
 // ---------------------------------------------------------------------------
 // model/DLOntology.mts — a clausified ontology: DL-clauses + ABox facts +
@@ -8,7 +10,7 @@ import {DescriptionGraph,ExistsDescriptionGraph} from './DescriptionGraph.mjs';
 // hasInverseRoles → pairwise blocking; hasAtMostRestrictions → merging, ...).
 // ---------------------------------------------------------------------------
 
-import {AtomicConcept, AtomicRole, InverseRole, DatatypeRestriction} from './DLPredicate.mjs';
+import {AtomicConcept, AtomicNegationConcept, AtomicRole, InverseRole, DatatypeRestriction} from './DLPredicate.mjs';
 import type {Predicate, Role} from './DLPredicate.mjs';
 import type {Atom} from './Atom.mjs';
 import type {DLClause} from './DLClause.mjs';
@@ -51,6 +53,7 @@ export class DLOntology {
   negativeFacts: Atom[];
   hasInverseRoles: boolean;
   hasAtMostRestrictions: boolean;
+  hasCompactMaximum=false;
   hasNominals: boolean;
   hasDatatypes: boolean;
   hasUnknownDatatypeRestrictions: boolean;
@@ -104,7 +107,7 @@ export class DLOntology {
 
     this.isHorn = true;
     for (const clause of this.dlClauses) {
-      if (clause.getHeadLength() > 1) this.isHorn = false;
+      if (clause.getHeadLength() > 1||clause.headAtoms.some(atom=>atom.dlPredicate instanceof AtMostConcept&&(atom.dlPredicate.number>1||atom.dlPredicate.toConcept instanceof AtomicNegationConcept))) this.isHorn = false;
       for (const atom of clause.bodyAtoms) this._addPredicate(atom.dlPredicate);
       for (const atom of clause.headAtoms) this._addPredicate(atom.dlPredicate);
     }
@@ -121,6 +124,8 @@ export class DLOntology {
   }
 
   _addPredicate(p: Predicate): void {
+    if(p instanceof AtMostDataRange){this.hasCompactMaximum=true;this.hasAtMostRestrictions=true;this.hasDatatypes=true;if(p.isNonHorn)this.isHorn=false;}
+    if(p instanceof AtMostConcept){this.hasCompactMaximum=true;this.hasAtMostRestrictions=true;if(p.number>1||p.toConcept instanceof AtomicNegationConcept)this.isHorn=false;}
     if(p instanceof DescriptionGraph)this.allDescriptionGraphs.add(p);
     else if(p instanceof ExistsDescriptionGraph)this.allDescriptionGraphs.add(p.descriptionGraph);
     else if (p instanceof AtomicConcept) {
@@ -137,6 +142,7 @@ export class DLOntology {
     // AtLeastConcept / AtLeastDataRange embed roles & concepts:
     if ('onRole' in p && p.onRole) this._addPredicate(p.onRole);
     if ('toConcept' in p && p.toConcept instanceof AtomicConcept) this.allAtomicConcepts.add(p.toConcept);
+    if('toConcept'in p&&p.toConcept instanceof AtomicNegationConcept)this.allAtomicConcepts.add(p.toConcept.atomicConcept);
   }
 
   _indexFact(atom: Atom): void {

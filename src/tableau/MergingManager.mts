@@ -60,6 +60,9 @@ export class MergingManager {
       }
     }
 
+    const compactClash=this.extensionManager.transferObjectInequalities(mergeFrom,mergeInto,dependencySet);
+    if(compactClash!==null){this.extensionManager.setClash(compactClash);return true;}
+
     // Prune every active node whose parent chain leads through mergeFrom.
     // (Successors of mergeFrom all come after it in the node list.)
     let node: Node | null = mergeFrom;
@@ -81,7 +84,7 @@ export class MergingManager {
     }
 
     // Copy ternary assertions with mergeFrom in position 1.
-    for (const e of em.ternaryTable.retrieve(null, [mergeFrom, null])) {
+    for (const e of em.ternaryTable.retrieveStored(null, [mergeFrom, null])) {
       if(e.tuple[0] instanceof DescriptionGraph)continue;
       const ds = e.dependencySet.union(dependencySet);
       const arg2 = e.tuple[2] === mergeFrom ? mergeInto : e.tuple[2];
@@ -89,7 +92,7 @@ export class MergingManager {
     }
 
     // Copy ternary assertions with mergeFrom in position 2.
-    for (const e of em.ternaryTable.retrieve(null, [null, mergeFrom])) {
+    for (const e of em.ternaryTable.retrieveStored(null, [null, mergeFrom])) {
       if(e.tuple[0] instanceof DescriptionGraph)continue;
       const ds = e.dependencySet.union(dependencySet);
       const arg1 = e.tuple[1] === mergeFrom ? mergeInto : e.tuple[1];

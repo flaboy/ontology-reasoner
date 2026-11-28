@@ -49,6 +49,9 @@ export class ExtensionTable<T extends GroundTuple = GroundTuple> {
   readonly #byArgument:Map<Node,ExtensionEntry<T>[]>[];
   readonly #predicateOrder=new Map<string,number>();
   readonly #predicateRanks:number[]=[];
+  #tupleRevision = 0;
+  #emptyRevision = 0;
+  #nodeTupleRevisions = new WeakMap<Node, number>();
   afterExtensionOld = 0;
   afterExtensionThis = 0;
   afterDeltaNew = 0;
@@ -81,6 +84,7 @@ export class ExtensionTable<T extends GroundTuple = GroundTuple> {
       const buckets=this.#byArgument[index]!;let bucket=buckets.get(node);
       if(bucket===undefined){bucket=[];buckets.set(node,bucket);}bucket.push(entry);
     }
+    this.recordTupleMutation(nodes);
     owner?.tupleAdded?.(this,tuple,entry.dependencySet,isCore);
     return true;
   }
@@ -89,6 +93,12 @@ export class ExtensionTable<T extends GroundTuple = GroundTuple> {
     return entry !== undefined && this.isTupleActive(entry.tuple);
   }
   containsTupleRaw(tuple: T): boolean { return this.entries.has(tupleKey(tuple)); }
+  /** Membership revision, independent of dependency/core changes and delta windows. */
+  getNodeTupleRevision(node: Node): number { return this.#nodeTupleRevisions.get(node) ?? this.#emptyRevision; }
+  private recordTupleMutation(nodes: readonly Node[]): void {
+    const revision = ++this.#tupleRevision;
+    for (const node of nodes) this.#nodeTupleRevisions.set(node, revision);
+  }
   getDependencySet(tuple: T): DependencySet | null { return this.entries.get(tupleKey(tuple))?.dependencySet ?? null; }
   getEntry(tuple: T): ExtensionEntry<T> | null { return this.entries.get(tupleKey(tuple)) ?? null; }
   isCore(tuple: T): boolean { return this.entries.get(tupleKey(tuple))?.isCore ?? false; }
@@ -96,7 +106,8 @@ export class ExtensionTable<T extends GroundTuple = GroundTuple> {
     return (this.byPredicate.get(predicateKey(predicate)) ?? []).filter(entry => this.isTupleActive(entry.tuple));
   }
   getAllEntries(): ExtensionEntry<T>[] { return this.order.filter(entry => this.isTupleActive(entry.tuple)); }
-  retrieve(predicate: Predicate | null, argPattern: ArgumentPattern): ExtensionEntry<T>[] {
+  retrieve(predicate: Predicate | null, argPattern: ArgumentPattern): ExtensionEntry<T>[] { return this.retrieveStored(predicate,argPattern); }
+  retrieveStored(predicate: Predicate | null, argPattern: ArgumentPattern): ExtensionEntry<T>[] {
     const out: ExtensionEntry<T>[] = [];
     const candidates:ExtensionEntry<T>[]=[];
     let nodeCandidates:readonly ExtensionEntry<T>[]|undefined;
@@ -131,10 +142,11 @@ export class ExtensionTable<T extends GroundTuple = GroundTuple> {
     }
     return out;
   }
-  retrieveView(view:ExtensionView,predicate:Predicate|null,argPattern:ArgumentPattern):ExtensionEntry<T>[] {
+  retrieveView(view:ExtensionView,predicate:Predicate|null,argPattern:ArgumentPattern):ExtensionEntry<T>[] {return this.retrieveStoredView(view,predicate,argPattern);}
+  retrieveStoredView(view:ExtensionView,predicate:Predicate|null,argPattern:ArgumentPattern):ExtensionEntry<T>[] {
     const lower=view==='DELTA_OLD'?this.afterExtensionOld:0;
     const upper=view==='TOTAL'?this.afterDeltaNew:view==='EXTENSION_OLD'?this.afterExtensionOld:this.afterExtensionThis;
-    return this.retrieve(predicate,argPattern).filter(entry=>entry.index>=lower&&entry.index<upper);
+    return this.retrieveStored(predicate,argPattern).filter(entry=>entry.index>=lower&&entry.index<upper);
   }
   isTupleActive(tuple: T): boolean {
     const [, ...nodes] = tuple;
@@ -147,8 +159,11 @@ export class ExtensionTable<T extends GroundTuple = GroundTuple> {
     return changed;
   }
   hasDeltaNew(): boolean { return this.afterExtensionThis !== this.afterDeltaNew; }
-  getDeltaOldEntries(): ExtensionEntry<T>[] { return this.order.slice(this.afterExtensionOld,this.afterExtensionThis); }
-  getDeltaNewSnapshot(): ExtensionEntry<T>[] { return this.order.slice(this.afterExtensionThis,this.afterDeltaNew); }
+  getStoredDeltaOldEntries():ExtensionEntry<T>[]{return this.order.slice(this.afterExtensionOld,this.afterExtensionThis);}
+  getDeltaOldEntries(): ExtensionEntry<T>[] { return this.getStoredDeltaOldEntries(); }
+  *iterateDeltaOldEntries(predicates?:Pick<ReadonlySet<Predicate>,'has'>):IterableIterator<ExtensionEntry<T>>{for(const entry of this.getStoredDeltaOldEntries())if(predicates===undefined||predicates.has(entry.tuple[0]))yield entry;}
+  getStoredDeltaNewSnapshot():ExtensionEntry<T>[]{return this.order.slice(this.afterExtensionThis,this.afterDeltaNew);}
+  getDeltaNewSnapshot(): ExtensionEntry<T>[] { return this.getStoredDeltaNewSnapshot(); }
   getDeltaOldSize(): number { return this.afterExtensionThis-this.afterExtensionOld; }
   private currentLevel(): number {
     const point = this.tableau?.getCurrentBranchingPoint();
@@ -184,6 +199,7 @@ export class ExtensionTable<T extends GroundTuple = GroundTuple> {
         if(list.at(-1)===entry)list.pop();
         else {const index=list.indexOf(entry);if(index>=0)list.splice(index,1);}
       }
+      this.recordTupleMutation(nodes);
       this.tableau?.tupleRemoved?.(this,entry.tuple,entry);removed.push(entry);
     }
     this.afterExtensionOld = oldIndex;this.afterExtensionThis = thisIndex;this.afterDeltaNew = newIndex;
@@ -193,6 +209,7 @@ export class ExtensionTable<T extends GroundTuple = GroundTuple> {
     this.entries.clear();this.order.length = 0;this.byPredicate.clear();this.indicesByBranchingPoint.length = 0;
     this.#tupleIndex.clear();
     this.#predicateOrder.clear();this.#predicateRanks.length=0;for(const buckets of this.#byArgument)buckets.clear();
+    this.#emptyRevision = ++this.#tupleRevision; this.#nodeTupleRevisions = new WeakMap();
     this.afterExtensionOld = 0;this.afterExtensionThis = 0;this.afterDeltaNew = 0;
   }
   get size(): number { return this.order.length; }

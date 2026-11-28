@@ -1,5 +1,6 @@
-import { AtomicRole, InverseRole, AtLeastConcept, INEQUALITY, internInverseRole } from '../model/DLPredicate.mjs';
+import { AtomicConcept, AtomicNegationConcept, AtomicRole, InverseRole, AtLeastConcept, NOTHING, INEQUALITY, internInverseRole } from '../model/DLPredicate.mjs';
 import type { Role, AtLeastDataRange } from '../model/DLPredicate.mjs';
+import {Variable} from '../model/Term.mjs';
 import type { Atom } from '../model/Atom.mjs';
 import type { DLOntology } from '../model/DLOntology.mjs';
 import type { Node, ExistentialRestriction } from './Node.mjs';
@@ -36,6 +37,7 @@ export class ExistentialExpansionManager {
   readonly functionalRoles: Map<Role, Role[]>;
   declaredFunctionalRoles: Set<Role>;
   readonly auxiliaryNodes: Node[];
+  private readonly roleEndpointConcepts = new Map<Role,Set<AtomicConcept|AtomicNegationConcept>>();
   /**
    * @param {Tableau} tableau
    */
@@ -157,6 +159,42 @@ export class ExistentialExpansionManager {
     }
   }
 
+  /** Necessary endpoint labels from unconditional one-role clauses. This index
+   * does not replace hyperresolution; it detects clashes before allocating witnesses.
+   * Guarded, self-edge and constant patterns cannot justify this inference. */
+  updateRoleEndpointConcepts(...ontologies:readonly DLOntology[]):void {
+    this.roleEndpointConcepts.clear();
+    const add=(role:Role,concept:AtomicConcept|AtomicNegationConcept)=>{
+      let labels=this.roleEndpointConcepts.get(role);
+      if(labels===undefined){labels=new Set();this.roleEndpointConcepts.set(role,labels);}
+      labels.add(concept);
+    };
+    for(const ontology of ontologies)for(const clause of ontology.dlClauses){
+      if(clause.bodyAtoms.length!==1)continue;
+      const body=clause.bodyAtoms[0];if(body===undefined||!(body.dlPredicate instanceof AtomicRole))continue;
+      const source=body.getArgument(0),target=body.getArgument(1);
+      if(!(source instanceof Variable)||!(target instanceof Variable)||source.name===target.name)continue;
+      if(clause.headAtoms.length===0){add(body.dlPredicate,NOTHING);add(inverseOf(body.dlPredicate),NOTHING);continue;}
+      if(clause.headAtoms.length!==1)continue;
+      const head=clause.headAtoms[0];if(head===undefined||!(head.dlPredicate instanceof AtomicConcept||head.dlPredicate instanceof AtomicNegationConcept))continue;
+      if(head.getArgument(0)===source)add(body.dlPredicate,head.dlPredicate);
+      else if(head.getArgument(0)===target)add(inverseOf(body.dlPredicate),head.dlPredicate);
+    }
+  }
+
+  private propagateSourceConcepts(atLeast:AtLeastConcept|AtLeastDataRange,node:Node):boolean {
+    if(atLeast.number===0)return this.extensionManager.containsClash();
+    const concepts=this.roleEndpointConcepts.get(atLeast.onRole);
+    if(concepts!==undefined){
+      const dependency=this.restrictionDependency(atLeast,node);
+      for(const concept of concepts){
+        this.extensionManager.addConceptAssertion(concept,node,dependency);
+        if(this.extensionManager.containsClash())return true;
+      }
+    }
+    return this.extensionManager.containsClash();
+  }
+
   // ---- existential bookkeeping ----------------------------------------------
 
   markExistentialProcessed(existentialConcept: ExistentialRestriction, forNode: Node) {
@@ -247,6 +285,7 @@ export class ExistentialExpansionManager {
   /** Create fresh successors for ≥n R.C (object role). */
   doNormalExpansionConcept(atLeastConcept: AtLeastConcept, forNode: Node): void {
     const ds = this.restrictionDependency(atLeastConcept, forNode);
+    if(this.propagateSourceConcepts(atLeastConcept,forNode))return;
     const cardinality = atLeastConcept.number;
     this.auxiliaryNodes.length = 0;
     for (let i = 0; i < cardinality; i++) {
@@ -261,6 +300,7 @@ export class ExistentialExpansionManager {
   /** Create fresh successors for ≥n R.D (data role). */
   doNormalExpansionDataRange(atLeastDataRange: AtLeastDataRange, forNode: Node): void {
     const ds = this.restrictionDependency(atLeastDataRange, forNode);
+    if(this.propagateSourceConcepts(atLeastDataRange,forNode))return;
     const cardinality = atLeastDataRange.number;
     this.auxiliaryNodes.length = 0;
     for (let i = 0; i < cardinality; i++) {
@@ -274,6 +314,7 @@ export class ExistentialExpansionManager {
 
   _addPairwiseInequalities(ds: DependencySet): void {
     const nodes = this.auxiliaryNodes;
+    if(nodes.length>32&&nodes.every(node=>node.isAbstract())){this.extensionManager.addObjectInequalityGroup(nodes,ds);nodes.length=0;return;}
     for (let outer = 0; outer < nodes.length; outer++) {
       for (let inner = outer + 1; inner < nodes.length; inner++) {
         const first = nodes[outer], second = nodes[inner];
@@ -286,6 +327,7 @@ export class ExistentialExpansionManager {
 
   /** Dispatch: functional reuse first, else create fresh successors. */
   expand(atLeast: AtLeastConcept | AtLeastDataRange, forNode: Node): void {
+    if(this.propagateSourceConcepts(atLeast,forNode))return;
     if (!this.tryFunctionalExpansion(atLeast, forNode)) {
       if (atLeast instanceof AtLeastConcept) this.doNormalExpansionConcept(atLeast, forNode);
       else this.doNormalExpansionDataRange(atLeast, forNode);

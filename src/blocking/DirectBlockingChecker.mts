@@ -22,6 +22,7 @@ export abstract class DirectBlockingChecker implements BlockingSignatureChecker 
   readonly _setFactory: SetFactory<BlockingLabelElement>;
   tableau: BlockingTableau | null = null;
   _labelCache = new Map<Node, BlockingLabel>();
+  #labelRevisions = new WeakMap<Node, {revision: number; active: boolean}>();
   protected requireTableau(): BlockingTableau {
     if (this.tableau === null) throw new Error('Blocking checker must be initialized');
     return this.tableau;
@@ -36,13 +37,26 @@ export abstract class DirectBlockingChecker implements BlockingSignatureChecker 
     this._setFactory = new SetFactory<BlockingLabelElement>();
   }
   initialize(tableau: BlockingTableau): void { this.tableau = tableau; this.clear(); }
-  clear() { this._labelCache = new Map<Node, BlockingLabel>(); this._setFactory.clearNonpermanent(); }
+  clear() {
+    for (const label of this._labelCache.values()) this._setFactory.removeReference(label);
+    this._labelCache.clear(); this.#labelRevisions = new WeakMap(); this._setFactory.clearNonpermanent();
+  }
+  forgetNode(node: Node): void {
+    const label = this._labelCache.get(node);
+    if (label !== undefined) this._setFactory.removeReference(label);
+    this._labelCache.delete(node); this.#labelRevisions.delete(node);
+  }
   /** Fetch (and cache) the INTERNED atomic-concept label of a node. */
   getAtomicConceptsLabel(node: Node) {
     let label = this._labelCache.get(node);
-    if (label === undefined) {
+    const revision = this.requireTableau().extensionManager.binaryTable.getNodeTupleRevision(node), active = node.isActive();
+    const stamp = this.#labelRevisions.get(node);
+    if (label === undefined || stamp?.revision !== revision || stamp.active !== active) {
+      if (label !== undefined) this._setFactory.removeReference(label);
       label = this.fetchAtomicConceptsLabel(node);
+      this._setFactory.addReference(label);
       this._labelCache.set(node, label);
+      this.#labelRevisions.set(node, {revision, active});
     }
     return label;
   }

@@ -1,3 +1,4 @@
+import {AtMostManager} from './AtMostManager.mjs';
 import {DescriptionGraph,ExistsDescriptionGraph} from '../model/DescriptionGraph.mjs';
 import {DescriptionGraphManager} from './DescriptionGraphManager.mjs';
 import type {DLClause} from '../model/DLClause.mjs';
@@ -290,6 +291,7 @@ class Tableau {
       // HermiT computes the functional-role index in the manager's constructor;
       // this port takes the ontology explicitly so it must be triggered here.
       this.existentialExpansionManager.updateFunctionalRoles(this.permanentDLOntology);
+      this.existentialExpansionManager.updateRoleEndpointConcepts(this.permanentDLOntology,...(this.additionalDLOntology===null?[]:[this.additionalDLOntology]));
       this.nominalIntroduction = new NominalIntroductionManager(this);
       this.datatypeManager = new DatatypeManager(this);
       // HermiT's DatatypeManager constructor seeds the permanent restrictions
@@ -445,6 +447,7 @@ class Tableau {
       throw new Error('Additional DL-ontology contains features that are incompatible with this tableau.');
     }
     this.additionalDLOntology = additionalDLOntology;
+    this.existentialExpansionManager.updateRoleEndpointConcepts(this.permanentDLOntology,additionalDLOntology);
     this.additionalHyperresolutionManager = additionalDLOntology
       ? new HyperresolutionManager(this, additionalDLOntology.dlClauses)
       : null;
@@ -458,6 +461,7 @@ class Tableau {
 
   clearAdditionalDLOntology() {
     this.additionalDLOntology = null;
+    this.existentialExpansionManager.updateRoleEndpointConcepts(this.permanentDLOntology);
     this.additionalHyperresolutionManager = null;
     this.datatypeManager.setUnknownDatatypeRestrictions(
       this._mergedUnknownDatatypeRestrictions());
@@ -811,6 +815,7 @@ class Tableau {
    * One step of the calculus. Returns true if the tableau changed (so the loop
    * must continue) and false when a final answer has been reached.
    */
+  #atMostManager:AtMostManager|null=null;
   doIteration() {
     const em = this.extensionManager;
 
@@ -839,6 +844,10 @@ class Tableau {
         hasChange = true;
       }
       if (hasChange) return true;
+    }
+
+    if(!em.containsClash()&&(this.permanentDLOntology.hasCompactMaximum||this.additionalDLOntology?.hasCompactMaximum)){
+      this.#atMostManager??=new AtMostManager(this);if(this.#atMostManager.apply())return true;
     }
 
     // (2) Existential expansion (with blocking).

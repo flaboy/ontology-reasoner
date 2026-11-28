@@ -147,7 +147,7 @@ export class DatatypeManager {
     }
     // Hyperresolution/unknown-range semantics can append inequalities during
     // this step, so include DELTA_NEW as well as the rotated DELTA_OLD window.
-    for(const entries of [ternary.getDeltaOldEntries(),ternary.getDeltaNewSnapshot()])for(const entry of entries){
+    for(const entries of [ternary.getStoredDeltaOldEntries(),ternary.getStoredDeltaNewSnapshot()])for(const entry of entries){
       if(entry.tuple[0]===INEQUALITY&&entry.tuple[1].isConcrete()&&entry.tuple[2].isConcrete())return true;
     }
     return false;
@@ -189,7 +189,7 @@ export class DatatypeManager {
       return result;
     };
     for (const node of concreteNodes) adj.set(node, new Set<Node>());
-    for (const e of em.ternaryTable.retrieve(INEQUALITY, [null, null])) {
+    for (const e of em.ternaryTable.retrieveStored(INEQUALITY, [null, null])) {
       const a = e.tuple[1], b = e.tuple[2];
       if (concreteNodes.has(a) && concreteNodes.has(b) && a !== b) {
         neighbors(a).add(b);

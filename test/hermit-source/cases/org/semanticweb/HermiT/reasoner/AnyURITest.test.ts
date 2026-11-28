@@ -1,5 +1,5 @@
 // Translated from HermiT 94bdca96647789de51d9f8c47a20f4b0bb22d076; LGPL-3.0-or-later.
-// Inputs, expected values, conditions and assertion semantics follow the pinned source; Java runtime plumbing and diagnostics use typed TS adapters.
+// Inputs, expected values, conditions and assertion semantics follow the pinned source; Java runtime plumbing and diagnostics use typed TS adapters. Reviewed expectation corrections are registered in the port index; original snapshots and method hashes remain unchanged.
 import {sourceTest, sourceURI, sequenceDatatypeRegistry, anyURISubset, anyURIRestriction, XSD_ANY_URI, INT_C, STR_C, Constant, sourceSequenceFail, sourceIsJavaException, MalformedSequenceLiteralError, assertTrue, assertFalse, assertEquals, assertSequenceContainsAll, assertDRSatisfiable, DR, INT, OO, AURI, NOT, STR} from "../../../../../support/harness.ts";
 
 // src/test/java/org/semanticweb/HermiT/reasoner/AnyURITest.java:23
@@ -67,7 +67,7 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.AnyURITest#testSize_3()","file
 
 // src/test/java/org/semanticweb/HermiT/reasoner/AnyURITest.java:68
 sourceTest({"id":"org.semanticweb.HermiT.reasoner.AnyURITest#testIntersection()","file":"src/test/java/org/semanticweb/HermiT/reasoner/AnyURITest.java","startLine":68,"endLine":71,"sha256":"ca54b08eee363cce3d16807802165aa346728aaea8bc745072f3615f71e6160b","assertions":1,"configuration":{"throwInconsistentOntologyException":false}}, () => {
-        assertDRSatisfiable(false, DR("xsd:anyURI", "xsd:minLength", INT("0")),
+        assertDRSatisfiable(true, DR("xsd:anyURI", "xsd:minLength", INT("0")),
                 NOT(DR("xsd:anyURI", "xsd:minLength", INT("1"))));
 
 });
