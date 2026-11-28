@@ -48,3 +48,42 @@ test('Mapping rejects conflicting property kinds and unknown structural triples'
 test('A cyclic expression and an orphan axiom annotation are explicit mapping errors',()=>{
  assert.throws(()=>parse('<owl:Class rdf:nodeID="x"><owl:complementOf rdf:nodeID="x"/></owl:Class>'),/Cyclic anonymous/);assert.throws(()=>parse('<owl:Axiom><owl:annotatedSource rdf:resource="A"/><owl:annotatedProperty rdf:resource="'+E.RDFS_NS+'subClassOf"/><owl:annotatedTarget rdf:resource="B"/></owl:Axiom>'),/base triple is missing/);
 });
+test('RDF equivalent datatype restrictions infer an undeclared named datatype before conversion',()=>{
+ const model=parse('<rdf:Description rdf:about="Age"><owl:equivalentClass><rdfs:Datatype><owl:onDatatype rdf:resource="'+E.XSD_NS+'integer"/><owl:withRestrictions rdf:parseType="Collection"><rdf:Description><xsd:minInclusive xmlns:xsd="'+E.XSD_NS+'" rdf:datatype="'+E.XSD_NS+'integer">0</xsd:minInclusive></rdf:Description></owl:withRestrictions></rdfs:Datatype></owl:equivalentClass></rdf:Description>');
+ const axiom=model.getAxioms().find(value=>value.axiomType==='DatatypeDefinition');assert(axiom?.axiomType==='DatatypeDefinition');assert.equal(axiom.datatype.iri,ex+'Age');assert.equal(E.structuralKey(axiom.dataRange),E.structuralKey(E.datatypeRestriction(E.datatype(E.XSD_NS+'integer'),[{facet:E.XSD_NS+'minInclusive',value:E.literal('0',E.XSD_NS+'integer')}])));
+});
+test('RDF datatype-kind inference propagates along equivalence without classifying ordinary class aliases as datatypes',()=>{
+ const model=parse('<rdf:Description rdf:about="A"><owl:equivalentClass rdf:resource="B"/></rdf:Description><rdf:Description rdf:about="B"><owl:equivalentClass rdf:resource="'+E.XSD_NS+'integer"/></rdf:Description><owl:Class rdf:about="C"><owl:equivalentClass rdf:resource="D"/></owl:Class>');
+ const definitions=model.getAxioms().filter(value=>value.axiomType==='DatatypeDefinition');assert.equal(definitions.length,2);assert(model.getAxioms().some(value=>value.axiomType==='EquivalentClasses'));
+});
+test('RDF hasSelf uses XSD boolean whitespace without accepting false or non-XML whitespace',()=>{
+ const restriction=(value:string)=>'<owl:Class rdf:about="A"><owl:equivalentClass><owl:Restriction><owl:onProperty rdf:resource="r"/><owl:hasSelf rdf:datatype="'+E.XSD_NS+'boolean">'+value+'</owl:hasSelf></owl:Restriction></owl:equivalentClass></owl:Class>';
+ for(const value of [' true ','&#x9;1&#xA;']){const axiom=parse(restriction(value)).getAxioms().find(value=>value.axiomType==='EquivalentClasses');assert(axiom?.axiomType==='EquivalentClasses');assert(axiom.classExpressions.some(value=>value.type==='ObjectHasSelf'));}
+ for(const value of ['false','0','True','&#xA0;true&#xA0;'])assert.throws(()=>parse(restriction(value)),/Invalid hasSelf/);
+});
+test('RDF ontology header compatibility preserves strict rejection and secondary annotation assertions',()=>{
+ const graph=readRDFXML(doc('<owl:Ontology rdf:about="root"><rdfs:seeAlso rdf:resource="secondary"/><owl:versionIRI rdf:resource="root-v"/></owl:Ontology><owl:Ontology rdf:about="secondary"><rdfs:label>secondary</rdfs:label></owl:Ontology><owl:Class rdf:about="A"/>'));
+ assert.throws(()=>mapRDFToOWL(graph),/Multiple ontology headers/);
+ const model=mapRDFToOWL(graph,{parsingMode:'owlapi'});assert.equal(model.getOntologyID().ontologyIRI,ex+'root');assert.equal(model.getVersionIRI(),ex+'root-v');assert.equal(model.getAnnotations().length,1);assert(model.getAxioms().some(axiom=>axiom.axiomType==='AnnotationAssertion'&&axiom.subject===ex+'secondary'));
+});
+test('RDF OWLAPI header selection excludes annotation values except subjects of imports',()=>{
+ const model=mapRDFToOWL(readRDFXML(doc('<owl:Ontology rdf:about="root"><rdfs:seeAlso rdf:resource="root"/><rdfs:seeAlso rdf:resource="other"/></owl:Ontology><owl:Ontology rdf:about="other"><owl:imports rdf:resource="dependency"/><owl:versionIRI rdf:resource="other-v"/></owl:Ontology>')),{parsingMode:'owlapi'});
+ assert.equal(model.getOntologyID().ontologyIRI,ex+'other');assert.equal(model.getVersionIRI(),ex+'other-v');assert.deepEqual(model.getImports(),[ex+'dependency']);
+});
+test('RDF header compatibility does not manufacture an IRI for a selected anonymous header',()=>{
+ const model=mapRDFToOWL(readRDFXML(doc('<owl:Ontology rdf:nodeID="anonymous"/><owl:Ontology rdf:about="named"/>')),{parsingMode:'owlapi'});assert.equal(model.getOntologyID().ontologyIRI,null);assert(model.getOntologyID().anonymousID);
+});
+test('RDF cardinality compatibility accepts integer lexical forms independently of literal datatype',()=>{
+ const source=(lexical:string,type:string)=>readRDFXML(doc('<owl:Class rdf:about="A"><rdfs:subClassOf><owl:Restriction><owl:onProperty rdf:resource="r"/><owl:minCardinality rdf:datatype="'+E.XSD_NS+type+'">'+lexical+'</owl:minCardinality></owl:Restriction></rdfs:subClassOf></owl:Class>'));
+ for(const type of ['decimal','string','integer']){assert.throws(()=>mapRDFToOWL(source('2',type)),/cardinality literal/);const model=mapRDFToOWL(source('2',type),{parsingMode:'owlapi'}),axiom=model.getAxioms().find(value=>value.axiomType==='SubClassOf');assert(axiom?.axiomType==='SubClassOf'&&axiom.superClass.type==='ObjectMinCardinality');assert.equal(axiom.superClass.cardinality,2);}
+ const zero=mapRDFToOWL(source('-0','nonNegativeInteger')).getAxioms().find(value=>value.axiomType==='SubClassOf');assert(zero?.axiomType==='SubClassOf'&&zero.superClass.type==='ObjectMinCardinality');assert.equal(zero.superClass.cardinality,0);
+ for(const lexical of ['1.5','-1','NaN','2147483648'])assert.throws(()=>mapRDFToOWL(source(lexical,'decimal'),{parsingMode:'owlapi'}),/cardinality literal/);
+});
+test('RDF legacy qualified cardinalities are consumed only in explicit OWLAPI mode',()=>{
+ for(const data of [false,true])for(const tag of ['minCardinality','maxCardinality','cardinality']){
+  const property=data?'<owl:DatatypeProperty rdf:about="p"/>':'<owl:ObjectProperty rdf:about="p"/>',on=data?'onDataRange':'onClass',filler=data?E.XSD_NS+'integer':ex+'B';
+  const graph=readRDFXML(doc(property+'<owl:Class rdf:about="A"><rdfs:subClassOf><owl:Restriction><owl:onProperty rdf:resource="p"/><owl:'+tag+' rdf:datatype="'+E.XSD_NS+'nonNegativeInteger">2</owl:'+tag+'><owl:'+on+' rdf:resource="'+filler+'"/></owl:Restriction></rdfs:subClassOf></owl:Class>'));
+  assert.throws(()=>mapRDFToOWL(graph),/Unmapped RDF triple/);
+  const axiom=mapRDFToOWL(graph,{parsingMode:'owlapi'}).getAxioms().find(value=>value.axiomType==='SubClassOf');assert(axiom?.axiomType==='SubClassOf');assert(E.isObjectCardinality(axiom.superClass)||E.isDataCardinality(axiom.superClass));assert.equal(E.iriString(E.cardinalityFiller(axiom.superClass,data)),filler);
+ }
+});

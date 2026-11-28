@@ -48,7 +48,7 @@ export class SourceResourceManager {
   const pending=new Map<string,FixtureOntology>();
   try{
    for(const [location,document]of this.#documents)if(!this.#models.has(location)){
-    const model=document.model??(document.graph?mapRDFToOWL(document.graph,{objectProperties,dataProperties,annotationProperties,datatypes}):undefined);if(!model)throw new Error('Missing source document model');pending.set(location,new FixtureOntology(model));
+    const model=document.model??(document.graph?mapRDFToOWL(document.graph,{objectProperties,dataProperties,annotationProperties,datatypes,parsingMode:'owlapi'}):undefined);if(!model)throw new Error('Missing source document model');pending.set(location,new FixtureOntology(model));
    }
    for(const [location,model]of pending)this.#models.set(location,model);
    for(const [location,document]of this.#documents){const model=this.#models.get(location);if(!model)throw new Error('Missing imported source model');model.setImportedOntologies(document.imports.map(iri=>{const imported=this.#models.get(physical(iri));if(!imported)throw new Error('Missing source import closure member');return imported;}));}

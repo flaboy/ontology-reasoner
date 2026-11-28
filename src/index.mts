@@ -126,3 +126,6 @@ export {ManchesterSemanticLocalityEvaluator,ToolsSemanticLocalityEvaluator,nativ
 export type {LegacySemanticKernel,LegacySemanticKernelFactory} from './modularity/LegacySemanticLocality.mjs';
 
 export {DescriptionGraph,DescriptionGraphEdge,ExistsDescriptionGraph} from './model/DescriptionGraph.mjs';
+
+export {readOWLXML,readOWLXMLDeclarations} from './owl/OWLXML.mjs';
+export type {OWLXMLDocument,AnnotatedXMLAxiom,DeclarationXMLDocument} from './owl/OWLXML.mjs';

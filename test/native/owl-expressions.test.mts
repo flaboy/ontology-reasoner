@@ -48,3 +48,6 @@ test('OWL axiom factory retains concrete fields, defensive array copies and asse
   assert.equal(E.assertionLiteral(E.dataPropertyAssertion(E.dataProperty('urn:owl-test:age'), individual, value)), value);
   assert.equal(E.subclassOf(a, b).superClass, b);
 });
+test('Annotation properties have their own interned native entity type',()=>{
+ const annotation=E.annotationProperty('urn:owl-test:note');assert(annotation instanceof E.OWLAnnotationProperty);assert.equal(annotation,E.annotationProperty('urn:owl-test:note'));assert.equal(annotation.getEntityType(),'AnnotationProperty');assert(annotation.isOWLAnnotationProperty());assert.notEqual(annotation,E.objectProperty('urn:owl-test:note'));assert.equal(annotation.isOWLClass(),false);
+});

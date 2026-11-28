@@ -1,4 +1,4 @@
-import {comparisonStrict,comparisonDisposition,validComparisonEntry} from './support/comparison-protocol.ts';
+import {comparisonStrict,comparisonDisposition,validComparisonTrace} from './support/comparison-protocol.ts';
 import type {SourceComparisonMetadata} from './support/comparison-protocol.ts';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -13,13 +13,41 @@ const correctedIds = new Set(index.translated.filter(port => port.translation ==
 const selected=process.argv.indexOf('--case');
 const ports=selected<0?index.translatedExecutions:index.translatedExecutions.filter(p=>p.methodId===process.argv[selected+1]||p.id===process.argv[selected+1]);
 assert(ports.length>0,'no matching translated source case');
-const results:{sourceDisabled:boolean;id:string;file:string;exitCode:number|null;signal:NodeJS.Signals|null;status:string;assertions?:number;conditions?:number;error?:string}[]=[];
+const results:{sourceDisabled:boolean;id:string;file:string;exitCode:number|null;signal:NodeJS.Signals|null;status:string;assertions?:number;conditions?:number;error?:string;executionScope:string;caseExitCode:number|null}[]=[];
+// Dynamic comparison factories retain one process and source-order shared state.
+// Focused single-row runs still replay the whole factory, selecting only its report row.
+interface GroupResult {stdout:string;stderr:string;status:number|null;signal:NodeJS.Signals|null;error?:Error;factoryExitCode?:number|null}
+const comparisonGroups=new Map<string,Map<string,GroupResult>>();
+const successfulStatuses=new Set(['pass','comparison-deviation','comparison-unsupported','source-empty','source-assumption','source-observation']);
+function comparisonChild(port:Execution):GroupResult {
+ const groupKey=JSON.stringify([port.file,port.methodId,port.configuration]);let rows=comparisonGroups.get(groupKey);
+ if(rows===undefined){
+  const expected=index.translatedExecutions.filter(candidate=>candidate.file===port.file&&candidate.methodId===port.methodId&&JSON.stringify(candidate.configuration)===JSON.stringify(port.configuration));
+  const deadline=Math.max(300000,...expected.map(value=>value.processTimeoutMs??3000));
+  const child=spawnSync(process.execPath,[...('bun'in process.versions?['test','--timeout',String(deadline)]:['--max-old-space-size=1024']),join(root,port.file)],{env:{...process.env,HERMIT_SOURCE_CASE:'',HERMIT_SOURCE_GROUP:port.methodId,HERMIT_SOURCE_CONFIGURATION:JSON.stringify(port.configuration)},encoding:'utf8',timeout:deadline,maxBuffer:64_000_000});
+  rows=new Map();const actual=new Map<string,{line:string;status:string}>();let invalid=false;
+  for(const line of child.stdout?.split(/\r?\n/)??[]){if(!line.startsWith('HERMIT_RESULT '))continue;try{const entry:unknown=JSON.parse(line.slice('HERMIT_RESULT '.length));if(entry===null||typeof entry!=='object'||!('id'in entry)||typeof entry.id!=='string'||!('status'in entry)||typeof entry.status!=='string'||actual.has(entry.id)){invalid=true;continue;}actual.set(entry.id,{line,status:entry.status});}catch{invalid=true;}}
+  const expectedIds=new Set(expected.map(value=>value.caseId??value.methodId));if([...actual.keys()].some(id=>!expectedIds.has(id)))invalid=true;
+  const failures=[...actual.values()].some(value=>!successfulStatuses.has(value.status));
+  // A clean process must account for every registered row; an unexplained nonzero exit
+  // (including teardown failure) cannot validate otherwise successful rows.
+  const complete=actual.size===expected.length,exitMatches=child.status===(failures?1:0);
+  for(const item of expected){const id=item.caseId??item.methodId,result=actual.get(id);
+   if(invalid||complete&&!exitMatches)rows.set(id,{stdout:'HERMIT_RESULT '+JSON.stringify({id,status:'runner-error',error:'comparison factory process/manifest mismatch'}),stderr:child.stderr??'',status:1,signal:child.signal});
+   else if(result!==undefined)rows.set(id,{stdout:result.line,stderr:'',status:successfulStatuses.has(result.status)?0:1,signal:null});
+   else rows.set(id,{stdout:'',stderr:child.stderr??'',status:child.status,signal:child.signal,...(child.error?{error:child.error}:{})});
+  }
+  for(const result of rows.values())result.factoryExitCode=child.status;
+  comparisonGroups.set(groupKey,rows);
+ }
+ const result=rows.get(port.caseId??port.methodId);assert(result,'Comparison factory did not register its requested row');return result;
+}
 for(const port of ports){
-  const child=spawnSync(process.execPath,[...('bun' in process.versions?['test']:['--max-old-space-size=192']),join(root,port.file)],{
+  const child=port.sourceComparison?comparisonChild(port):spawnSync(process.execPath,[...('bun' in process.versions?['test','--timeout',String(port.processTimeoutMs??3000)]:['--max-old-space-size=192']),join(root,port.file)],{
     env:{...process.env,HERMIT_SOURCE_CASE:port.caseId??port.methodId,HERMIT_SOURCE_CONFIGURATION:JSON.stringify(port.configuration)},encoding:'utf8',timeout:port.processTimeoutMs??3000,maxBuffer:1_000_000,
   });
   const line=child.stdout?.split(/\r?\n/).find(l=>l.startsWith('HERMIT_RESULT '));
-  let entry:{id?:string;status:string;assertions?:number;conditions?:number;observations?:unknown;comparison?:unknown;reason?:string;error?:string};
+  let entry:{id?:string;status:string;assertions?:number;conditions?:number;observations?:unknown;comparison?:unknown;comparisons?:unknown;reason?:string;error?:string};
   if(line)entry=JSON.parse(line.slice('HERMIT_RESULT '.length));
   else entry={status:child.error?.message.includes('ETIMEDOUT')?'timeout':'runtime-error',error:child.error?.message||child.stderr?.slice(-3000)||'no result emitted'};
   if(line&&entry.id!==(port.caseId??port.methodId))entry={status:'runner-error',error:'child reported a different source method'};
@@ -33,11 +61,12 @@ for(const port of ports){
   if(entry.status==='pass'&&(child.status!==0||!countValid))entry={status:'runner-error',error:'inconsistent child exit/assertion count'};
   if(['comparison-deviation','comparison-unsupported'].includes(entry.status)&&!port.sourceComparison)entry={status:'runner-error',error:'undeclared comparison result'};
   if(port.sourceComparison&&['pass','comparison-deviation','comparison-unsupported','assertion-failure'].includes(entry.status)&&!(entry.status==='assertion-failure'&&entry.comparison===undefined&&child.status!==0&&countValid)){
-    if(!validComparisonEntry(entry.comparison,port.sourceComparison,comparisonStrict())||entry.assertions!==0)entry={status:'runner-error',error:'unverified comparison result'};
-    else {const expected=comparisonDisposition(entry.comparison);if(entry.status!==expected||(expected==='assertion-failure'?child.status===0:child.status!==0))entry={status:'runner-error',error:'comparison policy or process exit mismatch'};}
+    const trace=entry.comparisons??[entry.comparison];
+    if(!validComparisonTrace(trace,port.sourceComparison,comparisonStrict())||entry.assertions!==0)entry={status:'runner-error',error:'unverified comparison trace'};
+    else {const last=trace.at(-1);assert(last);const expected=comparisonDisposition(last);if(JSON.stringify(last)!==JSON.stringify(entry.comparison)||entry.status!==expected||(expected==='assertion-failure'?child.status===0:child.status!==0))entry={status:'runner-error',error:'comparison policy or process exit mismatch'};}
   }
   if(entry.status==='runtime-error'&&entry.error?.startsWith('Unsupported datatype:'))entry.status='engine-unsupported';
-  results.push({...entry,sourceDisabled:port.sourceDisabled,id:port.id,file:port.file,exitCode:child.status,signal:child.signal});
+  results.push({...entry,sourceDisabled:port.sourceDisabled,id:port.id,file:port.file,exitCode:'factoryExitCode'in child?child.factoryExitCode??null:child.status,caseExitCode:child.status,executionScope:port.sourceComparison?'dynamic-factory':'isolated',signal:child.signal});
   if(results.length%50===0)console.log('HermiT source executions: '+results.length+'/'+ports.length);
 }
 const summary=Object.fromEntries([...new Set(results.map(r=>r.status))].map(status=>[status,results.filter(r=>r.status===status).length]));

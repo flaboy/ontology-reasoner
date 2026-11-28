@@ -46,7 +46,7 @@ test('ground disjunction unary additions preserve core flags and canonical merge
   const disjunction=new GroundDisjunction(getHeader([{dlPredicate:a,arity:1}]),[original],getDependencySet([1]),[false]);
   assert.equal(disjunction.addDisjunctToTableau(tableau,0,disjunction.getDependencySet()),true);
   assert.deepEqual(tableau.extensionManager.getConceptAssertionDependencySet(a,root)?.levels,[1,4]);assert.equal(tableau.extensionManager.binaryTable.isCore([a,root]),false);
-  assert.equal(disjunction.getDLPredicate(0),a);assert.equal(disjunction.toString(),'urn:disj:A(2)');
+  assert.equal(disjunction.getDLPredicate(0),a);assert.equal(disjunction.toString(),'<urn:disj:A>(2)');
 });
 test('ground disjunction normalized binary additions accumulate both original endpoint derivations',()=>{
   const {tableau}=fixture(),left=new Node(1,NODE_TYPE.NAMED_NODE),right=new Node(2,NODE_TYPE.NAMED_NODE);

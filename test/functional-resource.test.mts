@@ -21,7 +21,7 @@ test('Functional imports, nested annotations and annotated axioms remain availab
  const imports=fixture.getImports();imports.length=0;assert.equal(fixture.getImports().length,1);fixture.add(modelForFunctionalAxioms('Declaration(Class(:B))').getAxioms());assert.equal(fixture.getAnnotations().length,1);assert.equal(fixture.getAxioms().length,2);
 });
 test('Functional literal escapes preserve Unicode, embedded newlines and language tags',()=>{
- const model=modelForFunctionalDocument('Prefix(:=<urn:test#>) Ontology(DataPropertyAssertion(:p :i "\\u4E2D\\U0001F600\\nline"@ZH-CN))',base),axiom=externalAxiom(model.getAxioms()[0]);assert('axiomType'in axiom&&axiom.axiomType==='DataPropertyAssertion');assert(axiom.literal!==undefined);const literal=E.literal(axiom.literal);assert.equal(literal.lexicalValue,'中😀\nline');assert.equal(literal.lang?.toLowerCase(),'zh-cn');
+ const model=modelForFunctionalDocument('Prefix(:=<urn:test#>) Ontology(DataPropertyAssertion(:p :i "\\u4E2D\\U0001F600\\nline"@ZH-CN))',base),axiom=externalAxiom(model.getAxioms()[0]);assert('axiomType'in axiom&&axiom.axiomType==='DataPropertyAssertion');assert(axiom.object!==undefined);const literal=E.literal(axiom.object);assert.equal(literal.lexicalValue,'中😀\nline');assert.equal(literal.lang?.toLowerCase(),'zh-cn');
 });
 test('Functional resource parsing rejects unsupported trailing constructs instead of dropping them',()=>{
  assert.throws(()=>modelForFunctionalDocument('Ontology() Ontology()',base),/Expected one/);assert.throws(()=>modelForFunctionalDocument('Ontology(<urn:test> UnsupportedAxiom(<urn:x>))',base),/unsupported fixture axiom/);assert.throws(()=>modelForFunctionalDocument('Ontology(DataPropertyAssertion(<urn:p> <urn:i> "\\U00110000"))',base),/Invalid Unicode literal escape/);
@@ -31,4 +31,14 @@ test('Anonymous node IDs share identity within a Functional document and are sco
  const source='Prefix(:=<urn:anonymous:>) Ontology( ClassAssertion(:A _:x) ClassAssertion(:B _:x) )',first=modelForFunctionalDocument(source,base),second=modelForFunctionalDocument(source,base);
  const subjects=(model:ReturnType<typeof modelForFunctionalDocument>)=>model.getAxioms().map(value=>{if(value===null||typeof value!=='object'||!('individual'in value)||value.individual===null||typeof value.individual!=='object'||!('nodeId'in value.individual)||typeof value.individual.nodeId!=='string')throw new TypeError('Expected anonymous assertion subject');return value.individual.nodeId;});
  const left=subjects(first),right=subjects(second);assert.equal(left[0],left[1]);assert.equal(right[0],right[1]);assert.notEqual(left[0],right[0]);
+});
+test('Functional document prefix declarations can override implicit vocabulary prefixes without leaking across parses',()=>{
+ const model=modelForFunctionalDocument('Prefix(owl:=<urn:custom#>) Prefix(xsd:=<urn:custom#>) Ontology(Declaration(Class(owl:A)) Declaration(Class(xsd:B)))',base);
+ assert.deepEqual(model.getAxioms().map(declarationIRI),['urn:custom#A','urn:custom#B']);
+ const other=modelForFunctionalDocument('Ontology(Declaration(Class(owl:Thing)))',base);assert.equal(declarationIRI(other.getAxioms()[0]),E.IRI_THING);
+ assert.throws(()=>modelForFunctionalDocument('Prefix(xsd:=<urn:first#>) Prefix(xsd:=<urn:second#>) Ontology()',base),/Conflicting/);
+});
+test('Functional annotation property declarations and nested annotations use the native entity factory',()=>{
+ const model=modelForFunctionalDocument('Prefix(:=<urn:annotation#>) Ontology(Declaration(AnnotationProperty(:author)) Annotation(Annotation(:author "a") :author "b"))',base);
+ const axiom=externalAxiom(model.getAxioms()[0]);assert('axiomType'in axiom&&axiom.axiomType==='Declaration');assert.equal(axiom.entity.entityType,'AnnotationProperty');assert.equal(axiom.entity.iri,'urn:annotation#author');assert.equal(model.getAnnotations?.().length,1);
 });

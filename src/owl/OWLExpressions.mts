@@ -284,6 +284,7 @@ export class OWLEntity <K extends EntityKind = EntityKind> {
   isOWLDataProperty() { return this.entityType === EntityType.DATA_PROPERTY; }
   isOWLNamedIndividual() { return this.entityType === EntityType.NAMED_INDIVIDUAL; }
   isOWLDatatype() { return this.entityType === EntityType.DATATYPE; }
+  isOWLAnnotationProperty() { return this.entityType === EntityType.ANNOTATION_PROPERTY; }
   toString(): string { return this.getShortForm(); }
 }
 
@@ -298,6 +299,9 @@ export class OWLObjectProperty extends OWLEntity<typeof EntityType.OBJECT_PROPER
 }
 export class OWLDataProperty extends OWLEntity<typeof EntityType.DATA_PROPERTY> {
   constructor(iri: string) { super(iri, EntityType.DATA_PROPERTY); }
+}
+export class OWLAnnotationProperty extends OWLEntity<typeof EntityType.ANNOTATION_PROPERTY> {
+  constructor(iri: string) { super(iri, EntityType.ANNOTATION_PROPERTY); }
 }
 export class OWLNamedIndividual extends OWLEntity<typeof EntityType.NAMED_INDIVIDUAL> {
   constructor(iri: string) { super(iri, EntityType.NAMED_INDIVIDUAL); }
@@ -542,6 +546,7 @@ function _internEntity<T extends OWLEntity>(ctor: new (iri: string) => T, iri: s
 export function owlClass(iri: IRIInput) { return _internEntity(OWLClass, iriString(iri)); }
 export function objectProperty(iri: IRIInput) { return _internEntity(OWLObjectProperty, iriString(iri)); }
 export function dataProperty(iri: IRIInput) { return _internEntity(OWLDataProperty, iriString(iri)); }
+export function annotationProperty(iri: IRIInput) { return _internEntity(OWLAnnotationProperty, iriString(iri)); }
 export function namedIndividual(iri: IRIInput) { return _internEntity(OWLNamedIndividual, iriString(iri)); }
 export function datatype(iri: IRIInput) { return _internEntity(OWLDatatype, iriString(iri)); }
 

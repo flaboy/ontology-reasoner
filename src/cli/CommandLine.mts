@@ -872,12 +872,8 @@ async function run(plan: CliPlan, io: CliIO = {}):Promise<number> {
     });
   }
 
-  // Route `Configuration.warningMonitor` messages to stderr at ALWAYS level.
-  // Several options degrade rather than fail — `--blockersCache` (CACHED is not
-  // implemented) and `--block-strategy=core` (core blocking is not implemented)
-  // both fall back to an exact-but-different strategy. `BlockingStrategy.js`
-  // documents that the caller "is never silently given something other than
-  // what they asked for"; wiring the monitor here is what makes that true.
+  // Route configured engine warnings to stderr at ALWAYS level.
+  // Core blocking and signature caching use their native implementations.
   if (typeof plan.configuration.warningMonitor !== 'function') {
     plan.configuration.warningMonitor = (message) => {
       status.log(StatusLevel.ALWAYS, `Warning: ${message}`);

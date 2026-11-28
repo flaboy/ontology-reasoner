@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createVariable, createIndividual, createAnonymousIndividual, createConstant, X, Y} from '../../lib/model/Term.mjs';
-import {THING, NOTHING, TOP_OBJECT_ROLE, XSD, EQUALITY, internAtomicConcept, internAtomicRole, internAtLeastConcept, internDatatypeRestriction, internAtomicNegationDataRange} from '../../lib/model/DLPredicate.mjs';
+import {THING, NOTHING, TOP_OBJECT_ROLE, XSD, EQUALITY, internAtomicConcept, internAtomicRole, internAtLeastConcept, internDatatypeRestriction, internAtomicNegationDataRange,internNodeIDsAscendingOrEqual} from '../../lib/model/DLPredicate.mjs';
 import {createAtom} from '../../lib/model/Atom.mjs';
 import {createDLClause} from '../../lib/model/DLClause.mjs';
 import {DLOntology} from '../../lib/model/DLOntology.mjs';
@@ -53,4 +53,8 @@ test('ontology collects embedded signatures, explicit declarations and indexed d
   const prefixes = new Prefixes(); prefixes.declarePrefix('test:', 'urn:model-test:');
   assert.match(ontology.toString(prefixes), /test: = <urn:model-test:>/);
   assert.equal(prefixes.expandAbbreviatedIRI(prefixes.abbreviateIRI(concept.iri)), concept.iri);
+});
+
+test('Node ordering predicates retain the HermiT structural name and argument arity',()=>{
+ const predicate=internNodeIDsAscendingOrEqual(3),z=createVariable('Z');assert.equal(predicate.getArity(),3);assert.equal(predicate.toString(),'NodeIDsAscendingOrEqual');const atom=createAtom(predicate,X,Y,z);assert.equal(atom.getArity(),3);assert.deepEqual(atom.arguments,[X,Y,z]);
 });

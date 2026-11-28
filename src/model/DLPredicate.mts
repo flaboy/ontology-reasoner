@@ -361,7 +361,7 @@ export class NodeIDsAscendingOrEqual extends DLPredicate<typeof PREDICATE_KIND.N
     this._arity = arity;
   }
   override getArity() { return this._arity; }
-  override toString() { return 'ascendingOrEqual'; }
+  override toString() { return 'NodeIDsAscendingOrEqual'; }
 }
 
 // ===========================================================================

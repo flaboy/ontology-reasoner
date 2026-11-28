@@ -13,7 +13,7 @@ export class OWLRDFMappingError extends Error {constructor(message:string){super
 const resource=(value:RDFTerm|undefined):RDFResource=>{if(!value||value.termType==='Literal')throw new OWLRDFMappingError('Resource expected');return value;};
 const namedIRI=(value:RDFTerm|undefined):string=>{if(!value||value.termType!=='NamedNode')throw new OWLRDFMappingError('Named resource expected');return value.value;};
 const literal=(value:RDFTerm|undefined):E.OWLLiteral=>{if(!value||value.termType!=='Literal')throw new OWLRDFMappingError('Literal expected');return E.literal(value.value,value.datatype,value.language||null);};
-export interface RDFMappingDeclarations {readonly objectProperties?:Iterable<string>;readonly dataProperties?:Iterable<string>;readonly annotationProperties?:Iterable<string>;readonly datatypes?:Iterable<string>}
+export interface RDFMappingDeclarations {readonly parsingMode?:'strict'|'owlapi';readonly objectProperties?:Iterable<string>;readonly dataProperties?:Iterable<string>;readonly annotationProperties?:Iterable<string>;readonly datatypes?:Iterable<string>}
 export function mapRDFToOWL(graph:RDFGraph,declarations:RDFMappingDeclarations={}):MappedRDFOntology {
  const triples=[...graph.triples()],used=new Set<RDFTriple>(),nodes=new Map<string,RDFResource>(),axioms:AnnotatedRDFAxiom[]=[],dataProperties=new Set<string>([E.IRI_TOP_DATA_PROPERTY,E.IRI_BOTTOM_DATA_PROPERTY]),objectProperties=new Set<string>([E.IRI_TOP_OBJECT_PROPERTY,E.IRI_BOTTOM_OBJECT_PROPERTY]),annotationProperties=new Set<string>([RDFS+'label',RDFS+'comment',RDFS+'seeAlso',RDFS+'isDefinedBy',OWL+'versionInfo',OWL+'priorVersion',OWL+'backwardCompatibleWith',OWL+'incompatibleWith',OWL+'deprecated']),datatypes=new Set(builtInDatatypeIRIs),ontologyNodes=new Set<string>();
  for(const value of declarations.objectProperties??[])objectProperties.add(value);for(const value of declarations.dataProperties??[])dataProperties.add(value);for(const value of declarations.annotationProperties??[])annotationProperties.add(value);for(const value of declarations.datatypes??[])datatypes.add(value);
@@ -27,6 +27,7 @@ export function mapRDFToOWL(graph:RDFGraph,declarations:RDFMappingDeclarations={
    const type=triple.object.value;if(type===OWL+'Ontology')ontologyNodes.add(rdfTermKey(triple.subject));
    if(triple.subject.termType==='NamedNode'){if(type===OWL+'DatatypeProperty')dataProperties.add(triple.subject.value);if(type===OWL+'ObjectProperty')objectProperties.add(triple.subject.value);if(type===OWL+'AnnotationProperty')annotationProperties.add(triple.subject.value);if((type===RDFS+'Datatype'||type===OWL+'DataRange'||type===OWL+'Datatype'))datatypes.add(triple.subject.value);}
   }
+  if(declarations.parsingMode==='owlapi'&&triple.predicate.value===OWL+'imports')ontologyNodes.add(rdfTermKey(triple.subject));
  }
  const list=(head:RDFTerm|undefined):RDFTerm[]=>{
   let cursor=resource(head);const result:RDFTerm[]=[],seen=new Set<string>();
@@ -53,6 +54,7 @@ export function mapRDFToOWL(graph:RDFGraph,declarations:RDFMappingDeclarations={
     else if(has(s,OWL+'hasSelf')||has(s,OWL+'onClass'))mark(objectProperties,o.value);
    }
    if(p===RDFS+'range'&&s.termType==='NamedNode'&&!annotationProperties.has(s.value)&&rangeHint(o))mark(dataProperties,s.value);
+   if(p===OWL+'equivalentClass'){if(s.termType==='NamedNode'&&rangeHint(o))mark(datatypes,s.value);if(o.termType==='NamedNode'&&rangeHint(s))mark(datatypes,o.value);}
    if([RDFS+'subPropertyOf',OWL+'equivalentProperty',OWL+'propertyDisjointWith'].includes(p)&&s.termType==='NamedNode'&&o.termType==='NamedNode'){
     for(const set of [dataProperties,objectProperties,annotationProperties])if(set.has(s.value)||set.has(o.value)){mark(set,s.value);mark(set,o.value);}
    }
@@ -86,8 +88,12 @@ export function mapRDFToOWL(graph:RDFGraph,declarations:RDFMappingDeclarations={
   rangeStack.delete(key);rangeCache.set(key,result);return result;
  }
  const cardinality=(value:RDFTerm|undefined):number=>{
-  const integers=new Set(['integer','nonNegativeInteger','positiveInteger','nonPositiveInteger','negativeInteger','long','int','short','byte','unsignedLong','unsignedInt','unsignedShort','unsignedByte'].map(name=>E.XSD_NS+name));
-  if(!value||value.termType!=='Literal'||!integers.has(value.datatype)||!/^\+?[0-9]+$/.test(value.value.trim())||!Number.isSafeInteger(Number(value.value)))throw new OWLRDFMappingError('Invalid or unsupported cardinality literal');return Number(value.value);
+  const compatible=declarations.parsingMode==='owlapi';
+  if(!value||value.termType!=='Literal'||!compatible&&value.datatype!==E.XSD_NS+'nonNegativeInteger')throw new OWLRDFMappingError('Invalid or unsupported cardinality literal');
+  // OWLAPI non-strict translators accept an integer lexical form independently
+  // of its literal datatype. Overflow must not silently become cardinality zero.
+  const lexical=value.value.replace(compatible?/^[\x00-\x20]+|[\x00-\x20]+$/g:/^[\x20\t\r\n]+|[\x20\t\r\n]+$/g,''),n=Number(lexical);
+  if(!/^[+-]?[0-9]+$/.test(lexical)||!Number.isSafeInteger(n)||n<0||compatible&&n>0x7fffffff)throw new OWLRDFMappingError('Invalid or unsupported cardinality literal');return n===0?0:n;
  };
  function classExpression(value:RDFTerm|undefined,definition=false):E.ClassExpression {
   const node=resource(value);if(node.termType==='NamedNode'&&!definition)return E.owlClass(node.value);
@@ -102,9 +108,9 @@ export function mapRDFToOWL(graph:RDFGraph,declarations:RDFMappingDeclarations={
    if(has(node,OWL+'someValuesFrom')){const filler=one(node,OWL+'someValuesFrom',true);result=data?E.dataSomeValuesFrom(dataProperty(property),dataRange(filler)):E.objectSomeValuesFrom(objectProperty(property),classExpression(filler));}
    else if(has(node,OWL+'allValuesFrom')){const filler=one(node,OWL+'allValuesFrom',true);result=data?E.dataAllValuesFrom(dataProperty(property),dataRange(filler)):E.objectAllValuesFrom(objectProperty(property),classExpression(filler));}
    else if(has(node,OWL+'hasValue')){const filler=one(node,OWL+'hasValue',true);result=data?E.dataHasValue(dataProperty(property),literal(filler)):E.objectHasValue(objectProperty(property),individual(filler));}
-   else if(has(node,OWL+'hasSelf')){const truth=one(node,OWL+'hasSelf',true);if(!truth||truth.termType!=='Literal'||truth.datatype!==E.XSD_NS+'boolean'||!['true','1'].includes(truth.value))throw new OWLRDFMappingError('Invalid hasSelf literal');result=E.objectHasSelf(objectProperty(property));}
+   else if(has(node,OWL+'hasSelf')){const truth=one(node,OWL+'hasSelf',true);if(!truth||truth.termType!=='Literal'||truth.datatype!==E.XSD_NS+'boolean'||!['true','1'].includes(truth.value.replace(/^[\x20\t\r\n]+|[\x20\t\r\n]+$/g,'')))throw new OWLRDFMappingError('Invalid hasSelf literal');result=E.objectHasSelf(objectProperty(property));}
    else {
-    const predicates=['minCardinality','maxCardinality','cardinality','minQualifiedCardinality','maxQualifiedCardinality','qualifiedCardinality'].filter(name=>has(node,OWL+name));if(predicates.length!==1)throw new OWLRDFMappingError('Expected one cardinality constructor');const tag=predicates[0]!,n=cardinality(one(node,OWL+tag,true)),qualified=tag.includes('Qualified')||tag==='qualifiedCardinality';
+    const predicates=['minCardinality','maxCardinality','cardinality','minQualifiedCardinality','maxQualifiedCardinality','qualifiedCardinality'].filter(name=>has(node,OWL+name));if(predicates.length!==1)throw new OWLRDFMappingError('Expected one cardinality constructor');const tag=predicates[0]!,n=cardinality(one(node,OWL+tag,true)),qualified=tag.includes('Qualified')||tag==='qualifiedCardinality'||declarations.parsingMode==='owlapi'&&has(node,OWL+(data?'onDataRange':'onClass'));
     if(data){const filler=qualified?dataRange(one(node,OWL+'onDataRange',true)):E.topDatatype();result=tag.startsWith('min')?E.dataMinCardinality(n,dataProperty(property),filler):tag.startsWith('max')?E.dataMaxCardinality(n,dataProperty(property),filler):E.dataExactCardinality(n,dataProperty(property),filler);}
     else {const filler=qualified?classExpression(one(node,OWL+'onClass',true)):E.owlThing();result=tag.startsWith('min')?E.objectMinCardinality(n,objectProperty(property),filler):tag.startsWith('max')?E.objectMaxCardinality(n,objectProperty(property),filler):E.objectExactCardinality(n,objectProperty(property),filler);}
    }
@@ -128,8 +134,26 @@ export function mapRDFToOWL(graph:RDFGraph,declarations:RDFMappingDeclarations={
   if(origin&&'predicate'in origin){used.add(origin);const annotations=tripleAnnotations(origin);axioms.push(annotations.length?{...axiom,annotations}:axiom);}
   else {const annotations=origin?nodeAnnotations(origin):[];axioms.push(annotations.length?{...axiom,annotations}:axiom);}
  };
- const imports:string[]=[],ontologyAnnotations:E.OWLAnnotation[]=[];let ontologyIRI:string|null=null,versionIRI:string|null=null;
- for(const node of nodes.values())if(ontologyNodes.has(rdfTermKey(node))){consumeType(node,OWL+'Ontology');if(node.termType==='NamedNode'){if(ontologyIRI!==null&&ontologyIRI!==node.value)throw new OWLRDFMappingError('Multiple ontology headers');ontologyIRI=node.value;}for(const value of values(node,OWL+'imports'))imports.push(namedIRI(value));const version=one(node,OWL+'versionIRI');if(version)versionIRI=namedIRI(version);ontologyAnnotations.push(...nodeAnnotations(node));}
+ // OWLAPI dee53400 OWLRDFConsumer.chooseAndSetOntologyIRI; Apache-2.0 alternative.
+ // Strict native mapping rejects multiple headers. Compatibility keeps source order,
+ // annotation-value exclusions and the import-subject exception; no triples are dropped.
+ const imports:string[]=[],ontologyAnnotations:E.OWLAnnotation[]=[];
+ const headers=[...ontologyNodes].map(key=>{const node=nodes.get(key);if(node===undefined)throw new OWLRDFMappingError('Missing ontology header node');return node;});
+ if(headers.length>1&&declarations.parsingMode!=='owlapi')throw new OWLRDFMappingError('Multiple ontology headers');
+ const headerVersions=new Map<string,string>(),importSubjects=new Set<string>();
+ for(const [index,node]of headers.entries()){
+  consumeType(node,OWL+'Ontology');const imported=values(node,OWL+'imports');if(imported.length>0)importSubjects.add(rdfTermKey(node));for(const value of imported)imports.push(namedIRI(value));
+  const version=one(node,OWL+'versionIRI');if(version!==undefined)headerVersions.set(rdfTermKey(node),namedIRI(version));
+  const annotations=nodeAnnotations(node);if(index===0)ontologyAnnotations.push(...annotations);
+  else for(const annotation of annotations)axioms.push({axiomType:'AnnotationAssertion',property:annotation.property,subject:node.termType==='NamedNode'?node.value:E.anonymousIndividual(node.value),value:annotation.value,...(annotation.annotations?.length?{annotations:annotation.annotations}:{})});
+ }
+ let selected=headers[0];
+ if(headers.length>1){
+  const excluded=new Set(ontologyAnnotations.flatMap(annotation=>typeof annotation.value==='string'?[annotation.value]:[]));
+  const candidates=headers.filter(node=>node.termType!=='NamedNode'||!excluded.has(node.value)||importSubjects.has(rdfTermKey(node)));
+  selected=candidates.find(node=>node===headers[0])??candidates[0];
+ }
+ const ontologyIRI=selected?.termType==='NamedNode'?selected.value:null,versionIRI=ontologyIRI!==null&&selected!==undefined?headerVersions.get(rdfTermKey(selected))??null:null;
  for(const triple of triples){if(used.has(triple))continue;const s=triple.subject,o=triple.object,p=triple.predicate.value,key=rdfTermKey(s);
   if(metadataNodes.has(key))continue;
   if(p===RDF+'type'&&o.termType==='NamedNode'){

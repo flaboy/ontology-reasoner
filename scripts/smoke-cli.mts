@@ -960,10 +960,10 @@ section('8. algorithm options reach the Configuration');
 {
   const r = (await cli(['--block-strategy=core', '-k', OGMS]));
   check('8.34 --block-strategy=core still runs', r.code, 0);
-  checkTrue('8.35 core blocking warns that it degrades to ANYWHERE',
-    r.err.includes('Blocking strategy SIMPLE_CORE is not implemented')
-    && r.err.includes('falling back to ANYWHERE blocking'));
-  check('8.36 the answer is unaffected by the degradation', r.out,
+  checkTrue('8.35 core blocking runs without an ANYWHERE fallback',
+    !r.err.includes('Blocking strategy SIMPLE_CORE is not implemented')
+    && !r.err.includes('falling back to ANYWHERE blocking'));
+  check('8.36 core blocking produces the expected answer', r.out,
     `${OWL}Thing is satisfiable.\n`);
 }
 {

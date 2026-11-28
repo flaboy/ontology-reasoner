@@ -162,7 +162,7 @@ check('A ⊑ ≤2 R.B',
    + 'http://ex.org#R(X, Y1) ^ http://ex.org#B(Y1) '
    + '^ http://ex.org#R(X, Y2) ^ http://ex.org#B(Y2) '
    + '^ http://ex.org#R(X, Y3) ^ http://ex.org#B(Y3) '
-   + '^ <=(Y1, Y2) ^ <=(Y2, Y3) ^ ascendingOrEqual(Y1, Y2, Y3) ^ http://ex.org#A(X)']);
+   + '^ <=(Y1, Y2) ^ <=(Y2, Y3) ^ NodeIDsAscendingOrEqual(Y1, Y2, Y3) ^ http://ex.org#A(X)']);
 
 // ---- 13. max cardinality with a negated filler ----------------------------
 // The negated filler moves into the HEAD (¬B(y₁) ∨ ¬B(y₂) ∨ y₁≈y₂).

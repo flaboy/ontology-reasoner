@@ -18,10 +18,10 @@ test('Manchester parsing rejects unknown frames, undeclared prefixes and fields 
 });
 test('OWL/XML declarations resolve document fragments and abbreviated IRIs without inventing subclass axioms',()=>{
  const document=readOWLXMLDeclarations(xml('<Prefix name="other" IRI="urn:other#"/><Declaration><Class IRI="#A"/></Declaration><Declaration><Class abbreviatedIRI="other:B"/></Declaration>'));
- assert.deepEqual(document.getAxioms().map(axiom=>axiom.entity.iri),['urn:xml:ontology#A','urn:other#B']);assert.equal(document.getOntologyID().ontologyIRI,'urn:xml:ontology');assert.deepEqual(document.getImports(),[]);
+ assert.deepEqual(document.getAxioms().map(axiom=>{assert(axiom.axiomType==='Declaration');return axiom.entity.iri;}),['urn:xml:ontology#A','urn:other#B']);assert.equal(document.getOntologyID().ontologyIRI,'urn:xml:ontology');assert.deepEqual(document.getImports(),[]);
 });
-test('OWL/XML declaration parser rejects unsupported axioms and ambiguous entity IRIs',()=>{
- assert.throws(()=>readOWLXMLDeclarations(xml('<SubClassOf><Class IRI="urn:A"/><Class IRI="urn:B"/></SubClassOf>')),/Unsupported/);
+test('OWL/XML compatibility parser rejects unknown axioms and ambiguous entity IRIs',()=>{
+ assert.throws(()=>readOWLXMLDeclarations(xml('<UnknownAxiom><Class IRI="urn:A"/><Class IRI="urn:B"/></UnknownAxiom>')),/Unsupported/);
  assert.throws(()=>readOWLXMLDeclarations(xml('<Declaration><Class IRI="urn:A" abbreviatedIRI="owl:Thing"/></Declaration>')),/Exactly one/);
  assert.throws(()=>readOWLXMLDeclarations(xml('<Declaration><Class abbreviatedIRI="missing:A"/></Declaration>')),/Unknown/);
 });

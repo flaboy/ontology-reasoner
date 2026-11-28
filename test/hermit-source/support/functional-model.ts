@@ -176,13 +176,13 @@ function axiom(term:Term):unknown {
 }
  const parsed=parse(source);
  if(!document){const axioms=parsed.map(axiom);return {getAxioms:()=>axioms.slice(),getOntologyID:()=>({ontologyIRI:'file:/c/test.owl'})};}
- let ontology:Extract<Term,{op:string}>|undefined;
+ let ontology:Extract<Term,{op:string}>|undefined;const declaredPrefixes=new Set<string>();
  for(const term of parsed){
   if(typeof term==='string')throw new AdapterNotSupportedError('Document construct expected');
   if(term.op==='Prefix'){
    if(ontology)throw new AdapterNotSupportedError('Prefix after ontology');
    const joined=term.args.map(stringTerm).join(''),match=/^([A-Za-z_][A-Za-z0-9_.-]*)?:=(<[^<>]*>)$/.exec(joined);if(!match)throw new AdapterNotSupportedError('Invalid Functional Syntax prefix declaration');
-   const name=match[1]??'';if(Object.hasOwn(namespaces,name)&&namespaces[name]!==iri(match[2]!))throw new AdapterNotSupportedError('Conflicting Functional Syntax prefix');namespaces[name]=iri(match[2]!);
+   const name=match[1]??'';if(declaredPrefixes.has(name)&&namespaces[name]!==iri(match[2]!))throw new AdapterNotSupportedError('Conflicting Functional Syntax prefix');namespaces[name]=iri(match[2]!);declaredPrefixes.add(name);
   }else if(term.op==='Ontology'&&!ontology)ontology=term;else throw new AdapterNotSupportedError('Expected one Functional Syntax ontology');
  }
  if(!ontology)throw new AdapterNotSupportedError('Functional Syntax ontology missing');

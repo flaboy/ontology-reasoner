@@ -4,7 +4,7 @@ import * as E from '../lib/owl/OWLExpressions.mjs';
 import {SourceLocalityCases} from './hermit-source/support/comparison-locality-cases.ts';
 import {ComparisonCaseBuilder} from './hermit-source/support/comparison-case-builder.ts';
 import {comparisonLocalityPlan} from './hermit-source/support/comparison-locality.ts';
-import {comparisonDisposition,validComparisonEntry,applyComparisonPolicy,SourceComparisonAbort,SourceComparisonFailure} from './hermit-source/support/comparison-protocol.ts';
+import {comparisonDisposition,validComparisonEntry,applyComparisonPolicy,SourceComparisonAbort,SourceComparisonFailure,validComparisonTrace} from './hermit-source/support/comparison-protocol.ts';
 import type {SourceComparisonMetadata,SourceComparisonEntry} from './hermit-source/support/comparison-protocol.ts';
 const meta:SourceComparisonMetadata={suite:'locality-shared',implementation:'modularity-syntactic',caseId:'case',category:'soundness',reference:true,semantic:false,policy:'reference-except-beyond-incomplete',expected:false};
 const entry=(change:Partial<SourceComparisonEntry>={}):SourceComparisonEntry=>({...meta,asserted:true,strict:false,outcome:'PASS',detail:'',actual:false,...change});
@@ -28,4 +28,22 @@ test('Generated locality tables preserve both modes, deduplication, conflicts an
  assert.equal(shared.length,396);assert.equal(beyond.length,41);assert.equal(shared.filter(c=>c.mode==='BOTTOM').length,240);assert.equal(shared.filter(c=>c.mode==='TOP').length,156);
  assert.equal(sharedPlan.length,2220);assert.equal(beyondPlan.length,227);assert(sharedPlan.filter(row=>row.sourceComparison.implementation==='clarkparsia-semantic').every(row=>row.kind==='BOTTOM'));
  const builder=new ComparisonCaseBuilder(),a=E.owlClass('urn:dedup:A'),b=E.owlClass('urn:dedup:B');builder.add('first','BOTTOM',true,E.subclassOf(a,b),a);builder.source='second';builder.add('other','BOTTOM',true,E.subclassOf(a,b),a,a);assert.equal(builder.cases.length,1);assert.equal(builder.cases[0]?.category,'first');assert.throws(()=>builder.add('wrong','BOTTOM',false,E.subclassOf(a,b),a),/Conflicting/);
+});
+
+test('Semantic oracle coverage cannot be hidden or counted as a decided proof',()=>{
+ const m:SourceComparisonMetadata={...meta,expected:true,check:'depleting',localityKind:'BOTTOM',policy:'reference'};
+ const e:SourceComparisonEntry={...m,asserted:true,strict:false,outcome:'PASS',detail:'',actual:true,evidence:{kind:'depleting',oracle:{violations:0,undecided:7}}};
+ assert(validComparisonEntry(e,m,false));
+ assert.equal(validComparisonEntry({...e,evidence:{kind:'depleting',oracle:{violations:1,undecided:7}}},m,false),false);
+ assert(validComparisonEntry({...e,outcome:'UNSOUND',actual:false,evidence:{kind:'depleting',oracle:{violations:1,undecided:7}}},m,false));
+ assert.equal(validComparisonEntry({...e,evidence:{kind:'depleting',oracle:{violations:0,undecided:-1}}},m,false),false);
+});
+test('Beyond AD preserves the caught legacy abort followed by a second ERROR report',()=>{
+ const m:SourceComparisonMetadata={...meta,expected:true,reference:false,policy:'reference',check:'tautologies',trace:'nested-abort'};
+ const first:SourceComparisonEntry={...m,asserted:false,strict:false,outcome:'UNSOUND',detail:'t2',actual:false,evidence:{kind:'tautologies',sound:false}};
+ const last:SourceComparisonEntry={...m,asserted:false,strict:false,outcome:'ERROR',detail:'caught abort',evidence:{kind:'exception',unsupported:false,name:'TestAbortedException'}};
+ assert(validComparisonTrace([first,last],m,false));
+ assert.equal(validComparisonTrace([last,first],m,false),false);
+ assert.equal(validComparisonTrace([first,{...last,evidence:{kind:'exception',unsupported:false,name:'RangeError'}}],m,false),false);
+ assert.equal(validComparisonTrace([first,last],{...meta,expected:true,reference:false,policy:'reference',check:'tautologies'},false),false);
 });

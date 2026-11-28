@@ -1,8 +1,13 @@
+import {executeCorpusComparison} from './comparison-corpus-invariants.ts';
+import type {CorpusComparisonTable} from './comparison-corpus-invariants.ts';
+import {executeHandComparison} from './comparison-hand-computed.ts';
+import type {HandComparisonTable} from './comparison-hand-computed.ts';
 import {executeComparisonLocality} from './comparison-locality.ts';
 import type {ComparisonLocalityTable} from './comparison-locality.ts';
-import {SourceComparisonAbort,comparisonStrict,comparisonDisposition,validComparisonEntry,applyComparisonPolicy} from './comparison-protocol.ts';
+import {SourceComparisonAbort,comparisonStrict,comparisonDisposition,validComparisonTrace,applyComparisonPolicy} from './comparison-protocol.ts';
 import type {SourceComparisonMetadata,SourceComparisonEntry} from './comparison-protocol.ts';
 const sourceComparisonEntries:SourceComparisonEntry[]=[];
+export function sourceHandComparison(table:HandComparisonTable,index:number):void{executeHandComparison(table,index,entry=>sourceComparisonEntries.push(entry));}
 export function sourceComparisonLocality(table:ComparisonLocalityTable,index:number):void{const entry=executeComparisonLocality(table,index);sourceComparisonEntries.push(entry);applyComparisonPolicy(entry);}
 import {executeSourceWGCase} from './wg-execution.ts';
 import {SourceAssumption,SourceWGTimeout} from './source-assumption.ts';
@@ -339,6 +344,7 @@ export function sourceParameterizedTest(meta:SourceMeta,rows:SourceArgumentRow[]
 }
 export function sourceTest(meta:SourceMeta,body:()=>void|Promise<void>):void {
   if(process.env.HERMIT_SOURCE_CASE&&process.env.HERMIT_SOURCE_CASE!==meta.id)return;
+  if(process.env.HERMIT_SOURCE_GROUP&&!meta.id.startsWith(process.env.HERMIT_SOURCE_GROUP+'['))return;
   test(meta.id,async()=>{
     activeReasoner=undefined;
     loadedOntology=undefined;
@@ -351,17 +357,17 @@ export function sourceTest(meta:SourceMeta,body:()=>void|Promise<void>):void {
     try{
       await body();
       assert.equal(meta.sourceAssumption,undefined,'Expected source assumption did not abort the body');
-      if(meta.sourceComparison){assert.equal(sourceComparisonEntries.length,1,'Source comparison must record one result');assert(validComparisonEntry(sourceComparisonEntries[0],meta.sourceComparison,comparisonStrict()),'Source comparison metadata mismatch');assert.equal(comparisonDisposition(sourceComparisonEntries[0]),'pass');}
+      if(meta.sourceComparison){assert(validComparisonTrace(sourceComparisonEntries,meta.sourceComparison,comparisonStrict()),'Source comparison trace mismatch');const last=sourceComparisonEntries.at(-1);assert(last);assert.equal(comparisonDisposition(last),'pass');}
       if(meta.sourceObservation){assert.equal(assertionCount,0,'An observation must not invent assertions');assert.equal(sourceFeatureObservations.length,1,'The source feature probe must execute once');assert.equal(sourceFeatureObservations[0]?.implementation,meta.sourceObservation,'The expected source feature probe must execute');}
       if(meta.sourceEmpty)assert.equal(assertionCount,0,'An empty source override must not invent assertions');
       if(meta.conditionalAssertions){assert(assertionCount<=meta.assertions,'too many conditional assertions');assert(conditionCount>0,'source conditional checks were not evaluated');}
       else assert.equal(assertionCount,meta.assertions,'translated assertion count differs');
-      console.log('HERMIT_RESULT '+JSON.stringify({id:meta.id,status:meta.sourceEmpty?'source-empty':meta.sourceObservation?'source-observation':'pass',comparison:sourceComparisonEntries[0],observations:sourceFeatureObservations.length?[...sourceFeatureObservations]:undefined,assertions:assertionCount,conditions:meta.conditionalAssertions?conditionCount:undefined}));
+      console.log('HERMIT_RESULT '+JSON.stringify({id:meta.id,status:meta.sourceEmpty?'source-empty':meta.sourceObservation?'source-observation':'pass',comparison:sourceComparisonEntries.at(-1),comparisons:sourceComparisonEntries.length?[...sourceComparisonEntries]:undefined,observations:sourceFeatureObservations.length?[...sourceFeatureObservations]:undefined,assertions:assertionCount,conditions:meta.conditionalAssertions?conditionCount:undefined}));
     }catch(error){
-      if(error instanceof SourceComparisonAbort){assert(meta.sourceComparison,'Undeclared comparison disposition');assert.equal(assertionCount,0);assert.equal(sourceComparisonEntries.length,1);assert(validComparisonEntry(error.entry,meta.sourceComparison,comparisonStrict()),'Invalid comparison disposition');const status=comparisonDisposition(error.entry);assert(status==='comparison-deviation'||status==='comparison-unsupported');console.log('HERMIT_RESULT '+JSON.stringify({id:meta.id,status,assertions:0,comparison:error.entry,reason:error.message}));return;}
+      if(error instanceof SourceComparisonAbort){assert(meta.sourceComparison,'Undeclared comparison disposition');assert.equal(assertionCount,0);assert.equal(sourceComparisonEntries.at(-1),error.entry);assert(validComparisonTrace(sourceComparisonEntries,meta.sourceComparison,comparisonStrict()),'Invalid comparison disposition');const status=comparisonDisposition(error.entry);assert(status==='comparison-deviation'||status==='comparison-unsupported');console.log('HERMIT_RESULT '+JSON.stringify({id:meta.id,status,assertions:0,comparison:error.entry,comparisons:[...sourceComparisonEntries],reason:error.message}));return;}
       if(error instanceof SourceAssumption){assert.equal(error.message,meta.sourceAssumption,'Source assumption does not match its parameter row');assert.equal(assertionCount,0,'Source assumption must precede assertions');console.log('HERMIT_RESULT '+JSON.stringify({id:meta.id,status:'source-assumption',assertions:0,reason:error.message}));return;}
       const status=sourceFailureStatus(error);
-      console.log('HERMIT_RESULT '+JSON.stringify({id:meta.id,status,assertions:assertionCount,conditions:meta.conditionalAssertions?conditionCount:undefined,comparison:sourceComparisonEntries[0],error:sourceFailureMessage(error)}));
+      console.log('HERMIT_RESULT '+JSON.stringify({id:meta.id,status,assertions:assertionCount,conditions:meta.conditionalAssertions?conditionCount:undefined,comparison:sourceComparisonEntries.at(-1),comparisons:sourceComparisonEntries.length?[...sourceComparisonEntries]:undefined,error:sourceFailureMessage(error)}));
       throw error;
     }finally{try{disposeActive();}finally{for(const fixture of sourceGraphFixtures)fixture.dispose();sourceGraphFixtures.clear();for(const fixture of sourceLocalityFixtures)fixture.dispose();sourceLocalityFixtures.clear();for(const independent of independentSourceReasoners)independent.dispose();independentSourceReasoners.clear();managedOntologies.clear();sourceResourceManager.clear();}}
   });
@@ -548,3 +554,5 @@ export function assertSourceNonSimpleResource(name:string):void{
 
 export async function assertWGCase(mode:WGMode,row:SourceWGRow,slowCases:readonly string[]):Promise<void>{await executeSourceWGCase(mode,row,slowCases,()=>{assertionCount++;});}
 export function sourceWGTest(meta:SourceMeta,rows:readonly SourceWGRow[],body:(row:SourceWGRow)=>Promise<void>):void{for(const [index,row]of rows.entries())sourceTest({...meta,id:meta.id+'[arguments:'+index+']',assertions:row.sourceAssumption===undefined?2:0,...(row.sourceAssumption===undefined?{}:{sourceAssumption:row.sourceAssumption})},()=>body(row));}
+
+export function sourceCorpusComparison(table:CorpusComparisonTable,index:number):void{executeCorpusComparison(table,index,entry=>sourceComparisonEntries.push(entry));}

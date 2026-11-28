@@ -30,6 +30,7 @@ function predicateText(value:Predicate,prefixes:Prefixes):string {
     case 'DatatypeRestriction':{
       const facets=required(value.facets);return prefixes.abbreviateIRI(required(value.datatypeIRI))+(facets.length?'['+facets.map(facet=>prefixes.abbreviateIRI(facet.facetIRI)+'='+termText(new Constant(facet.lexicalValue,facet.datatypeIRI??null),prefixes)).join(',')+']':'');
     }
+    case 'NodeIDsAscendingOrEqual':return 'NodeIDsAscendingOrEqual';
     case 'Equality':return '==';case 'Inequality':return '!=';case 'NodeIDLessEqualThan':return '<=';
     case 'AnnotatedEquality':return '==@atMost('+required(value.cardinality)+' '+predicateText(required(value.onRole),prefixes)+' '+predicateText(required(value.toConcept),prefixes)+')';
   }

@@ -32,21 +32,27 @@ test('final validation retracts an invalid core block and unchanged preblocking 
   f.strategy.computeBlocking(false);assert.equal(f.blocked.blocker,f.blocker);
   f.strategy.computeBlocking(true);assert.equal(f.blocked.isBlocked(),false);assert.deepEqual(f.events,[-1,1]);
   f.strategy.computeBlocking(false);assert.equal(f.blocked.isBlocked(),false);
-  f.em.addConceptAssertion(A,f.blocker,PERMANENT,false);f.strategy.computeBlocking(false);assert.equal(f.blocked.blocker,f.blocker);
+  // Non-core additions invalidate validation, but the source checker does not dirty preblocking.
+  f.em.addConceptAssertion(A,f.blocker,PERMANENT,false);f.strategy.computeBlocking(false);assert.equal(f.blocked.isBlocked(),false);
+  const D=P.internAtomicConcept('urn:core-live:D');
+  f.em.addConceptAssertion(D,f.blocker,PERMANENT,true);f.em.addConceptAssertion(D,f.blocked,PERMANENT,true);
+  f.strategy.computeBlocking(false);assert.equal(f.blocked.blocker,f.blocker);
   f.strategy.computeBlocking(true);assert.equal(f.blocked.blocker,f.blocker);
 });
 test('permanent and additional parent constraints share one complete validation pass',()=>{
   const permanent=createDLClause([createAtom(A,X)],[createAtom(R,X,Y),createAtom(B,Y)]),additional=createDLClause([createAtom(B,X)],[createAtom(R,X,Y),createAtom(A,Y)]);
   const f=fixture([permanent]);
-  f.em.addConceptAssertion(A,f.blocker,PERMANENT,false);f.em.addRoleAssertion(R,f.parent2,f.blocked,PERMANENT,false);
-  // The parent lacks B only if its B assertion is not supplied by this fixture; use another parent with C.
-  const parent=f.tableau.createNewTreeNode(PERMANENT,f.parent2);f.em.addConceptAssertion(C,parent,PERMANENT,true);
+  // Every earlier C candidate must introduce A into the copied child label.
+  // Otherwise a different candidate without A legitimately satisfies the additional clause.
+  f.em.addConceptAssertion(A,f.blocker,PERMANENT,false);f.em.addConceptAssertion(A,f.blocked,PERMANENT,false);
+  // The new parent has a distinct core label and lacks B.
+  const parent=f.tableau.createNewTreeNode(PERMANENT,f.parent2);f.em.addConceptAssertion(P.internAtomicConcept('urn:core-live:parent-only'),parent,PERMANENT,true);
   const child=f.tableau.createNewTreeNode(PERMANENT,parent);f.em.addConceptAssertion(C,child,PERMANENT,true);f.em.addRoleAssertion(R,parent,child,PERMANENT,false);
   f.tableau.setAdditionalDLOntology(new DLOntology({dlClauses:[additional]}));
   f.strategy.computeBlocking(false);f.strategy.computeBlocking(true);
   assert.equal(child.isBlocked(),false);
   f.tableau.clearAdditionalDLOntology();f.strategy.computeBlocking(false);f.strategy.computeBlocking(true);
-  assert.equal(f.tableau.additionalDLOntology,null);
+  assert.equal(f.tableau.additionalDLOntology,null);assert.equal(child.isBlocked(),true);
 });
 test('simple and complex cores reach real unary derivations and disjunction flags',()=>{
   const deterministic=createDLClause([createAtom(B,X)],[createAtom(A,X)]),disjunction=createDLClause([createAtom(B,X),createAtom(C,X)],[createAtom(A,X)]);

@@ -1,3 +1,4 @@
+import {AssertionError} from 'node:assert';
 import {FixtureOntology} from './fixture-ontology.ts';
 import type {PrintWriter} from '../../../lib/cli/Writer.mjs';
 import type {Node,NodeSet} from '../../../lib/reasoner/Node.mjs';
@@ -31,6 +32,7 @@ export function createModelReasoner(model:{getAxioms:()=>unknown[]},configuratio
     };
   }});
   try{const native:OntologyDocument={getAxioms:()=>{try{return (model instanceof FixtureOntology?model.getImportsClosure().flatMap(ontology=>ontology.getAxioms()):guarded.getAxioms()).map(externalAxiom);}catch(error){if(error instanceof AdapterNotSupportedError)throw error;throw new AdapterNotSupportedError('fixture axiom conversion failed',{cause:error});}},getOntologyID:()=>{const method:unknown=Reflect.get(guarded,'getOntologyID');if(typeof method!=='function')return null;const value:unknown=Reflect.apply(method,guarded,[]);if(value===null||value===undefined)return null;if(typeof value==='object'&&'ontologyIRI' in value)return value.ontologyIRI===null||value.ontologyIRI===undefined?null:iri(value.ontologyIRI);return iri(value);}};const result=new Reasoner(library.createReasoner(native,{...sourceConfiguration(configuration),...runtime}));if(model instanceof FixtureOntology)for(const ontology of model.getImportsClosure())result.releaseWith(ontology.addChangeListener(change=>result.applyChange(change)));return result;}catch(error){
+    if(error instanceof AssertionError||error instanceof RangeError&&/call stack|stack overflow/i.test(error.message))throw error;
     if(error instanceof AdapterNotSupportedError||error instanceof EngineContractMismatchError)throw error;
     throw new EngineRuntimeError(error);
   }

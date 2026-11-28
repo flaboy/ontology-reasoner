@@ -8,10 +8,12 @@ const A=E.owlClass('urn:tools:A'),B=E.owlClass('urn:tools:B'),C=E.owlClass('urn:
 test('Tools modularizer follows its indexed queue, global axioms and repeated STAR extraction',()=>{
  const a=E.subclassOf(A,B),b=E.subclassOf(B,C),assertion=E.classAssertion(A,i),different=E.differentIndividuals([i,j]),extractor=new ToolsModuleExtractor([a,b,assertion,different]);
  assert.deepEqual(extractor.extract([A],'BOTTOM'),new Set([a,b,assertion,different]));
- assert.deepEqual(extractor.extract([],'BOTTOM'),new Set([different]));
- assert.deepEqual(extractor.extract([A],'STAR'),new Set([different]));
+ // ClassAssertion(A,i) is globally BOTTOM-nonlocal and adds A to the module signature.
+ assert.deepEqual(extractor.extract([],'BOTTOM'),new Set([a,b,assertion,different]));
+ assert.deepEqual(extractor.extract([A],'STAR'),new Set([assertion,different]));
  assert.deepEqual(extractor.extract([A],'BOTTOM'),new Set([a,b,assertion,different]));
  assert(extractor.wrappers.every(wrapper=>!wrapper.inSearchSpace));
+ const tbox=new ToolsModuleExtractor([a,b]);assert.deepEqual(tbox.extract([],'BOTTOM'),new Set());assert.deepEqual(tbox.extract([A],'STAR'),new Set());
 });
 test('Tools checker retains its source-specific key and data assertion decisions',()=>{
  const tools=new ToolsLocalityEvaluator(),key=E.hasKey(A,[p]),data=E.dataPropertyAssertion(d,i,E.literal('v'));

@@ -7,6 +7,7 @@ import type {SourceComparisonMetadata,SourceComparisonEntry,ComparisonOutcome} f
 import {comparisonStrict} from './comparison-protocol.ts';
 import {UnsupportedLocalityError} from '../../../lib/modularity/Locality.mjs';
 import {render} from './comparison-vocabulary.ts';
+import {comparisonScope} from './comparison-scope.ts';
 export type ComparisonLocalityTable='shared'|'beyond';
 interface Plan {name:string;kind:'BOTTOM'|'TOP';assertions:0;sourceComparison:SourceComparisonMetadata;implementationIndex:number;caseIndex:number}
 function cases(table:ComparisonLocalityTable):readonly ComparisonLocalityCase[]{return table==='shared'?SourceLocalityCases.shared():SourceLocalityCases.beyondCalculus();}
@@ -22,8 +23,8 @@ const plans=new Map<ComparisonLocalityTable,readonly Plan[]>();
 export function executeComparisonLocality(table:ComparisonLocalityTable,index:number):SourceComparisonEntry {
  let plan=plans.get(table);if(plan===undefined){plan=comparisonLocalityPlan(table);plans.set(table,plan);}const row=plan[index];if(row===undefined)throw new RangeError('Unknown locality comparison instance');
  const c=cases(table)[row.caseIndex];if(c===undefined)throw new RangeError('Missing locality comparison question');
- const implementations=new ComparisonLocalityImplementations(true),impl=implementations.implementations[row.implementationIndex];if(impl===undefined)throw new RangeError('Missing locality comparison implementation');
- try{
+ const implementations=comparisonScope('locality-'+table,()=>new ComparisonLocalityImplementations(true),(value):value is ComparisonLocalityImplementations=>value instanceof ComparisonLocalityImplementations),impl=implementations.implementations[row.implementationIndex];if(impl===undefined)throw new RangeError('Missing locality comparison implementation');
+ {
   let actual:boolean;
   try{actual=impl.isLocal(c.axiom,c.signature,c.mode);}catch(error){
    // Java catches RuntimeException and StackOverflowError, not failed assertions.
@@ -35,5 +36,5 @@ export function executeComparisonLocality(table:ComparisonLocalityTable,index:nu
   const asserted=impl.reference&&!(outcome==='INCOMPLETE'&&!impl.semantic&&c.category==='beyond-calculus');
   const signature='['+[...c.signature].map(render).join(', ')+']';
   return {...row.sourceComparison,asserted,strict:comparisonStrict(),outcome,actual,detail:c.mode+' '+render(c.axiom)+' wrt '+signature+' expected '+(c.expected?'local':'NOT local')};
- }finally{implementations.close();}
+ }
 }

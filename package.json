@@ -591,6 +591,14 @@
     "./src/structural/RoleAutomataBuilder.js": {
       "types": "./lib/structural/RoleAutomataBuilder.d.mts",
       "default": "./lib/structural/RoleAutomataBuilder.mjs"
+    },
+    "./src/owl/OWLXML": {
+      "types": "./lib/owl/OWLXML.d.mts",
+      "default": "./lib/owl/OWLXML.mjs"
+    },
+    "./src/owl/OWLXML.js": {
+      "types": "./lib/owl/OWLXML.d.mts",
+      "default": "./lib/owl/OWLXML.mjs"
     }
   },
   "scripts": {

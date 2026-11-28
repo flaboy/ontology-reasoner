@@ -64,7 +64,7 @@ export class ToolsModuleExtractor {
     const queue=[...this.#signature.keys()];
     const add=(wrapper:ToolsAxiomWrapper,noCheck:boolean)=>{
       if(wrapper.inModule||!wrapper.inSearchSpace)return;
-      if(!noCheck&&!this.checker.local(wrapper.axiom))return;
+      if(!noCheck&&this.checker.local(wrapper.axiom))return;
       wrapper.inModule=true;this.#module.push(wrapper);
       for(const entity of axiomSignature(wrapper.axiom)){const key=entityKey(entity);if(!this.#signature.has(key)){this.#signature.set(key,entity);this.#checkerSignature.keys.add(key);queue.push(key);}}
     };

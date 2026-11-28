@@ -50,5 +50,5 @@ export function render(value:InputAxiom|NormalizationEntity|string):string{
 export type {InputAxiom,NormalizationEntity,SWRLAtom};
 
 export const Collections={unmodifiableList:unmodifiable,singleton:<Value>(value:Value)=>new Set([value])};
-export const LocalityClass={BOTTOM:BOT,TOP} as const;
+export const LocalityClass={BOTTOM:BOT,TOP,STAR:'STAR'} as const;
 export const Arrays={asList:list};
