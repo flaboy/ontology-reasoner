@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as E from '../../lib/owl/OWLExpressions.mjs';
 import * as M from '../../lib/structural/ExpressionManager.mjs';
+import {SWRLVariable} from '../../lib/owl/SWRLModel.mjs';
 import {OWLAxioms, ComplexObjectPropertyInclusion, DisjunctiveRule} from '../../lib/structural/OWLAxioms.mjs';
 import {OWLAxiomsExpressivity} from '../../lib/structural/OWLAxiomsExpressivity.mjs';
 
@@ -28,7 +29,7 @@ test('normalized axiom collections retain copies, property tuples and transitivi
   state.addPropertyChain([role, role], role).makeTransitive(role);
   assert.equal(state.complexObjectPropertyInclusions.length, 2);
   assert.deepEqual(new ComplexObjectPropertyInclusion(role).subObjectProperties, [role, role]);
-  const variable = {name: 'x', toString: () => '?x'};
+  const variable = new SWRLVariable('x');
   const atom = {type: 'ClassAtom' as const, classExpression: a, arg: variable};
   const body = [atom], rule = new DisjunctiveRule(body, [atom]); body.pop();
   state.addRule(rule); assert.equal(rule.body.length, 1);

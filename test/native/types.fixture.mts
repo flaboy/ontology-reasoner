@@ -98,3 +98,15 @@ new TypedBuiltins().axiomatizeBuiltInPropertiesAsNeeded(normalized, {skipTopObje
 import {expressionWithType as typedExpressionVisitor} from '../../lib/structural/expression-kind.mjs';
 // @ts-expect-error negative type oracle: a known class cannot be visited as a datatype
  typedExpressionVisitor(owlClass, OWL.ClassExpressionType.DATATYPE);
+
+import {SWRLVariable as TypedSWRLVariable, classAtom as typedClassAtom,
+  dataPropertyAtom as typedDataPropertyAtom} from '../../lib/structural/RuleNormalizer.mjs';
+const ruleVariable = new TypedSWRLVariable('x');
+// @ts-expect-error negative type oracle: class atoms cannot contain literal arguments
+ typedClassAtom(owlClass, OWL.literal('not-an-individual'));
+// @ts-expect-error negative type oracle: data property atoms require data properties
+ typedDataPropertyAtom(objectRole, ruleVariable, OWL.literal(1));
+// @ts-expect-error negative type oracle: untagged name-only objects are not recognized SWRL variables
+ typedClassAtom(owlClass, {name: 'x', toString: () => '?x'});
+// @ts-expect-error negative type oracle: datatype definitions cannot register datatype objects as classes
+ normalized.classes.add(OWL.datatype(OWL.XSD_NS + 'integer'));

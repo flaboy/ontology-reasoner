@@ -24,7 +24,7 @@
 
 const E = require('../../lib/owl/OWLExpressions.mjs');
 const EM = require('../../lib/structural/ExpressionManager.mjs');
-const { RuleNormalizer, Rule2FactConverter } = require('./RuleNormalizer');
+const { RuleNormalizer, Rule2FactConverter } = require('../../lib/structural/RuleNormalizer.mjs');
 
 const T = E.ClassExpressionType;
 const AT = E.AxiomType;

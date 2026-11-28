@@ -93,7 +93,7 @@ const assert = require('node:assert/strict');
 
 const E = require('../lib/owl/OWLExpressions.mjs');
 const { createReasoner } = require('../src/reasoner/Reasoner');
-const RN = require('../src/structural/RuleNormalizer');
+const RN = require('../lib/structural/RuleNormalizer.mjs');
 const { ontology } = require('./helpers');
 
 const AT = E.AxiomType;

@@ -1,7 +1,5 @@
-'use strict';
-
 // ---------------------------------------------------------------------------
-// structural/RuleNormalizer.js — SWRL rule normalization.
+// structural/RuleNormalizer.mts — SWRL rule normalization.
 //
 // Port of OWLNormalization.RuleNormalizer and OWLNormalization.Rule2FactConverter.
 //
@@ -19,11 +17,16 @@
 // SWRL atoms (`src/model/SWRL.js`), so this module has no dependency on it.
 // ---------------------------------------------------------------------------
 
-const E = require('../../lib/owl/OWLExpressions.mjs');
-const EM = require('../../lib/structural/ExpressionManager.mjs');
-const { DisjunctiveRule } = require('../../lib/structural/OWLAxioms.mjs');
+import * as E from '../owl/OWLExpressions.mjs';
+import type {ClassExpression, DataRange, OWLClass, OWLDatatype, Individual, ObjectPropertyExpression, OWLDataProperty} from '../owl/OWLExpressions.mjs';
+import {SWRLVariable, isVariable, variableName, individualOf, literalOf} from '../owl/SWRLModel.mjs';
+import type {SWRLAtom, SWRLRule, IndividualArgument, DataArgument} from '../owl/SWRLModel.mjs';
+import type {OWLAxioms, Fact} from './OWLAxioms.mjs';
+export {SWRLVariable, isVariable, variableName, individualOf, literalOf} from '../owl/SWRLModel.mjs';
+import * as EM from './ExpressionManager.mjs';
+import {DisjunctiveRule} from './OWLAxioms.mjs';
 
-const SWRLAtomType = Object.freeze({
+export const SWRLAtomType = Object.freeze({
   CLASS: 'ClassAtom',
   OBJECT_PROPERTY: 'ObjectPropertyAtom',
   DATA_PROPERTY: 'DataPropertyAtom',
@@ -31,122 +34,88 @@ const SWRLAtomType = Object.freeze({
   DIFFERENT_FROM: 'DifferentFromAtom',
   DATA_RANGE: 'DataRangeAtom',
   BUILTIN: 'BuiltInAtom'
-});
+} as const);
 
-/** A SWRL variable. `name` is the short form, e.g. `x` for `?x`. */
-class SWRLVariable {
-  constructor(name) { this.name = String(name).replace(/^\?/, ''); }
-  toString() { return `?${this.name}`; }
-}
-
-const classAtom = (classExpression, arg) =>
+export const classAtom = (classExpression: ClassExpression, arg: IndividualArgument) =>
   _atom({ type: SWRLAtomType.CLASS, classExpression, arg });
-const objectPropertyAtom = (property, arg1, arg2) =>
+export const objectPropertyAtom = (property: ObjectPropertyExpression, arg1: IndividualArgument, arg2: IndividualArgument) =>
   _atom({ type: SWRLAtomType.OBJECT_PROPERTY, property, arg1, arg2 });
-const dataPropertyAtom = (property, arg1, arg2) =>
+export const dataPropertyAtom = (property: OWLDataProperty, arg1: IndividualArgument, arg2: DataArgument) =>
   _atom({ type: SWRLAtomType.DATA_PROPERTY, property, arg1, arg2 });
-const sameAsAtom = (arg1, arg2) =>
+export const sameAsAtom = (arg1: IndividualArgument, arg2: IndividualArgument) =>
   _atom({ type: SWRLAtomType.SAME_AS, arg1, arg2 });
-const differentFromAtom = (arg1, arg2) =>
+export const differentFromAtom = (arg1: IndividualArgument, arg2: IndividualArgument) =>
   _atom({ type: SWRLAtomType.DIFFERENT_FROM, arg1, arg2 });
-const dataRangeAtom = (dataRange, arg) =>
+export const dataRangeAtom = (dataRange: DataRange, arg: DataArgument) =>
   _atom({ type: SWRLAtomType.DATA_RANGE, dataRange, arg });
 
 /** Attach a readable `toString` so normalized atoms can be printed/debugged. */
-function _atom(a) {
-  a.toString = function () {
-    switch (this.type) {
-      case SWRLAtomType.CLASS: return `${this.classExpression}(${this.arg})`;
-      case SWRLAtomType.DATA_RANGE: return `${this.dataRange}(${this.arg})`;
-      case SWRLAtomType.OBJECT_PROPERTY:
-      case SWRLAtomType.DATA_PROPERTY:
-        return `${this.property}(${this.arg1},${this.arg2})`;
-      case SWRLAtomType.SAME_AS: return `sameAs(${this.arg1},${this.arg2})`;
-      case SWRLAtomType.DIFFERENT_FROM: return `differentFrom(${this.arg1},${this.arg2})`;
-      default: return `${this.type}(${JSON.stringify(Object.keys(this))})`;
-    }
-  };
+function _atom<Atom extends SWRLAtom>(a: Atom): Atom {
+  a.toString = function (): string { return atomText(this); };
   return a;
 }
-
-/**
- * Is `arg` a SWRL variable?
- *
- * Three shapes occur in practice:
- *   1. this module's own `SWRLVariable` — caught by `instanceof`;
- *   2. a hand-built object explicitly tagged `{ type: 'SWRLVariable', name }`;
- *   3. **protege-js' `SWRLVariable`, which carries only `{ iri }` and NO type
- *      tag whatsoever.**
- *
- * Case 3 is what makes this non-trivial. It has to be told apart from the
- * other things that can legally appear in an argument position:
- *   - `OWLNamedIndividual`      → `{ iri, entityType }`
- *   - `OWLAnonymousIndividual`  → `{ nodeId }`
- *   - `SWRLIndividualArgument`  → `{ individual }`
- *   - `SWRLLiteralArgument`     → `{ literal }`
- * So a variable is "has an `iri`, and is none of those".
- *
- * Getting this wrong is silent and nasty: an unrecognized variable falls
- * through to `individualOf` and is treated as a NAMED individual, so it gets
- * rewritten into an `ObjectOneOf` nominal that nothing ever asserts. The rule
- * then simply never fires and no error is raised.
- */
-function isVariable(arg) {
-  if (!arg || typeof arg !== 'object') return false;
-  if (arg instanceof SWRLVariable) return true;
-  if (arg.type === 'SWRLVariable') return true;
-  if (typeof arg.iri === 'undefined') return false;
-  return arg.entityType === undefined
-    && arg.nodeId === undefined
-    && typeof arg.individual === 'undefined'
-    && typeof arg.literal === 'undefined';
+function atomText(atom: SWRLAtom): string {
+  switch (atom.type) {
+    case SWRLAtomType.CLASS: return `${atom.classExpression}(${atom.arg})`;
+    case SWRLAtomType.DATA_RANGE: return `${atom.dataRange}(${atom.arg})`;
+    case SWRLAtomType.OBJECT_PROPERTY:
+    case SWRLAtomType.DATA_PROPERTY: return `${atom.property}(${atom.arg1},${atom.arg2})`;
+    case SWRLAtomType.SAME_AS: return `sameAs(${atom.arg1},${atom.arg2})`;
+    case SWRLAtomType.DIFFERENT_FROM: return `differentFrom(${atom.arg1},${atom.arg2})`;
+    default: return `${atom.type}(${JSON.stringify(Object.keys(atom))})`;
+  }
 }
 
-/**
- * The variable's name, used as the key for `variableRepresentative`.
- *
- * protege-js variables have no `name`, only an `iri`, so fall back to the IRI
- * string — it is unique per variable, which is all the key needs to be.
- */
-function variableName(arg) { return isVariable(arg) ? (arg.name || String(arg.iri || arg)) : null; }
-/** The individual of an argument that is not a variable, else null. */
-function individualOf(arg) {
-  if (isVariable(arg)) return null;
-  if (arg && typeof arg.individual !== 'undefined') return arg.individual; // SWRLIndividualArgument
-  return arg;
+export type DefinitionResult<Definition, Operand> =
+  {definition: Definition; alreadyExists: false; definingInclusion: Operand[]} |
+  {definition: Definition; alreadyExists: true; definingInclusion: null};
+export interface RuleNormalizationContext {
+  readonly axioms: OWLAxioms;
+  negative(description: ClassExpression): ClassExpression;
+  negativeDataRange(description: DataRange): DataRange;
+  getDefinitionFor(description: ClassExpression): DefinitionResult<ClassExpression, ClassExpression>;
+  getClassFor(description: ClassExpression): DefinitionResult<OWLClass, ClassExpression>;
+  getDefinitionForDataRange(description: DataRange): DefinitionResult<OWLDatatype, DataRange>;
 }
-function literalOf(arg) {
-  if (arg && typeof arg.literal !== 'undefined') return arg.literal; // SWRLLiteralArgument
-  return arg;
+interface RuleState {
+  bodyAtoms: SWRLAtom[];
+  headAtoms: SWRLAtom[];
+  normalizedBodyAtoms: Set<SWRLAtom>;
+  normalizedHeadAtoms: Set<SWRLAtom>;
+  variableRepresentative: Map<string, SWRLVariable>;
+  individualsToVariables: Map<string, SWRLVariable>;
+  bodyDataRangeVariables: Set<string>;
+  headDataRangeVariables: Set<string>;
+  isPositive: boolean;
 }
-function atomType(atom) { return atom.type; }
 
 // ===========================================================================
 // Shared helpers
 // ===========================================================================
 
-function isSimple(d) {
+function isSimple(d: ClassExpression): boolean {
   const t = E.exprType(d);
   if (t === E.ClassExpressionType.OWL_CLASS) return true;
   return t === E.ClassExpressionType.OBJECT_COMPLEMENT_OF && E.exprType(E.operandOf(d)) === E.ClassExpressionType.OWL_CLASS;
 }
 
-function isAnonymousIndividual(ind) {
+function isAnonymousIndividual(ind: Individual | null): boolean {
   if (!ind) return false;
   if (typeof ind.isAnonymous === 'function') return !!ind.isAnonymous();
-  return ind.nodeId !== undefined;
+  return typeof ind === 'object' && 'nodeId' in ind && ind.nodeId !== undefined;
 }
 
 // ===========================================================================
 // Rule2FactConverter — rules with an empty body become facts.
 // ===========================================================================
 
-class Rule2FactConverter {
-  /**
-   * @param {import('./OWLNormalization').OWLNormalization} normalization
-   * @param {object[][]} newInclusions worklist of class-expression disjunctions
-   */
-  constructor(normalization, newInclusions) {
+export class Rule2FactConverter {
+  readonly normalization: RuleNormalizationContext;
+  readonly axioms: OWLAxioms;
+  readonly newInclusions: ClassExpression[][];
+  freshDataProperties: number;
+  freshIndividuals: number;
+  constructor(normalization: RuleNormalizationContext, newInclusions: ClassExpression[][]) {
     this.normalization = normalization;
     this.axioms = normalization.axioms;
     this.newInclusions = newInclusions;
@@ -164,10 +133,10 @@ class Rule2FactConverter {
     return E.dataProperty(`internal:freshDP#${++this.freshDataProperties}`);
   }
 
-  addFact(fact) { this.axioms.facts.push(fact); }
+  addFact(fact: Fact) { this.axioms.facts.push(fact); }
 
-  convert(atom) {
-    switch (atomType(atom)) {
+  convert(atom: SWRLAtom): void {
+    switch (atom.type) {
       case SWRLAtomType.CLASS: {
         const ind = individualOf(atom.arg);
         if (ind === null) {
@@ -187,7 +156,7 @@ class Rule2FactConverter {
       }
       case SWRLAtomType.DATA_RANGE: {
         const ind = individualOf(atom.arg);
-        if (ind === null) {
+        if (ind === null || isVariable(atom.arg)) {
           throw new Error(`A SWRL rule contains a head atom ${atom} with a variable that does not occur in the body.`);
         }
         // dr(literal) :- becomes
@@ -232,7 +201,7 @@ class Rule2FactConverter {
       case SWRLAtomType.BUILTIN:
         throw new Error(`Error: A rule uses built-in atoms (${atom}), but built-in atoms are not supported yet.`);
       case SWRLAtomType.SAME_AS: {
-        const inds = new Set();
+        const inds = new Set<Individual>();
         for (const arg of [atom.arg1, atom.arg2]) {
           const ind = individualOf(arg);
           if (ind === null) {
@@ -245,7 +214,7 @@ class Rule2FactConverter {
         return;
       }
       case SWRLAtomType.DIFFERENT_FROM: {
-        const inds = new Set();
+        const inds = new Set<Individual>();
         for (const arg of [atom.arg1, atom.arg2]) {
           const ind = individualOf(arg);
           if (ind === null) {
@@ -262,7 +231,7 @@ class Rule2FactConverter {
     }
   }
 
-  _throwAnon(atom) {
+  _throwAnon(atom: SWRLAtom): never {
     throw new Error(`A SWRL rule contains a fact (${atom}) with an anonymous individual, which is not allowed.`);
   }
 }
@@ -271,15 +240,14 @@ class Rule2FactConverter {
 // RuleNormalizer — Lloyd-Topor splitting + atom normalization.
 // ===========================================================================
 
-class RuleNormalizer {
-  /**
-   * @param {import('./OWLNormalization').OWLNormalization} normalization
-   * @param {object[][]} classExpressionInclusions worklist shared with the
-   *        class-expression normalizer, so definitions introduced here are
-   *        themselves normalized.
-   * @param {object[][]} dataRangeInclusions worklist for data-range inclusions.
-   */
-  constructor(normalization, classExpressionInclusions, dataRangeInclusions) {
+export class RuleNormalizer {
+  readonly normalization: RuleNormalizationContext;
+  readonly axioms: OWLAxioms;
+  readonly classExpressionInclusions: ClassExpression[][];
+  readonly dataRangeInclusions: DataRange[][];
+  newVariableIndex: number;
+  /** Shared worklists also normalize definitions introduced by rules. */
+  constructor(normalization: RuleNormalizationContext, classExpressionInclusions: ClassExpression[][], dataRangeInclusions: DataRange[][]) {
     this.normalization = normalization;
     this.axioms = normalization.axioms;
     this.classExpressionInclusions = classExpressionInclusions;
@@ -289,12 +257,12 @@ class RuleNormalizer {
 
   /**
    * Normalize one SWRL rule, pushing the results into `axioms.rules`.
-   * @param {{body:object[], head:object[]}} rule
    */
-  normalize(rule) {
+  normalize(rule: SWRLRule): void {
     // Process head atoms one-by-one, thereby breaking up the head conjunction.
     for (const headAtom of rule.head) {
-      const state = {
+      const state: RuleState = {
+        isPositive: false,
         bodyAtoms: rule.body.slice(),
         headAtoms: [headAtom],
         normalizedBodyAtoms: new Set(),
@@ -306,9 +274,9 @@ class RuleNormalizer {
       };
 
       // First process sameAs atoms in the body to set up variable canonicalisation.
-      const remainingBody = [];
+      const remainingBody: SWRLAtom[] = [];
       for (const atom of state.bodyAtoms) {
-        if (atomType(atom) === SWRLAtomType.SAME_AS) {
+        if (atom.type === SWRLAtomType.SAME_AS) {
           const v1 = this._getVariableFor(state, atom.arg1);
           const arg2 = atom.arg2;
           if (isVariable(arg2)) {
@@ -329,11 +297,11 @@ class RuleNormalizer {
 
       // Head atoms first: processing them may add body atoms.
       state.isPositive = true;
-      while (state.headAtoms.length > 0) this._processAtom(state, state.headAtoms.shift());
+      while (state.headAtoms.length > 0) this._processAtom(state, state.headAtoms.shift()!);
 
       // Then body atoms.
       state.isPositive = false;
-      while (state.bodyAtoms.length > 0) this._processAtom(state, state.bodyAtoms.shift());
+      while (state.bodyAtoms.length > 0) this._processAtom(state, state.bodyAtoms.shift()!);
 
       for (const v of state.headDataRangeVariables) {
         if (!state.bodyDataRangeVariables.has(v)) {
@@ -346,8 +314,8 @@ class RuleNormalizer {
     }
   }
 
-  _processAtom(state, atom) {
-    switch (atomType(atom)) {
+  _processAtom(state: RuleState, atom: SWRLAtom): void {
+    switch (atom.type) {
       case SWRLAtomType.CLASS: {
         const c = EM.getNNF(EM.getSimplified(atom.classExpression));
         const variable = this._getVariableFor(state, atom.arg);
@@ -481,8 +449,8 @@ class RuleNormalizer {
     }
   }
 
-  _getVariableFor(state, term) {
-    let variable;
+  _getVariableFor(state: RuleState, term: IndividualArgument): SWRLVariable {
+    let variable: SWRLVariable | undefined;
     if (isVariable(term)) {
       variable = term instanceof SWRLVariable ? term : new SWRLVariable(variableName(term));
     } else {
@@ -505,9 +473,3 @@ class RuleNormalizer {
     return new SWRLVariable(`internal:swrl#${this.newVariableIndex++}`);
   }
 }
-
-module.exports = {
-  RuleNormalizer, Rule2FactConverter, SWRLVariable, SWRLAtomType,
-  classAtom, objectPropertyAtom, dataPropertyAtom, sameAsAtom,
-  differentFromAtom, dataRangeAtom, isVariable, variableName, individualOf, literalOf
-};

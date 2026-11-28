@@ -1,7 +1,7 @@
 {
   "name": "@flaboy/ontology-reasoner",
   "version": "0.3.0",
-  "description": "A hypertableau OWL 2 DL reasoner in pure JavaScript, modelled on HermiT. Fills the gap protege-js leaves: full DL consistency, class-expression satisfiability, subsumption/classification and realisation via a tableau calculus (not just forward-chaining RL/QL/EL rules). Consumes protege-js model objects.",
+  "description": "OWL reasoner with strict TypeScript implementation migration and HermiT source-test validation; completeness remains under development.",
   "main": "src/index.js",
   "bin": {
     "dl-js-reasoner": "bin/dl-js-reasoner.js"
@@ -136,6 +136,14 @@
     "./src/structural/BuiltInPropertyManager.js": {
       "types": "./lib/structural/BuiltInPropertyManager.d.mts",
       "default": "./lib/structural/BuiltInPropertyManager.mjs"
+    },
+    "./src/structural/RuleNormalizer": {
+      "types": "./lib/structural/RuleNormalizer.d.mts",
+      "default": "./lib/structural/RuleNormalizer.mjs"
+    },
+    "./src/structural/RuleNormalizer.js": {
+      "types": "./lib/structural/RuleNormalizer.d.mts",
+      "default": "./lib/structural/RuleNormalizer.mjs"
     }
   },
   "scripts": {

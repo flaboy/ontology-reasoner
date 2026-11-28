@@ -34,7 +34,7 @@ const { OWLNormalization, ontologyIRIOf } = require('./OWLNormalization');
 const { BuiltInPropertyManager } = require('../../lib/structural/BuiltInPropertyManager.mjs');
 const { ObjectPropertyInclusionManager } = require('./ObjectPropertyInclusionManager');
 const { OWLAxiomsExpressivity } = require('../../lib/structural/OWLAxiomsExpressivity.mjs');
-const { SWRLAtomType, isVariable, variableName, individualOf, literalOf } = require('./RuleNormalizer');
+const { SWRLAtomType, isVariable, variableName, individualOf, literalOf } = require('../../lib/structural/RuleNormalizer.mjs');
 
 const { createAtom } = require('../../lib/model/Atom.mjs');
 const { createDLClause } = require('../../lib/model/DLClause.mjs');
