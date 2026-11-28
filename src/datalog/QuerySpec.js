@@ -72,7 +72,7 @@
 // the two paths are deliberately kept identical.
 // ---------------------------------------------------------------------------
 
-const E = require('../owl/OWLExpressions');
+const E = require('../../lib/owl/OWLExpressions.mjs');
 const P = require('../../lib/model/DLPredicate.mjs');
 const { createAtom } = require('../../lib/model/Atom.mjs');
 const {

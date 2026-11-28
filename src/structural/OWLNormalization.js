@@ -22,7 +22,7 @@
 // they are clausified more efficiently than their expanded forms.
 // ---------------------------------------------------------------------------
 
-const E = require('../owl/OWLExpressions');
+const E = require('../../lib/owl/OWLExpressions.mjs');
 const EM = require('./ExpressionManager');
 const { RuleNormalizer, Rule2FactConverter } = require('./RuleNormalizer');
 

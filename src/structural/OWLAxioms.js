@@ -14,7 +14,7 @@
 // the later clausification a direct head/body split.
 // ---------------------------------------------------------------------------
 
-const E = require('../owl/OWLExpressions');
+const E = require('../../lib/owl/OWLExpressions.mjs');
 
 /** `R1∘…∘Rn ⊑ S`. The single-argument form is the transitivity axiom R∘R ⊑ R. */
 class ComplexObjectPropertyInclusion {

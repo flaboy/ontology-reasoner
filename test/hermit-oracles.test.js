@@ -50,7 +50,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const E = require('../src/owl/OWLExpressions');
+const E = require('../lib/owl/OWLExpressions.mjs');
 const C = require('../src/structural/OWLClausification');
 const { createReasoner } = require('../src/reasoner/Reasoner');
 

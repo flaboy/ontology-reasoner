@@ -13,7 +13,7 @@
  * Run with:  node scripts/smoke-reasoner.js
  */
 
-const E = require('../src/owl/OWLExpressions');
+const E = require('../lib/owl/OWLExpressions.mjs');
 const { Reasoner, createReasoner } = require('../src/reasoner/Reasoner');
 const { Configuration } = require('../src/Configuration');
 

@@ -17,7 +17,7 @@
 //                          double-negation elimination, n-ary flattening).
 // ---------------------------------------------------------------------------
 
-const E = require('../owl/OWLExpressions');
+const E = require('../../lib/owl/OWLExpressions.mjs');
 
 const {
   ClassExpressionType: T,

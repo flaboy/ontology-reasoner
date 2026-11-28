@@ -50,3 +50,27 @@ void positiveConceptIRI(internAtomicConcept('urn:typed-concept'));
 const modelAtom = createAtom(internAtomicConcept('urn:C'), createIndividual('urn:a'));
 // @ts-expect-error negative type oracle: interned atom argument arrays cannot be mutated
 modelAtom.arguments.push(createIndividual('urn:b'));
+
+import * as OWL from '@flaboy/ontology-reasoner/src/owl/OWLExpressions';
+const owlClass = OWL.owlClass('urn:class'), objectRole = OWL.objectProperty('urn:object-role');
+const dataRole = OWL.dataProperty('urn:data-role');
+// @ts-expect-error negative type oracle: object restrictions require object properties
+OWL.objectSomeValuesFrom(dataRole, owlClass);
+// @ts-expect-error negative type oracle: data restrictions require data ranges
+OWL.dataSomeValuesFrom(dataRole, owlClass);
+// @ts-expect-error negative type oracle: object property values require individuals
+OWL.objectHasValue(objectRole, OWL.literal('bad'));
+// @ts-expect-error negative type oracle: data property assertions require literals
+OWL.dataPropertyAssertion(dataRole, OWL.namedIndividual('urn:a'), owlClass);
+// @ts-expect-error negative type oracle: subclass axioms require class expressions
+OWL.subclassOf(OWL.datatype(OWL.XSD_NS + 'integer'), owlClass);
+// @ts-expect-error negative type oracle: cardinality discriminants cannot be changed
+OWL.objectMinCardinality(1, objectRole).type = 'DataMinCardinality';
+
+const unknownExternalExpression: unknown = {type: 'OWLClass'};
+if (OWL.isNamedClass(unknownExternalExpression)) {
+  // @ts-expect-error negative type oracle: a parser tag alone does not validate unknown model fields
+  void unknownExternalExpression.iri;
+}
+const knownExpression = OWL.objectIntersectionOf([owlClass, OWL.owlClass('urn:other-class')]);
+if (OWL.isNamedClass(knownExpression)) void knownExpression.getIRI();

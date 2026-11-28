@@ -34,7 +34,7 @@
 // Run with:  node scripts/smoke-backjump.js
 // ---------------------------------------------------------------------------
 
-const E = require('../src/owl/OWLExpressions');
+const E = require('../lib/owl/OWLExpressions.mjs');
 const { createReasoner } = require('../src/reasoner/Reasoner');
 const { ExtensionTable } = require('../src/tableau/ExtensionTable');
 const { ExistentialExpansionManager } = require('../src/tableau/ExistentialExpansionManager');

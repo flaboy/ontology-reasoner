@@ -32,7 +32,7 @@ const {
 const { CountingMonitor } = require('../src/monitor/CountingMonitor');
 
 const { ontology, cls, op, ind, declaration, createR } = require('./helpers');
-const E = require('../src/owl/OWLExpressions');
+const E = require('../lib/owl/OWLExpressions.mjs');
 
 const EX = 'http://example.org/test#';
 const A = cls('A');

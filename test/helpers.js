@@ -9,7 +9,7 @@
 // `npm test`.
 // ---------------------------------------------------------------------------
 
-const E = require('../src/owl/OWLExpressions');
+const E = require('../lib/owl/OWLExpressions.mjs');
 
 const EX = 'http://example.org/test#';
 

@@ -28,7 +28,7 @@ const assert = require('node:assert/strict');
 const {
   cls, ind, declaration, ontology, iris
 } = require('./helpers');
-const E = require('../src/owl/OWLExpressions');
+const E = require('../lib/owl/OWLExpressions.mjs');
 
 const subclassOf = E.subclassOf;
 const { createReasoner } = require('../src/reasoner/Reasoner');

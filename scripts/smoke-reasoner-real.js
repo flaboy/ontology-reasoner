@@ -27,7 +27,7 @@
 
 const path = require('path');
 const protege = require('@skaterqiang/protege-js');
-const E = require('../src/owl/OWLExpressions');
+const E = require('../lib/owl/OWLExpressions.mjs');
 const { createReasoner } = require('../src/reasoner/Reasoner');
 const { Configuration } = require('../src/Configuration');
 

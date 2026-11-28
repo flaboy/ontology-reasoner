@@ -19,7 +19,7 @@
 // SWRL atoms (`src/model/SWRL.js`), so this module has no dependency on it.
 // ---------------------------------------------------------------------------
 
-const E = require('../owl/OWLExpressions');
+const E = require('../../lib/owl/OWLExpressions.mjs');
 const EM = require('./ExpressionManager');
 const { DisjunctiveRule } = require('./OWLAxioms');
 

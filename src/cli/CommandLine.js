@@ -44,7 +44,7 @@ const fs = require('fs');
 const path = require('path');
 const { URL } = require('url');
 
-const E = require('../owl/OWLExpressions');
+const E = require('../../lib/owl/OWLExpressions.mjs');
 const { Prefixes } = require('../../lib/Prefixes.mjs');
 const {
   Configuration,

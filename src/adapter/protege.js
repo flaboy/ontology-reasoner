@@ -26,7 +26,7 @@
 // query answering.
 // ---------------------------------------------------------------------------
 
-const E = require('../owl/OWLExpressions');
+const E = require('../../lib/owl/OWLExpressions.mjs');
 const { createReasoner } = require('../reasoner/Reasoner');
 const { Configuration } = require('../Configuration');
 const { createIndividual } = require('../../lib/model/Term.mjs');

@@ -27,7 +27,7 @@
 // complex inclusion — see `clausifyComplexObjectPropertyInclusions`.
 // ---------------------------------------------------------------------------
 
-const E = require('../owl/OWLExpressions');
+const E = require('../../lib/owl/OWLExpressions.mjs');
 
 const { OWLAxioms } = require('./OWLAxioms');
 const { OWLNormalization, ontologyIRIOf } = require('./OWLNormalization');

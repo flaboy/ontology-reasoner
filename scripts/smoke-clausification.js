@@ -5,7 +5,7 @@
 // OWLClausification against hand-computed expected clauses.
 // ---------------------------------------------------------------------------
 
-const E = require('../src/owl/OWLExpressions');
+const E = require('../lib/owl/OWLExpressions.mjs');
 const C = require('../src/structural/OWLClausification');
 
 const EX = 'http://ex.org#';

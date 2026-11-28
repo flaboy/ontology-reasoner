@@ -24,7 +24,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { Reasoner, Configuration } = require('../src/index');
-const E = require('../src/owl/OWLExpressions');
+const E = require('../lib/owl/OWLExpressions.mjs');
 const P = require('../lib/model/DLPredicate.mjs');
 const { QuasiOrderClassification } = require('../src/hierarchy/QuasiOrderClassification');
 const { QuasiOrderClassificationForRoles } =

@@ -96,6 +96,14 @@
     "./src/model/Term.js": {
       "types": "./lib/model/Term.d.mts",
       "default": "./lib/model/Term.mjs"
+    },
+    "./src/owl/OWLExpressions": {
+      "types": "./lib/owl/OWLExpressions.d.mts",
+      "default": "./lib/owl/OWLExpressions.mjs"
+    },
+    "./src/owl/OWLExpressions.js": {
+      "types": "./lib/owl/OWLExpressions.d.mts",
+      "default": "./lib/owl/OWLExpressions.mjs"
     }
   },
   "scripts": {

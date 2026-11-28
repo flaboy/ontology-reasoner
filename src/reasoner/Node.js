@@ -13,7 +13,7 @@
 // from the same IRI are `!==` but must be the same node member.
 // ---------------------------------------------------------------------------
 
-const E = require('../owl/OWLExpressions');
+const E = require('../../lib/owl/OWLExpressions.mjs');
 
 /**
  * A canonical identity key for anything that can appear inside a `Node`:

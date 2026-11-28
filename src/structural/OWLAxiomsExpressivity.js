@@ -25,7 +25,7 @@
 // the interned expressions from `src/owl/OWLExpressions.js`.
 // ---------------------------------------------------------------------------
 
-const E = require('../owl/OWLExpressions');
+const E = require('../../lib/owl/OWLExpressions.mjs');
 
 const T = E.ClassExpressionType;
 

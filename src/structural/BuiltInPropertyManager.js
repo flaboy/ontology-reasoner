@@ -19,7 +19,7 @@
 //   bottomDataProperty   ⊤ ⊑ ∀bottomDataProperty.¬rdfs:Literal
 // ---------------------------------------------------------------------------
 
-const E = require('../owl/OWLExpressions');
+const E = require('../../lib/owl/OWLExpressions.mjs');
 const { ComplexObjectPropertyInclusion } = require('./OWLAxioms');
 
 const IRI_TOP_INDIVIDUAL = 'internal:nam#topIndividual';

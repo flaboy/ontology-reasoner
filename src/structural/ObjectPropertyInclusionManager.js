@@ -45,7 +45,7 @@
 //   - the simplicity checks in rewriteAxioms
 // ---------------------------------------------------------------------------
 
-const E = require('../owl/OWLExpressions');
+const E = require('../../lib/owl/OWLExpressions.mjs');
 
 // ===========================================================================
 // A tiny directed graph over property expressions.

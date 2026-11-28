@@ -2,7 +2,7 @@
 
 Maintained fork of [skaterqiang/dl-js-reasoner](https://github.com/skaterqiang/dl-js-reasoner), npm package identity `@flaboy/ontology-reasoner`. Original author attribution and LGPL-3.0-or-later license are retained. The inherited CLI executable remains `dl-js-reasoner`.
 
-This integration preserves the upstream algorithms. Known parsing, datatype precision, completeness and portability limitations are not resolved by the package rename. The engine requires strict TypeScript implementation and implementation-generated declarations. Graph, dependency sets, blocking labels, terms, predicates, atoms, clauses, ontology signatures and prefixes are implemented in TypeScript; 52 engine modules and 33 test/script/entry files still contain handwritten JavaScript. The native-source gate fails until this remainder and the legacy declaration/CommonJS bridges are removed. This fork is not yet a validated complete replacement for HermiT.
+This integration preserves the upstream algorithms. Known parsing, datatype precision, completeness and portability limitations are not resolved by the package rename. The engine requires strict TypeScript implementation and implementation-generated declarations. Graph, dependency sets, blocking labels, terms, predicates, atoms, clauses, ontology signatures, prefixes and OWL expressions/axiom factories are implemented in TypeScript; external parser reads are isolated in a TypeScript compatibility module. 51 engine modules and 33 test/script/entry files still contain handwritten JavaScript. The native-source gate fails until this remainder and the legacy declaration/CommonJS bridges are removed. This fork is not yet a validated complete replacement for HermiT.
 
 # DL-JS-REASONER
 
@@ -1193,7 +1193,7 @@ GPL-3.0 it incorporates by reference) is in [`LICENSE`](LICENSE).
 
 ## TypeScript application contract
 
-The package root exports declarations from `types/index.d.ts` for the application-facing reasoner, configuration, result containers and OWL factories. They support strict NodeNext and Bundler consumers without ambient module shims or `skipLibCheck`. Advanced tableau internals and deep imports are not covered by this contract. The graph, dependency-set, blocking-label, domain-model and prefix deep exports use declarations generated from their real TypeScript implementations. The remaining engine and root declaration facade are not yet fully migrated; this contract does not constitute full-chain type safety or HermiT equivalence.
+The package root exports declarations from `types/index.d.ts` for the application-facing reasoner, configuration, result containers and OWL factories. They support strict NodeNext and Bundler consumers without ambient module shims or `skipLibCheck`. Advanced tableau internals and deep imports are not covered by this contract. The graph, dependency-set, blocking-label, domain-model, prefix and OWL expression deep exports use declarations generated from their real TypeScript implementations. The remaining engine and root declaration facade are not yet fully migrated; this contract does not constitute full-chain type safety or HermiT equivalence.
 
 
 ## Strict TypeScript implementation
@@ -1207,4 +1207,4 @@ npm run check:typescript-native    # exits nonzero while legacy files/boundaries
 npm run inventory:typescript-native # inventory only; does not certify completion
 ```
 
-The native test suite executes on Node and Bun. The complete inherited unit suite has 362 passing tests and one existing macOS/Windows-drive-path failure. HermiT source coverage, current strict failures and pending cases remain independently reported; migrating types does not establish reasoning completeness.
+The native test suite has 13 passing cases on Node and Bun, with 18 negative compile-time type oracles. Its OWL contracts cover all 38 axiom tags and 25 expression tags in this model; this is type-contract coverage, not an OWL conformance claim. All 122 inherited runtime export names are retained. The complete inherited unit suite has 362 passing tests and one existing macOS/Windows-drive-path failure. HermiT source coverage, current strict failures and pending cases remain independently reported; migrating types does not establish reasoning completeness.
