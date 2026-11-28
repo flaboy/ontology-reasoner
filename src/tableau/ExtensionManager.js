@@ -27,7 +27,7 @@
 //      of the same (node, role) are pairwise unequal → generate Inequality.
 // ---------------------------------------------------------------------------
 
-const { ExtensionTable } = require('./ExtensionTable');
+const { ExtensionTable } = require('../../lib/tableau/ExtensionTable.mjs');
 const { PERMANENT } = require('../../lib/tableau/DependencySet.mjs');
 const {
   AtomicConcept,

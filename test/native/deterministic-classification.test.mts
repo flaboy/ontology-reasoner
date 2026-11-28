@@ -5,6 +5,8 @@ import type {ClassificationNode, DeterministicClassificationTableau} from '../..
 import * as P from '../../lib/model/DLPredicate.mjs';
 import {PERMANENT} from '../../lib/tableau/DependencySet.mjs';
 import {Node, NODE_TYPE} from '../../lib/tableau/Node.mjs';
+import {ExtensionTable} from '../../lib/tableau/ExtensionTable.mjs';
+import type {BinaryTuple} from '../../lib/tableau/ExtensionTable.mjs';
 
 test('deterministic SCC condensation merges equivalences and preserves direct hierarchy edges', async () => {
   const [plain, legacy] = await Promise.all([import('@flaboy/ontology-reasoner/src/hierarchy/DeterministicClassification'),import('@flaboy/ontology-reasoner/src/hierarchy/DeterministicClassification.js')]);
@@ -60,7 +62,9 @@ test('deterministic classification reads only registered atomic concepts on the 
       return {retrieve:(_predicate,bindings) => {
         assert.equal(bindings[0],canonical);
         const predicates = current === a ? [a,b,ignored,a.getNegation()] : [current];
-        return predicates.map(predicate => ({tuple:[predicate,canonical]}));
+        const table=new ExtensionTable<BinaryTuple>(null,2);
+        for(const predicate of predicates)table.addTuple([predicate,canonical],PERMANENT);
+        return table.getAllEntries();
       }};
     }})
   };

@@ -4,7 +4,8 @@ import {Hierarchy} from './Hierarchy.mjs';
 import type {HierarchyNode} from './HierarchyNode.mjs';
 import type {Relation} from './HierarchySearch.mjs';
 import {DeterministicClassification, GraphNode} from './DeterministicClassification.mjs';
-import type {ClassificationNode, ClassificationProgressMonitor, ClassificationBinaryEntry, ClassificationBinaryTable, ClassificationExtensionManager, ClassificationSatisfiabilityOptions, DeterministicClassificationTableau} from './DeterministicClassification.mjs';
+import type {ClassificationNode, ClassificationProgressMonitor, ClassificationBinaryEntry, ClassificationExtensionManager, ClassificationSatisfiabilityOptions, DeterministicClassificationTableau} from './DeterministicClassification.mjs';
+import type {ExtensionTable, BinaryTuple} from '../tableau/ExtensionTable.mjs';
 import {createAnonymousIndividual} from '../model/Term.mjs';
 import type {Individual} from '../model/Term.mjs';
 import {createAtom} from '../model/Atom.mjs';
@@ -12,13 +13,9 @@ import type {Atom} from '../model/Atom.mjs';
 import {AtomicConcept} from '../model/DLPredicate.mjs';
 import type {DLClause} from '../model/DLClause.mjs';
 import type {DLOntology} from '../model/DLOntology.mjs';
-import type {DependencySet} from '../tableau/DependencySet.mjs';
 
-export interface QuasiClassificationBinaryEntry extends ClassificationBinaryEntry { readonly dependencySet: DependencySet }
-export interface QuasiClassificationBinaryTable extends ClassificationBinaryTable {
-  retrieve(predicate: null, bindings: readonly [ClassificationNode]): Iterable<QuasiClassificationBinaryEntry>;
-  getAllEntries(): Iterable<QuasiClassificationBinaryEntry>;
-}
+export type QuasiClassificationBinaryEntry = ClassificationBinaryEntry;
+export type QuasiClassificationBinaryTable = Pick<ExtensionTable<BinaryTuple>, 'retrieve' | 'getAllEntries'>;
 export interface QuasiClassificationExtensionManager extends ClassificationExtensionManager {
   getExtensionTable(arity: 2): QuasiClassificationBinaryTable;
   containsConceptAssertion(concept: AtomicConcept, node: ClassificationNode): boolean;

@@ -272,6 +272,14 @@
     "./src/blocking/BlockingSignatureCache.js": {
       "types": "./lib/blocking/BlockingSignatureCache.d.mts",
       "default": "./lib/blocking/BlockingSignatureCache.mjs"
+    },
+    "./src/tableau/ExtensionTable": {
+      "types": "./lib/tableau/ExtensionTable.d.mts",
+      "default": "./lib/tableau/ExtensionTable.mjs"
+    },
+    "./src/tableau/ExtensionTable.js": {
+      "types": "./lib/tableau/ExtensionTable.d.mts",
+      "default": "./lib/tableau/ExtensionTable.mjs"
     }
   },
   "scripts": {

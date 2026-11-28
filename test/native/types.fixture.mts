@@ -213,7 +213,7 @@ classificationTableau.isSatisfiable({loadPermanentABox:true,perTestPositiveFacts
 // @ts-expect-error negative type oracle: classification mappings use model individuals rather than OWL named individuals
 classificationTableau.isSatisfiable({loadPermanentABox:true,perTestPositiveFactsNoDependency:[],nodesForIndividuals:new Map([[OWL.namedIndividual('urn:a'),modelClassificationNode]]),reasoningTaskDescription:'type oracle'});
 // @ts-expect-error negative type oracle: binary classification tuples contain model nodes rather than model constants
-const invalidClassificationEntry:ClassificationBinaryEntry={tuple:[internAtomicConcept('urn:a'),createConstant('value',null)]};
+const invalidClassificationEntry:ClassificationBinaryEntry={tuple:[internAtomicConcept('urn:a'),createConstant('value',null)],dependencySet:dependencies.emptySet(),isCore:true,key:'fixture',index:0};
 void invalidClassificationEntry;
 const typedQuasi = new QuasiOrderClassification(quasiTableau,null,internAtomicConcept('urn:top'),internAtomicConcept('urn:bottom'),new Set());
 // @ts-expect-error negative type oracle: known subsumption graphs relate concepts rather than role predicates
@@ -266,3 +266,19 @@ new BlockingSignatureCache(typedSignatureChecker).addNode({labels:['a']});
 SingleBlockingSignature.labelHash(new SetFactory<string>().getSet(['a']));
 // @ts-expect-error negative type oracle: activation requires a live node kind even though raw pool allocation permits null
 typedModelNode.initialize(2,null,null,0);
+import {ExtensionTable} from '../../lib/tableau/ExtensionTable.mjs';
+import type {BinaryTuple,ExtensionEntry} from '../../lib/tableau/ExtensionTable.mjs';
+const typedExtensionTable=new ExtensionTable<BinaryTuple>(null,2);
+declare const typedExtensionEntry:ExtensionEntry<BinaryTuple>;
+// @ts-expect-error negative type oracle: a binary tuple table has exactly two tuple slots
+new ExtensionTable<BinaryTuple>(null,3);
+// @ts-expect-error negative type oracle: extension tuples contain actual model nodes rather than OWL individuals
+typedExtensionTable.addTuple([internAtomicConcept('urn:a'),OWL.namedIndividual('urn:a')],dependencies.emptySet());
+// @ts-expect-error negative type oracle: binary-table additions cannot contain an extra node slot
+typedExtensionTable.addTuple([internAtomicConcept('urn:a'),typedModelNode,typedModelNode],dependencies.emptySet());
+// @ts-expect-error negative type oracle: retrieval bindings use model nodes rather than OWL individuals
+typedExtensionTable.retrieve(null,[OWL.namedIndividual('urn:a')]);
+// @ts-expect-error negative type oracle: tuple dependencies use the actual DependencySet implementation
+typedExtensionTable.addTuple([internAtomicConcept('urn:a'),typedModelNode],new Set([1]));
+// @ts-expect-error negative type oracle: stored tuple derivations cannot be reassigned by consumers
+typedExtensionEntry.dependencySet=dependencies.emptySet();

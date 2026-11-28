@@ -5,6 +5,9 @@ import type {QuasiOrderClassificationTableau, QuasiClassificationBinaryEntry} fr
 import {QuasiOrderClassificationForRoles} from '../../lib/hierarchy/QuasiOrderClassificationForRoles.mjs';
 import type {ClassificationNode} from '../../lib/hierarchy/DeterministicClassification.mjs';
 import {Node,NODE_TYPE} from '../../lib/tableau/Node.mjs';
+import {ExtensionTable} from '../../lib/tableau/ExtensionTable.mjs';
+import type {BinaryTuple} from '../../lib/tableau/ExtensionTable.mjs';
+import type {DependencySet} from '../../lib/tableau/DependencySet.mjs';
 import {PERMANENT, getDependencySet} from '../../lib/tableau/DependencySet.mjs';
 import * as P from '../../lib/model/DLPredicate.mjs';
 import {createAtom} from '../../lib/model/Atom.mjs';
@@ -23,18 +26,23 @@ function tableau(entries:QuasiClassificationBinaryEntry[], ontology = new DLOnto
   return {isDeterministic:() => false,isSatisfiable:() => {throw new Error('This graph operation must not run a tableau');},getPermanentDLOntology:() => ontology,
     getExtensionManager:() => ({getExtensionTable:() => ({getAllEntries:() => entries,retrieve:(_predicate,bindings) => entries.filter(entry => entry.tuple[1] === bindings[0])}),containsConceptAssertion:(concept,root) => entries.some(entry => entry.tuple[0] === concept && entry.tuple[1] === root)})};
 }
+function entry(predicate:P.Predicate,root:Node,dependencySet:DependencySet=PERMANENT):QuasiClassificationBinaryEntry {
+  const table=new ExtensionTable<BinaryTuple>(null,2);table.addTuple([predicate,root],dependencySet);
+  const result=table.getEntry([predicate,root]);assert(result);return result;
+}
 const a=P.internAtomicConcept('urn:quasi:a'), b=P.internAtomicConcept('urn:quasi:b');
 const elements=new Set([P.THING,P.NOTHING,a,b]);
 test('quasi classification harvests only permanent facts under a permanent canonical merge', () => {
-  const root=node(), branch=node(true), entries:QuasiClassificationBinaryEntry[]=[{tuple:[a,root],dependencySet:PERMANENT},{tuple:[b,root],dependencySet:getDependencySet([0])}];
+  const root=node(), branch=node(true), entries:QuasiClassificationBinaryEntry[]=[entry(a,root),entry(b,root,getDependencySet([0]))];
   const classification=new QuasiOrderClassification(tableau(entries),null,P.THING,P.NOTHING,elements);
   classification.readKnownSubsumersFromRootNode(a,root);
   assert.equal(classification.getAllKnownSubsumers(a).has(a),true); assert.equal(classification.getAllKnownSubsumers(a).has(b),false);
   classification.readKnownSubsumersFromRootNode(b,branch); assert.deepEqual(classification.getAllKnownSubsumers(b),new Set([b]));
 });
 test('quasi possible subsumers are seeded and pruned using active unblocked model labels', () => {
-  const root=node(), inactive=node(false,false), blocked=node(false,true,true);
-  const entries:QuasiClassificationBinaryEntry[]=[{tuple:[a,root],dependencySet:PERMANENT},{tuple:[b,root],dependencySet:PERMANENT},{tuple:[P.THING,inactive],dependencySet:PERMANENT},{tuple:[P.NOTHING,blocked],dependencySet:PERMANENT}];
+  const root=node(), inactive=node(), blocked=node(false,true,true);
+  const entries:QuasiClassificationBinaryEntry[]=[entry(a,root),entry(b,root),entry(P.THING,inactive),entry(P.NOTHING,blocked)];
+  inactive.pruned=true;
   const classification=new QuasiOrderClassification(tableau(entries),null,P.THING,P.NOTHING,elements);
   classification.updatePossibleSubsumers(); assert.equal(classification.possibleSubsumptions.getSuccessors(a).has(b),true);
   assert.equal(classification.possibleSubsumptions.getSuccessors(P.THING).size,0); assert.equal(classification.possibleSubsumptions.getSuccessors(P.NOTHING).size,0);

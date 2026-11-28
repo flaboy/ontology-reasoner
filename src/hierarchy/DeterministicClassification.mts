@@ -5,14 +5,12 @@ import type {Individual} from '../model/Term.mjs';
 import {createAtom} from '../model/Atom.mjs';
 import type {Atom} from '../model/Atom.mjs';
 import {AtomicConcept} from '../model/DLPredicate.mjs';
-import type {Predicate} from '../model/DLPredicate.mjs';
 import type {Node as ClassificationNode} from '../tableau/Node.mjs';
+import type {ExtensionEntry, ExtensionTable, BinaryTuple} from '../tableau/ExtensionTable.mjs';
 export type {Node as ClassificationNode} from '../tableau/Node.mjs';
 
-export interface ClassificationBinaryEntry { readonly tuple: readonly [Predicate, ClassificationNode] }
-export interface ClassificationBinaryTable {
-  retrieve(predicate: null, bindings: readonly [ClassificationNode]): Iterable<ClassificationBinaryEntry>;
-}
+export type ClassificationBinaryEntry = ExtensionEntry<BinaryTuple>;
+export type ClassificationBinaryTable = Pick<ExtensionTable<BinaryTuple>, 'retrieve'>;
 export interface ClassificationExtensionManager { getExtensionTable(arity: 2): ClassificationBinaryTable }
 export interface ClassificationSatisfiabilityOptions {
   readonly loadPermanentABox: boolean;

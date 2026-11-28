@@ -18,7 +18,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { ExtensionTable } = require('../src/tableau/ExtensionTable');
+const { ExtensionTable } = require('../lib/tableau/ExtensionTable.mjs');
 const { ExistentialExpansionManager } = require('../src/tableau/ExistentialExpansionManager');
 const { NominalIntroductionManager } = require('../src/tableau/NominalIntroductionManager');
 const { internAtomicConcept } = require('../lib/model/DLPredicate.mjs');
