@@ -222,7 +222,7 @@ export class OWLNormalization {
     const key = E.structuralKey(description);
     let definition = this.definitions.get(key);
     if (definition === undefined || (forcePositive && !E.isNamedClass(definition))) {
-      definition = E.owlClass(`internal:def#${this.definitions.size + this.firstReplacementIndex}`);
+      definition = E.owlClass(`internal:def#a${this.definitions.size + this.firstReplacementIndex}`);
       if (!forcePositive && !isPositivePolarity(description)) {
         definition = E.objectComplementOf(definition);
       }
@@ -256,7 +256,7 @@ export class OWLNormalization {
     const key = E.structuralKey(dataRange);
     let definition = this.dataRangeDefinitions.get(key);
     if (definition === undefined) {
-      definition = E.datatype(`internal:defdata#${this.dataRangeDefinitions.size}`);
+      definition = E.datatype(`internal:defdata#a${this.dataRangeDefinitions.size}`);
       this.dataRangeDefinitions.set(key, definition);
       return {
         definition,
@@ -276,7 +276,7 @@ export class OWLNormalization {
     const key = E.structuralKey(nominal);
     let definition = this.definitionsForNegativeNominals.get(key);
     if (definition === undefined) {
-      definition = E.owlClass(`internal:nnq#${this.definitionsForNegativeNominals.size}`);
+      definition = E.owlClass(`internal:nnq#b${this.definitionsForNegativeNominals.size}`);
       this.definitionsForNegativeNominals.set(key, definition);
       return { definition, alreadyExists: false };
     }

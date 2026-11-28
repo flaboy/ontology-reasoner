@@ -100,3 +100,29 @@ export type {OntologyDocument as OntologyLike,InputAxiom as OWLAxiom} from './st
 export type {OWLClass,OWLObjectProperty,OWLDataProperty,OWLNamedIndividual,OWLDatatype,OWLAnonymousIndividual,Individual as OWLIndividual,ObjectPropertyExpression,ClassExpression,DataRange,OWLLiteral,IRIInput} from './owl/OWLExpressions.mjs';
 export type {InferenceType} from './ConfigurationOptions.mjs';
 export type {QuerySpec,QueryAtomSpec,QueryTermInput} from './datalog/QuerySpec.mjs';
+
+// Native locality and module extraction; no OWLAPI/JVM runtime dependency.
+export {LocalityClass,LocalityOntologyManager,LocalityOntology,UnsupportedLocalityError,LocalityStateError,nativeLocalityReasonerFactory} from './modularity/Locality.mjs';
+export type {LocalityKind,SemanticLocalityKind,LocalityEvaluator,LocalityReasoner,LocalityReasonerFactory} from './modularity/Locality.mjs';
+export {SemanticLocalityEvaluator} from './modularity/SemanticLocalityEvaluator.mjs';
+export {SyntacticLocalityEvaluator} from './modularity/SyntacticLocalityEvaluator.mjs';
+export {LocalityModuleExtractor,SyntacticLocalityModuleExtractor,SemanticLocalityModuleExtractor} from './modularity/LocalityModuleExtractor.mjs';
+export {AtomicDecomposition,AtomicDecompositionAtom} from './modularity/AtomicDecomposition.mjs';
+export type {AtomicModuleExtractor,AtomicModuleExtractorFactory} from './modularity/AtomicDecomposition.mjs';
+export {ManchesterLocalityEvaluator} from './modularity/ManchesterLocalityEvaluator.mjs';
+export type {ManchesterLocalityKind} from './modularity/ManchesterLocalityEvaluator.mjs';
+export {ManchesterModuleExtractor} from './modularity/ManchesterModuleExtractor.mjs';
+export type {ManchesterModuleOptions} from './modularity/ManchesterModuleExtractor.mjs';
+export {ToolsLocalityEvaluator} from './modularity/ToolsLocalityEvaluator.mjs';
+export {ToolsModuleExtractor,ToolsAxiomWrapper} from './modularity/ToolsModuleExtractor.mjs';
+export {FactLocalityEvaluator,FactSignature} from './modularity/FactLocalityEvaluator.mjs';
+export type {FactExpression} from './modularity/FactLocalityEvaluator.mjs';
+export {FactCountingLocalityEvaluator,FactCardinalityEvaluators} from './modularity/FactCardinalityEvaluators.mjs';
+export type {FactBoundKind,FactCountingExpression} from './modularity/FactCardinalityEvaluators.mjs';
+export {FactModularizer,FactOntologyModuleExtractor} from './modularity/FactModuleExtractor.mjs';
+export type {FactModuleMethod} from './modularity/FactModuleExtractor.mjs';
+export {ToolsDecomposer,ManchesterAtom,ManchesterAtomicDecomposition} from './modularity/ManchesterAtomicDecomposition.mjs';
+export {ManchesterSemanticLocalityEvaluator,ToolsSemanticLocalityEvaluator,nativeLegacySemanticFactory} from './modularity/LegacySemanticLocality.mjs';
+export type {LegacySemanticKernel,LegacySemanticKernelFactory} from './modularity/LegacySemanticLocality.mjs';
+
+export {DescriptionGraph,DescriptionGraphEdge,ExistsDescriptionGraph} from './model/DescriptionGraph.mjs';

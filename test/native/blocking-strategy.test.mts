@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {AnywhereBlocking, AncestorBlocking, SingleDirectBlockingChecker, PairWiseDirectBlockingChecker, createBlockingStrategy, isCoreBlockingStrategy} from '../../lib/tableau/BlockingStrategy.mjs';
+import {AnywhereBlocking,AnywhereValidatedBlocking, AncestorBlocking, SingleDirectBlockingChecker, PairWiseDirectBlockingChecker, createBlockingStrategy, isCoreBlockingStrategy} from '../../lib/tableau/BlockingStrategy.mjs';
 import type {BlockingTableau} from '../../lib/tableau/BlockingStrategy.mjs';
 import {DIRECT_BLOCKING_TYPE, BLOCKING_STRATEGY_TYPE, BLOCKING_SIGNATURE_CACHE_TYPE} from '../../lib/ConfigurationOptions.mjs';
 import {ExtensionManager} from '../../lib/tableau/ExtensionManager.mjs';
@@ -48,9 +48,9 @@ test('signature caching reuses model shapes and is disabled while an additional 
   additional.value=new HyperresolutionManager(tableau,[]);strategy.additionalDLOntologySet(new DLOntology({}));strategy.computeBlocking(false);assert.equal(next.isBlocked(),false);
   additional.value=null;strategy.additionalDLOntologyCleared();strategy.computeBlocking(false);assert.equal(next.blocker,Node.SIGNATURE_CACHE_BLOCKER);
 });
-test('typed strategy selection retains explicit core fallback and nominal cache exclusion',()=>{
+test('typed strategy selection installs validated core and excludes nominal caches',()=>{
   const warnings:string[]=[],core=createBlockingStrategy({blockingStrategyType:BLOCKING_STRATEGY_TYPE.SIMPLE_CORE,warningMonitor:message=>warnings.push(message)},false);
-  assert(core instanceof AnywhereBlocking);assert.equal(warnings.length,1);assert.equal(isCoreBlockingStrategy(BLOCKING_STRATEGY_TYPE.SIMPLE_CORE),true);
+  assert(core instanceof AnywhereValidatedBlocking);assert.equal(warnings.length,0);assert.equal(isCoreBlockingStrategy(BLOCKING_STRATEGY_TYPE.SIMPLE_CORE),true);
   assert(createBlockingStrategy({directBlockingType:DIRECT_BLOCKING_TYPE.OPTIMAL},true).checker instanceof PairWiseDirectBlockingChecker);
   assert.equal(createBlockingStrategy({blockingSignatureCacheType:BLOCKING_SIGNATURE_CACHE_TYPE.CACHED},true,true).blockingSignatureCache,null);
 });

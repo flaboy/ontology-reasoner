@@ -208,13 +208,9 @@ class ProtegeAdapter {
 
   /** Data-property values of an individual, as protege-js `OWLLiteral`s. */
   getDataPropertyValues(individualIri: E.IRIInput, propertyIri: string) {
-    const nodeSet = this.reasoner.getDataPropertyValues(
+    const literals = this.reasoner.getDataPropertyValues(
       E.namedIndividual(iri(individualIri)), E.dataProperty(iri(propertyIri)));
-    const out = [];
-    for (const node of (nodeSet === null ? [] : nodeSet.getNodes())) {
-      for (const literal of node.getEntities()) out.push(literal);
-    }
-    return out;
+    return [...literals];
   }
 
   /** Whether `subject -property-> object` holds. */

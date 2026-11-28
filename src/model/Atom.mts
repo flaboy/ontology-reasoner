@@ -54,9 +54,15 @@ export function createAtom(predicate: Predicate, ...args: ModelTerm[]): Atom {
   return a;
 }
 
+const graphPredicateIDs=new WeakMap<object,number>();let nextGraphPredicateID=0;
+export function predicateInterningKey(p:Predicate):string {
+  if(p.kind==='DescriptionGraph'||p.kind==='ExistsDescriptionGraph'){let id=graphPredicateIDs.get(p);if(id===undefined){id=++nextGraphPredicateID;graphPredicateIDs.set(p,id);}return 'graph-predicate:'+id;}
+  return `${p.kind}:${p.toString()}`;
+}
+export function atomInterningKey(atom:Atom):string{return `${predicateInterningKey(atom.dlPredicate)}(${atom.arguments.map(termKey).join(',')})`;}
 function predKey(p: Predicate): string {
   // Predicates are interned themselves; their toString() is a canonical key.
-  return `${p.kind}:${p.toString()}`;
+  return predicateInterningKey(p);
 }
 
 function termKey(t: ModelTerm): string {

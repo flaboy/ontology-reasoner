@@ -1,6 +1,6 @@
 // Translated from HermiT 94bdca96647789de51d9f8c47a20f4b0bb22d076; LGPL-3.0-or-later.
-// Each body preserves the source helper calls, values, statement order and assertions.
-import {sourceTest, assertDRSatisfiable, DR, OO, HEXB, INT, NOT} from "../../../../../support/harness.ts";
+// Inputs, expected values, conditions and assertion semantics follow the pinned source; Java runtime plumbing and diagnostics use typed TS adapters.
+import {sourceTest, assertDRSatisfiable, DR, OO, HEXB, INT, NOT, Constant, binaryInterval, BinaryDataType, assertEquals, addAllBinaryOfLength, assertBinaryContainsAll, binarySourceRegistry, assertBinaryData} from "../../../../../support/harness.ts";
 
 // src/test/java/org/semanticweb/HermiT/reasoner/BinaryDataTest.java:19
 sourceTest({"id":"org.semanticweb.HermiT.reasoner.BinaryDataTest#testParsing_1()","file":"src/test/java/org/semanticweb/HermiT/reasoner/BinaryDataTest.java","startLine":19,"endLine":21,"sha256":"51665ae01d620f84b74b09a2ceff3873366152fea22ff515fc65e1da1efbdd3b","assertions":1,"configuration":{"throwInconsistentOntologyException":false}}, () => {
@@ -77,5 +77,47 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.BinaryDataTest#testIntersectio
 sourceTest({"id":"org.semanticweb.HermiT.reasoner.BinaryDataTest#testIntersection_2()","file":"src/test/java/org/semanticweb/HermiT/reasoner/BinaryDataTest.java","startLine":68,"endLine":71,"sha256":"13bddd73b5bf559acea272e077dafe56bdd18b6c443a23c3ba9bfc8bb32c66cb","assertions":1,"configuration":{"throwInconsistentOntologyException":false}}, () => {
         assertDRSatisfiable(false, 2, DR("xsd:hexBinary", "xsd:minLength", INT("0")),
                 NOT(DR("xsd:hexBinary", "xsd:minLength", INT("1"))));
+
+});
+
+// src/test/java/org/semanticweb/HermiT/reasoner/BinaryDataTest.java:73
+sourceTest({"id":"org.semanticweb.HermiT.reasoner.BinaryDataTest#testExplicitSize()","file":"src/test/java/org/semanticweb/HermiT/reasoner/BinaryDataTest.java","startLine":73,"endLine":79,"sha256":"57f7b36c1160780b968841df9a9ad28e22c452e594fac67e8ee5e6d4fc3a71c9","assertions":2,"configuration":{"throwInconsistentOntologyException":false}}, () => {
+        const imax2 = binaryInterval(BinaryDataType.HEX_BINARY, 0, 2);
+        assertEquals(10000000, imax2.subtractSizeFrom(10000000 + 1 + 256 + 256 * 256));
+
+        const imin1max2 = binaryInterval(BinaryDataType.HEX_BINARY, 1, 2);
+        assertEquals(10000000, imin1max2.subtractSizeFrom(10000000 + 256 + 256 * 256));
+
+});
+
+// src/test/java/org/semanticweb/HermiT/reasoner/BinaryDataTest.java:81
+sourceTest({"id":"org.semanticweb.HermiT.reasoner.BinaryDataTest#testEnumerate1()","file":"src/test/java/org/semanticweb/HermiT/reasoner/BinaryDataTest.java","startLine":81,"endLine":89,"sha256":"f318503076c8e3e4a3ba4e591ff2c45664135f0528b0c1c7a0bec4c03648d285","assertions":1,"configuration":{"throwInconsistentOntologyException":false}}, () => {
+        const imax1 = binaryInterval(BinaryDataType.HEX_BINARY, 0, 1);
+        const values = new Array<Constant>();
+        imax1.enumerateValues(values);
+        const control = new Array<Constant>();
+        addAllBinaryOfLength(control, BinaryDataType.HEX_BINARY, new Uint8Array(0), 0);
+        addAllBinaryOfLength(control, BinaryDataType.HEX_BINARY, new Uint8Array(1), 0);
+        assertBinaryContainsAll(values, control);
+
+});
+
+// src/test/java/org/semanticweb/HermiT/reasoner/BinaryDataTest.java:91
+sourceTest({"id":"org.semanticweb.HermiT.reasoner.BinaryDataTest#testEnumerate2()","file":"src/test/java/org/semanticweb/HermiT/reasoner/BinaryDataTest.java","startLine":91,"endLine":98,"sha256":"ee29ead6a6adcc012c0364515eff4f4d143723d98886badb3b3079971343333c","assertions":1,"configuration":{"throwInconsistentOntologyException":false}}, () => {
+        const iexact1 = binaryInterval(BinaryDataType.HEX_BINARY, 1, 1);
+        const values = new Array<Constant>();
+        iexact1.enumerateValues(values);
+        const control = new Array<Constant>();
+        addAllBinaryOfLength(control, BinaryDataType.HEX_BINARY, new Uint8Array(1), 0);
+        assertBinaryContainsAll(values, control);
+
+});
+
+// src/test/java/org/semanticweb/HermiT/reasoner/BinaryDataTest.java:116
+sourceTest({"id":"org.semanticweb.HermiT.reasoner.BinaryDataTest#testBase64Parsing()","file":"src/test/java/org/semanticweb/HermiT/reasoner/BinaryDataTest.java","startLine":116,"endLine":121,"sha256":"3b3cf074af3c2a3f6d53ff8fdd7db61813c34c8657cf2002a6d517e74393880d","assertions":2,"configuration":{"throwInconsistentOntologyException":false}}, () => {
+        const data1 = binarySourceRegistry.parseBase64Binary("ZXdyZA==");
+        assertBinaryData(data1, "ewrd");
+        const data2 = binarySourceRegistry.parseBase64Binary(" Z  X d y Z A ==  ");
+        assertBinaryData(data2, "ewrd");
 
 });

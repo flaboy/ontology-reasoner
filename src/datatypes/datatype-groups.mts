@@ -30,7 +30,7 @@ const NUMERIC_TYPES = new Set([
 const STRING_TYPES = new Set([
   XSD + 'string', XSD + 'normalizedString', XSD + 'token', XSD + 'language',
   XSD + 'Name', XSD + 'NCName', XSD + 'NMTOKEN', XSD + 'anyURI',
-  RDF + 'PlainLiteral', RDF + 'XMLLiteral', XSD + 'anySimpleType'
+  RDF + 'PlainLiteral', RDF + 'langString', RDF + 'XMLLiteral', XSD + 'anySimpleType'
 ]);
 
 const DATETIME_TYPES = new Set([

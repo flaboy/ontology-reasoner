@@ -1,6 +1,18 @@
 // Translated from HermiT 94bdca96647789de51d9f8c47a20f4b0bb22d076; LGPL-3.0-or-later.
-// Each body preserves the source helper calls, values, statement order and assertions.
-import {sourceTest, assertDRSatisfiable, DR, INT, OO, AURI, NOT, STR} from "../../../../../support/harness.ts";
+// Inputs, expected values, conditions and assertion semantics follow the pinned source; Java runtime plumbing and diagnostics use typed TS adapters.
+import {sourceTest, sourceURI, sequenceDatatypeRegistry, anyURISubset, anyURIRestriction, XSD_ANY_URI, INT_C, STR_C, Constant, sourceSequenceFail, sourceIsJavaException, MalformedSequenceLiteralError, assertTrue, assertFalse, assertEquals, assertSequenceContainsAll, assertDRSatisfiable, DR, INT, OO, AURI, NOT, STR} from "../../../../../support/harness.ts";
+
+// src/test/java/org/semanticweb/HermiT/reasoner/AnyURITest.java:23
+sourceTest({"id":"org.semanticweb.HermiT.reasoner.AnyURITest#testInvalidAnyURILiterals()","file":"src/test/java/org/semanticweb/HermiT/reasoner/AnyURITest.java","startLine":23,"endLine":31,"sha256":"7bf06f9e89462d3db61780ff62b619279df1f958afcd72557d67bc20aa7bdf84","assertions":1,"configuration":{"throwInconsistentOntologyException":false}}, () => {
+        assertEquals(sourceURI.create("http://bla.com/test"),
+                sequenceDatatypeRegistry.parseLiteral("http://bla.com/test", XSD_ANY_URI));
+        try {
+            sequenceDatatypeRegistry.parseLiteral("abc 123", XSD_ANY_URI);
+            sourceSequenceFail();
+        } catch (expected) { if (!(expected instanceof MalformedSequenceLiteralError)) throw expected;
+        }
+
+});
 
 // src/test/java/org/semanticweb/HermiT/reasoner/AnyURITest.java:33
 sourceTest({"id":"org.semanticweb.HermiT.reasoner.AnyURITest#testLength_1()","file":"src/test/java/org/semanticweb/HermiT/reasoner/AnyURITest.java","startLine":33,"endLine":35,"sha256":"799f552bd9a5d94a425aead0a6cec0bacb5ce86e31caf44ab632f28ff153f668","assertions":1,"configuration":{"throwInconsistentOntologyException":false}}, () => {
@@ -112,6 +124,33 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.AnyURITest#testPatternAndLengt
 
 });
 
+// src/test/java/org/semanticweb/HermiT/reasoner/AnyURITest.java:109
+sourceTest({"id":"org.semanticweb.HermiT.reasoner.AnyURITest#testPatternAndLength2()","file":"src/test/java/org/semanticweb/HermiT/reasoner/AnyURITest.java","startLine":109,"endLine":119,"sha256":"899d87f10603dedc92fc41a27aa3b36f6821712a4807a42786e143fadb94d586","assertions":3,"configuration":{"throwInconsistentOntologyException":false}}, () => {
+        const subset = anyURISubset("xsd:pattern", STR_C("ab(c+)"), "xsd:minLength", INT_C("5"));
+        assertTrue(subset.hasCardinalityAtLeast(5000));
+        try {
+            subset.enumerateDataValues(new Array<Constant>());
+            sourceSequenceFail();
+        } catch (expected) { if (!sourceIsJavaException(expected)) throw expected;
+        }
+        assertFalse(subset.containsDataValue(sourceURI.create("ab")));
+        assertTrue(subset.containsDataValue(sourceURI.create("abccccccccccc")));
+
+});
+
+// src/test/java/org/semanticweb/HermiT/reasoner/AnyURITest.java:121
+sourceTest({"id":"org.semanticweb.HermiT.reasoner.AnyURITest#testPatternAndLength3()","file":"src/test/java/org/semanticweb/HermiT/reasoner/AnyURITest.java","startLine":121,"endLine":130,"sha256":"aa252e19306b7dc4f101254d5d403030594b55e03a824ea9c34d671ddc398e78","assertions":3,"configuration":{"throwInconsistentOntologyException":false}}, () => {
+        const subset = anyURISubset("xsd:pattern", STR_C("ab(c+)"), "xsd:minLength", INT_C("5"), "xsd:maxLength",
+                INT_C("10"));
+        assertTrue(subset.hasCardinalityAtLeast(6));
+        assertFalse(subset.hasCardinalityAtLeast(7));
+        const values = new Set<Constant>();
+        subset.enumerateDataValues(values);
+        assertSequenceContainsAll(values, sourceURI.create("abccc"), sourceURI.create("abcccc"), sourceURI.create("abccccc"),
+                sourceURI.create("abcccccc"), sourceURI.create("abccccccc"), sourceURI.create("abcccccccc"));
+
+});
+
 // src/test/java/org/semanticweb/HermiT/reasoner/AnyURITest.java:132
 sourceTest({"id":"org.semanticweb.HermiT.reasoner.AnyURITest#testPatternComplement1_1()","file":"src/test/java/org/semanticweb/HermiT/reasoner/AnyURITest.java","startLine":132,"endLine":135,"sha256":"6561b2198e9577e5bc5a89bd73ac4bf1376b0230748bea2c03fa1d5b534adb62","assertions":1,"configuration":{"throwInconsistentOntologyException":false}}, () => {
         assertDRSatisfiable(true, 3, DR("xsd:anyURI", "xsd:pattern", STR("ab(c*)")),
@@ -130,5 +169,38 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.AnyURITest#testPatternCompleme
 sourceTest({"id":"org.semanticweb.HermiT.reasoner.AnyURITest#testPatternComplement1_3()","file":"src/test/java/org/semanticweb/HermiT/reasoner/AnyURITest.java","startLine":142,"endLine":145,"sha256":"2d809ab7d1297ffbbc002497b27b7f3cea13605007364f886b867a1eddb9b9c9","assertions":1,"configuration":{"throwInconsistentOntologyException":false}}, () => {
         assertDRSatisfiable(false, DR("xsd:anyURI", "xsd:pattern", STR("ab(c*)")),
                 NOT(DR("xsd:anyURI", "xsd:minLength", INT("5"))), NOT(OO(AURI("ab"), AURI("abc"), AURI("abcc"))));
+
+});
+
+// src/test/java/org/semanticweb/HermiT/reasoner/AnyURITest.java:147
+sourceTest({"id":"org.semanticweb.HermiT.reasoner.AnyURITest#testComplement2()","file":"src/test/java/org/semanticweb/HermiT/reasoner/AnyURITest.java","startLine":147,"endLine":156,"sha256":"c9232012e558d9edfdd31c2db62969da69e8f42cd5c56bceb2ca399ece6f795b","assertions":3,"configuration":{"throwInconsistentOntologyException":false}}, () => {
+        const main = anyURISubset("xsd:pattern", STR_C("ab(c*)"));
+        const restriction = anyURIRestriction("xsd:minLength", INT_C("5"));
+        const intersection = sequenceDatatypeRegistry.conjoinWithDRNegation(main, restriction);
+        assertTrue(intersection.hasCardinalityAtLeast(3));
+        assertFalse(intersection.hasCardinalityAtLeast(4));
+        const values = new Set<Constant>();
+        intersection.enumerateDataValues(values);
+        assertSequenceContainsAll(values, sourceURI.create("ab"), sourceURI.create("abc"), sourceURI.create("abcc"));
+
+});
+
+// src/test/java/org/semanticweb/HermiT/reasoner/AnyURITest.java:158
+sourceTest({"id":"org.semanticweb.HermiT.reasoner.AnyURITest#testComplement3()","file":"src/test/java/org/semanticweb/HermiT/reasoner/AnyURITest.java","startLine":158,"endLine":164,"sha256":"2e1278927003f658e29b6495ab2680cc06f3ce8786756572aad7ffb59ca6a85f","assertions":2,"configuration":{"throwInconsistentOntologyException":false}}, () => {
+        const main = anyURISubset();
+        const restriction = anyURIRestriction("xsd:minLength", INT_C("5"));
+        const intersection = sequenceDatatypeRegistry.conjoinWithDRNegation(main, restriction);
+        assertFalse(intersection.containsDataValue(sourceURI.create("abcde")));
+        assertTrue(intersection.containsDataValue(sourceURI.create("abcd")));
+
+});
+
+// src/test/java/org/semanticweb/HermiT/reasoner/AnyURITest.java:166
+sourceTest({"id":"org.semanticweb.HermiT.reasoner.AnyURITest#testComplement4()","file":"src/test/java/org/semanticweb/HermiT/reasoner/AnyURITest.java","startLine":166,"endLine":172,"sha256":"961e479a3d51c5a9a0c7c5b9c2a7ddd73a8358588155c4e876399a93d181d6b6","assertions":2,"configuration":{"throwInconsistentOntologyException":false}}, () => {
+        const main = anyURISubset("xsd:pattern", STR_C("a+"));
+        const restriction = anyURIRestriction("xsd:minLength", INT_C("5"));
+        const intersection = sequenceDatatypeRegistry.conjoinWithDRNegation(main, restriction);
+        assertFalse(intersection.containsDataValue(sourceURI.create("aaaaa")));
+        assertTrue(intersection.containsDataValue(sourceURI.create("aaaa")));
 
 });

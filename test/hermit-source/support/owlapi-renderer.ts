@@ -5,11 +5,11 @@
 import {AdapterNotSupportedError,EngineContractMismatchError} from './model-factory.ts';
 type Value=Record<string,unknown>;
 type Component=string|number|Value|Component[];
-const typeIndexes:Record<string,number>={OWLClass:1001,ObjectProperty:1002,ObjectInverseOf:1003,DataProperty:1004,NamedIndividual:1005,
+const typeIndexes:Record<string,number>={OWLClass:1001,ObjectProperty:1002,ObjectInverseOf:1003,DataProperty:1004,NamedIndividual:1005,AnnotationProperty:1006,
   ObjectIntersectionOf:3001,ObjectUnionOf:3002,ObjectComplementOf:3003,ObjectOneOf:3004,ObjectSomeValuesFrom:3005,ObjectAllValuesFrom:3006,ObjectHasValue:3007,ObjectMinCardinality:3008,ObjectExactCardinality:3009,ObjectMaxCardinality:3010,ObjectHasSelf:3011,
   DataSomeValuesFrom:3012,DataAllValuesFrom:3013,DataHasValue:3014,DataMinCardinality:3015,DataExactCardinality:3016,DataMaxCardinality:3017,
-  Datatype:4001,DataComplementOf:4002,DataOneOf:4003,DataIntersectionOf:4004,DataUnionOf:4005,OWLLiteral:4008};
-const entities=new Set(['OWLClass','ObjectProperty','DataProperty','NamedIndividual','Datatype']);
+  Datatype:4001,DataComplementOf:4002,DataOneOf:4003,DataIntersectionOf:4004,DataUnionOf:4005,DatatypeRestriction:4006,OWLLiteral:4008};
+const entities=new Set(['OWLClass','ObjectProperty','DataProperty','NamedIndividual','Datatype','AnnotationProperty']);
 const nary=new Set(['ObjectIntersectionOf','ObjectUnionOf','ObjectOneOf','DataOneOf','DataIntersectionOf','DataUnionOf']);
 const cardinalities=new Set(['ObjectMinCardinality','ObjectExactCardinality','ObjectMaxCardinality','DataMinCardinality','DataExactCardinality','DataMaxCardinality']);
 const binary=new Set(['ObjectSomeValuesFrom','ObjectAllValuesFrom','DataSomeValuesFrom','DataAllValuesFrom']);
@@ -61,6 +61,7 @@ function components(value:Value):Component[]{
   const type=kind(value);
   if(entities.has(type))return [{iriComponent:text(value.iri)}];
   if(type==='OWLLiteral')return [datatype(value),text(value.lexicalValue),typeof value.lang==='string'?value.lang:''];
+  if(type==='DatatypeRestriction')return [object(value.datatype),facetValues(value).map(facet=>[facetOrder(text(facet.facet)),object(facet.value)])];
   if(nary.has(type))return [ordered(list(value.operands))];
   if(type==='ObjectComplementOf'||type==='DataComplementOf')return [object(value.operand)];
   if(type==='ObjectInverseOf'||type==='ObjectHasSelf')return [object(value.property)];
@@ -71,6 +72,9 @@ function components(value:Value):Component[]{
   }
   throw new AdapterNotSupportedError('unported OWLAPI comparison '+type);
 }
+const facets=['length','minLength','maxLength','pattern','minInclusive','minExclusive','maxInclusive','maxExclusive','totalDigits','fractionDigits','langRange'];
+function facetOrder(value:string):number{const index=facets.findIndex(name=>value===(name==='langRange'?prefixes.rdf:prefixes.xsd)+name);if(index<0)throw new AdapterNotSupportedError('Unknown OWL facet '+value);return index;}
+function facetValues(value:Value):Value[]{return list(value.facetRestrictions).slice().sort((a,b)=>facetOrder(text(a.facet))-facetOrder(text(b.facet))||compareOwlApiObjects(a.value,b.value));}
 function compareComponent(a:Component,b:Component):number {
   if(Array.isArray(a)&&Array.isArray(b)){
     for(let index=0;index<Math.min(a.length,b.length);index++){const left=a[index],right=b[index];if(left===undefined||right===undefined)throw new EngineContractMismatchError('OWL comparison component missing');const difference=compareComponent(left,right);if(difference)return difference;}
@@ -95,6 +99,7 @@ function ordered(values:Value[]):Value[]{
 export function owlApiObjectText(input:unknown):string {
   const value=object(input),type=kind(value);
   if(entities.has(type))return iri(text(value.iri));
+  if(type==='DatatypeRestriction')return 'DatatypeRestriction('+owlApiObjectText(value.datatype)+facetValues(value).map(facet=>' facetRestriction('+['length','minLength','maxLength','pattern','>=','>','<=','<','totalDigits','fractionDigits','langRange'][facetOrder(text(facet.facet))]+' '+owlApiObjectText(facet.value)+')').join('')+')';
   if(type==='OWLLiteral'){
     const lexical=text(value.lexicalValue).replace(/\\/g,'\\\\').replace(/"/g,'\\"'),dt=datatype(value);
     if(dt.iri===prefixes.rdf+'PlainLiteral'||dt.iri===prefixes.rdf+'langString')return '"'+lexical+'"'+(value.lang?'@'+text(value.lang):'');
@@ -111,6 +116,10 @@ export function owlApiObjectText(input:unknown):string {
 export function owlApiAxiomText(input:unknown):string {
   const value=object(input),type=text(value.axiomType);
   switch(type){
+    case 'EquivalentClasses':case 'DisjointClasses':return type+'('+ordered(list(value.classExpressions)).map(owlApiObjectText).join(' ')+')';
+    case 'DisjointUnion':return type+'('+owlApiObjectText(value.owlClass??value.definedClass)+' '+ordered(list(value.classExpressions)).map(owlApiObjectText).join(' ')+')';
+    case 'ObjectPropertyDomain':case 'DataPropertyDomain':return type+'('+owlApiObjectText(value.property)+' '+owlApiObjectText(value.domain)+')';
+    case 'ObjectPropertyRange':case 'DataPropertyRange':return type+'('+owlApiObjectText(value.property)+' '+owlApiObjectText(value.range)+')';
     case 'SubClassOf':return type+'('+owlApiObjectText(value.subClass)+' '+owlApiObjectText(value.superClass)+')';
     case 'SubObjectPropertyOf':case 'SubDataPropertyOf':return type+'('+owlApiObjectText(value.subProperty)+' '+owlApiObjectText(value.superProperty)+')';
     case 'HasKey':{

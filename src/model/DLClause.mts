@@ -1,3 +1,4 @@
+import {atomInterningKey} from './Atom.mjs';
 // ---------------------------------------------------------------------------
 // model/DLClause.mts — the rule form the whole calculus runs on.
 //
@@ -15,7 +16,7 @@
 
 import {TERM_KIND, createVariable} from './Term.mjs';
 import type {Variable} from './Term.mjs';
-import {AtomicConcept, AtomicRole, AnnotatedEquality, LiteralDataRange, AtomicNegationDataRange,
+import {AtomicConcept, AtomicNegationConcept, AtomicRole, InverseRole, AnnotatedEquality, AtLeastConcept, AtLeastDataRange, Equality, INTERNAL_NAMED, NodeIDLessEqualThan, NodeIDsAscendingOrEqual, LiteralDataRange, AtomicNegationDataRange,
   DatatypeRestriction, InternalDatatype, ConstantEnumeration} from './DLPredicate.mjs';
 import type {Predicate, DataRange} from './DLPredicate.mjs';
 import {createAtom} from './Atom.mjs';
@@ -31,8 +32,8 @@ export class DLClause {
 
   getHeadLength() { return this.headAtoms.length; }
   getBodyLength() { return this.bodyAtoms.length; }
-  getHeadAtom(i: number) { return this.headAtoms[i]; }
-  getBodyAtom(i: number) { return this.bodyAtoms[i]; }
+  getHeadAtom(i: number):Atom { const atom=this.headAtoms[i];if(atom===undefined)throw new RangeError('Unknown clause head atom');return atom; }
+  getBodyAtom(i: number):Atom { const atom=this.bodyAtoms[i];if(atom===undefined)throw new RangeError('Unknown clause body atom');return atom; }
 
   /**
    * DL-safety: add a guarding body atom for every head variable that does not
@@ -63,6 +64,25 @@ export class DLClause {
   }
 
   // ---- recognisers (used by classification & the tableau) -------------------
+
+  /** Source GCI classification used by validated blocking; keys/role inclusions are separate. */
+  isGeneralConceptInclusion(): boolean {
+    if (this.headAtoms.length === 0) {
+      if (this.bodyAtoms.length === 2 && this.bodyAtoms.every(atom => atom.getArity() === 2)) return false;
+      if (this.bodyAtoms.some(atom => atom.getArity() !== 1 || !isDataRangePredicate(atom.dlPredicate))) return true;
+    }
+    for (const atom of this.headAtoms) {
+      const predicate = atom.dlPredicate;
+      if (predicate instanceof AtLeastConcept || predicate instanceof AtLeastDataRange
+        || predicate instanceof AtomicConcept || predicate instanceof AtomicNegationConcept
+        || predicate instanceof AnnotatedEquality || predicate instanceof NodeIDLessEqualThan
+        || predicate instanceof NodeIDsAscendingOrEqual) return true;
+      if (predicate instanceof Equality && this.bodyAtoms.some(body => body.getArity() === 1 && body.dlPredicate === INTERNAL_NAMED)) return false;
+      if (isDataRangePredicate(predicate)) return this.bodyAtoms.some(body => body.getArity() === 2);
+      if (predicate instanceof AtomicRole || predicate instanceof InverseRole) return false;
+    }
+    return false;
+  }
 
   /** A(X) → B(X) — the cheap "told subsumer" form. */
   // Exact array-length and atom-arity checks justify the bounded index assertions below.
@@ -170,7 +190,9 @@ export function isDataRangePredicate(p: Predicate): p is DataRange {
 const _clauses = new Map<string, DLClause>();
 
 function clauseKey(headAtoms: readonly Atom[], bodyAtoms: readonly Atom[]): string {
-  return `${headAtoms.map(a => a.toString()).join('v')}:-${bodyAtoms.map(a => a.toString()).join('^')}`;
+  const graph=[...headAtoms,...bodyAtoms].some(atom=>atom.dlPredicate.kind==='DescriptionGraph'||atom.dlPredicate.kind==='ExistsDescriptionGraph');
+  const key=(atom:Atom)=>graph?atomInterningKey(atom):atom.toString();
+  return `${headAtoms.map(key).join('v')}:-${bodyAtoms.map(key).join('^')}`;
 }
 
 /** Interned DLClause factory (mirrors DLClause.create). */

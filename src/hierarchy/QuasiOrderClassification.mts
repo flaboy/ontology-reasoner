@@ -58,7 +58,7 @@ export class QuasiOrderClassification {
         const freshIndividual = createAnonymousIndividual('fresh-individual');
         const nodesForIndividuals = new Map<Individual, ClassificationNode | null>([[freshIndividual, null]]);
         const isSubsumedBy = !self.tableau.isSatisfiable({
-          loadPermanentABox: true,
+          loadAdditionalABox: true,
           perTestPositiveFactsNoDependency: [createAtom(child, freshIndividual)],
           perTestNegativeFactsDummyDependency: [createAtom(parent, freshIndividual)],
           nodesForIndividuals,
@@ -205,7 +205,7 @@ export class QuasiOrderClassification {
     const freshIndividual = createAnonymousIndividual('fresh-individual');
     const nodesForIndividuals = new Map<Individual, ClassificationNode | null>([[freshIndividual, null]]);
     if (this.tableau.isSatisfiable({
-      loadPermanentABox: false,
+      loadAdditionalABox: false,
       perTestPositiveFactsNoDependency: [createAtom(concept, freshIndividual)],
       nodesForIndividuals,
       reasoningTaskDescription: this.getSatTestDescription(concept)
@@ -351,7 +351,7 @@ export class QuasiOrderClassification {
     }
     const nodesForIndividuals = new Map<Individual, ClassificationNode | null>([[freshIndividual, null]]);
     const isSubsumedBy = !this.tableau.isSatisfiable({
-      loadPermanentABox: false,
+      loadAdditionalABox: false,
       perTestPositiveFactsNoDependency: [subconceptAssertion],
       perTestNegativeFactsDummyDependency: superconceptAssertions,
       nodesForIndividuals,

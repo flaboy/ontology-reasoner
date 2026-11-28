@@ -166,7 +166,7 @@ show('isTransitive(hasAncestor)', reasoner.isTransitive(hasAncestor));
 show('isFunctional(hasBioMother)', reasoner.isFunctional(hasBioMother));
 show('isFunctional(hasChild)', reasoner.isFunctional(hasChild));
 show('hasAge values(sue)',
-  [...reasoner.getDataPropertyValues(sue, hasAge).getFlattened()]
+  [...reasoner.getDataPropertyValues(sue, hasAge)]
     .map((l) => `"${l.lexicalValue}"`).join(', '));
 
 // ---- entailment -----------------------------------------------------------

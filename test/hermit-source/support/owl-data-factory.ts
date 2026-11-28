@@ -1,3 +1,6 @@
+import {externalObjectProperty,externalClassExpression,externalDataRange,externalLiteral} from '../../../lib/owl/ExternalOntology.mjs';
+import * as E from '../../../lib/owl/OWLExpressions.mjs';
+import type {NormalizationAxiom} from '../../../lib/structural/normalization-model.mjs';
 // Test-only OWLAPI construction adapter; no reasoning or expected answers here.
 import { factory,AdapterNotSupportedError } from './model-factory.ts';
 import {sourceIRI} from './property-results.ts';
@@ -27,7 +30,44 @@ const direct={
   getOWLEquivalentClassesAxiom:{target:'equivalentClasses',arity:[],collection:true},getOWLDisjointClassesAxiom:{target:'disjointClasses',arity:[],collection:true},
   getOWLSameIndividualAxiom:{target:'sameIndividual',arity:[],collection:true},getOWLDifferentIndividualsAxiom:{target:'differentIndividuals',arity:[],collection:true}
 };
-export const dataFactoryMethods=new Set([...Object.keys(direct),'getOWLLiteral','getOWLDeclarationAxiom']);
+function dataProperty(value:unknown):E.OWLDataProperty{const iri=E.iriString(value);if(iri===null)throw new AdapterNotSupportedError('Data property IRI required');return E.dataProperty(iri);}
+type ObjectCharacteristic='FunctionalObjectProperty'|'InverseFunctionalObjectProperty'|'ReflexiveObjectProperty'|'IrreflexiveObjectProperty'|'SymmetricObjectProperty'|'AsymmetricObjectProperty'|'TransitiveObjectProperty';
+function characteristic<K extends ObjectCharacteristic>(axiomType:K,property:unknown):NormalizationAxiom<K>{return {axiomType,property:externalObjectProperty(property)};}
+function datatype(value:unknown):E.OWLDatatype{const range=externalDataRange(value);if(range.type!=='Datatype')throw new AdapterNotSupportedError('Named datatype required');return range;}
+function facet(value:unknown):E.FacetInput{
+ if(value===null||typeof value!=='object')throw new AdapterNotSupportedError('Facet restriction required');
+ const key:unknown=Reflect.get(value,'facet'),literal:unknown=Reflect.get(value,'value');
+ const iri=E.iriString(key);if(iri===null)throw new AdapterNotSupportedError('Facet IRI required');return {facet:iri,value:externalLiteral(literal)};
+}
+const propertyAxioms={
+ getOWLDisjointObjectPropertiesAxiom:(...values:unknown[]):NormalizationAxiom<'DisjointObjectProperties'>=>{const first=values[0],items=values.length===1&&(Array.isArray(first)||first instanceof Set)?[...first]:values;return {axiomType:'DisjointObjectProperties',properties:items.map(externalObjectProperty)};},
+ getOWLSubPropertyChainOfAxiom:(chain:Iterable<unknown>,superProperty:unknown):NormalizationAxiom<'SubObjectPropertyChainOf'>=>({axiomType:'SubObjectPropertyChainOf',propertyChain:[...chain].map(externalObjectProperty),superProperty:externalObjectProperty(superProperty)}),
+ getOWLSubObjectPropertyOfAxiom:(subProperty:unknown,superProperty:unknown):NormalizationAxiom<'SubObjectPropertyOf'>=>({axiomType:'SubObjectPropertyOf',subProperty:externalObjectProperty(subProperty),superProperty:externalObjectProperty(superProperty)}),
+ getOWLHasKeyAxiom:(expression:unknown,...values:unknown[]):NormalizationAxiom<'HasKey'>=>{
+  const first=values[0],properties:readonly unknown[]=values.length===1&&(Array.isArray(first)||first instanceof Set)?[...first]:values;
+  return {axiomType:'HasKey',classExpression:externalClassExpression(expression),propertyExpressions:properties.map(value=>E.isDataProperty(value)?dataProperty(value):externalObjectProperty(value))};
+ },
+ getOWLFacetRestriction:(key:unknown,value:unknown):E.FacetInput=>{const iri=E.iriString(key);if(iri===null)throw new AdapterNotSupportedError('Facet IRI required');return {facet:iri,value:externalLiteral(value)};},
+ getOWLDatatypeRestriction:(input:unknown,...values:unknown[]):E.OWLDatatypeRestriction=>{
+  const first=values[0],facets:readonly unknown[]=values.length===1&&(Array.isArray(first)||first instanceof Set)?[...first]:values;
+  return E.datatypeRestriction(datatype(input),facets.map(facet));
+ },
+ getOWLDatatypeDefinitionAxiom:(input:unknown,range:unknown):NormalizationAxiom<'DatatypeDefinition'>=>({axiomType:'DatatypeDefinition',datatype:datatype(input),dataRange:externalDataRange(range)}),
+
+ getOWLFunctionalObjectPropertyAxiom:(property:unknown)=>characteristic('FunctionalObjectProperty',property),
+ getOWLInverseFunctionalObjectPropertyAxiom:(property:unknown)=>characteristic('InverseFunctionalObjectProperty',property),
+ getOWLReflexiveObjectPropertyAxiom:(property:unknown)=>characteristic('ReflexiveObjectProperty',property),
+ getOWLIrreflexiveObjectPropertyAxiom:(property:unknown)=>characteristic('IrreflexiveObjectProperty',property),
+ getOWLSymmetricObjectPropertyAxiom:(property:unknown)=>characteristic('SymmetricObjectProperty',property),
+ getOWLAsymmetricObjectPropertyAxiom:(property:unknown)=>characteristic('AsymmetricObjectProperty',property),
+ getOWLTransitiveObjectPropertyAxiom:(property:unknown)=>characteristic('TransitiveObjectProperty',property),
+ getOWLFunctionalDataPropertyAxiom:(property:unknown):NormalizationAxiom<'FunctionalDataProperty'>=>({axiomType:'FunctionalDataProperty',property:dataProperty(property)}),
+ getOWLObjectPropertyDomainAxiom:(property:unknown,domain:unknown):NormalizationAxiom<'ObjectPropertyDomain'>=>({axiomType:'ObjectPropertyDomain',property:externalObjectProperty(property),domain:externalClassExpression(domain)}),
+ getOWLObjectPropertyRangeAxiom:(property:unknown,range:unknown):NormalizationAxiom<'ObjectPropertyRange'>=>({axiomType:'ObjectPropertyRange',property:externalObjectProperty(property),range:externalClassExpression(range)}),
+ getOWLDataPropertyDomainAxiom:(property:unknown,domain:unknown):NormalizationAxiom<'DataPropertyDomain'>=>({axiomType:'DataPropertyDomain',property:dataProperty(property),domain:externalClassExpression(domain)}),
+ getOWLDataPropertyRangeAxiom:(property:unknown,range:unknown):NormalizationAxiom<'DataPropertyRange'>=>({axiomType:'DataPropertyRange',property:dataProperty(property),range:externalDataRange(range)})
+};
+export const dataFactoryMethods=new Set([...Object.keys(direct),...Object.keys(propertyAxioms),'getOWLLiteral','getOWLDeclarationAxiom']);
 export const IRI=Object.assign(sourceIRI,{create:(value:string):string=>value});
 export const OWLManager={createOWLOntologyManager:()=>({getOWLDataFactory:()=>m_dataFactory})};
 function invokeDirect(key:keyof typeof direct,args:unknown[]):unknown {
@@ -37,6 +77,7 @@ function invokeDirect(key:keyof typeof direct,args:unknown[]):unknown {
  return factory(spec.target,...args);
 }
 export const m_dataFactory={
+ ...propertyAxioms,
  getOWLClass:(...args:unknown[]):unknown=>invokeDirect('getOWLClass',args),
  getOWLDatatype:(...args:unknown[]):unknown=>invokeDirect('getOWLDatatype',args),
  getOWLObjectProperty:(...args:unknown[]):unknown=>invokeDirect('getOWLObjectProperty',args),

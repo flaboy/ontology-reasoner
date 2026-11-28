@@ -1,3 +1,4 @@
+import type {ExistsDescriptionGraph} from '../model/DescriptionGraph.mjs';
 import type { MergingManager } from './MergingManager.mjs';
 import type { NominalIntroductionManager } from './NominalIntroductionManager.mjs';
 import { ExtensionTable } from './ExtensionTable.mjs';
@@ -14,7 +15,7 @@ export interface ExtensionManagerOwner extends ExtensionTableOwner {
   mergingManager: Pick<MergingManager, 'mergeNodes'>;
   nominalIntroduction: Pick<NominalIntroductionManager, 'canForgetAnnotation' | 'addAnnotatedEquality'> | null;
 }
-type ConceptPredicate = LiteralConcept | AtLeastConcept | AtLeastDataRange;
+type ConceptPredicate = LiteralConcept | AtLeastConcept | AtLeastDataRange | ExistsDescriptionGraph;
 type ExtensionTuple = readonly [] | GroundTuple;
 type AssertionArguments = [...Node[], DependencySet | null | undefined] | [...Node[], DependencySet | null | undefined, boolean];
 function populated(tuple: ExtensionTuple): tuple is GroundTuple { return tuple.length > 0; }
@@ -64,6 +65,8 @@ export class ExtensionManager {
   getExtensionTable(arity: 4): ExtensionTable<QuaternaryTuple>;
   getExtensionTable(arity: number): ExtensionTable;
   getExtensionTable(arity: number): ExtensionTable { return this._getTable(arity); }
+  getBinaryExtensionTable():ExtensionTable<BinaryTuple>{return this.binaryTable;}
+  getTernaryExtensionTable():ExtensionTable<TernaryTuple>{return this.ternaryTable;}
   getAllTables() { return [...this.tables.values()]; }
 
   // ---- clash state ----------------------------------------------------------

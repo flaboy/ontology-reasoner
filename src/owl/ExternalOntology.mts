@@ -141,20 +141,21 @@ export interface ExternalOntologyDocument extends OntologyDocument {
  getDataPropertiesInSignature():E.OWLDataProperty[];
  getIndividualsInSignature():E.Individual[];
 }
-function document(value:unknown):ExternalOntologyDocument {
+function document(value:unknown,cache=new Map<object,ExternalOntologyDocument>()):ExternalOntologyDocument {
+ if(value===null||typeof value!=='object')throw new TypeError('Ontology document object required');const existing=cache.get(value);if(existing)return existing;
  const axioms=items(call(value,'getAxioms')??get(value,'_axioms')).map(externalAxiom);
- const id=call(value,'getOntologyID')??get(value,'id');const ontologyIRI=id==null?null:iri(get(id,'ontologyIRI')??id);
+ const id=call(value,'getOntologyID')??get(value,'id');const ontologyIRI=id==null?null:typeof id==='object'&&'ontologyIRI'in id?id.ontologyIRI==null?null:iri(id.ontologyIRI):iri(id);
  const prefixes=new Map<string,string>();const raw=call(value,'getPrefixes')??get(value,'prefixes')??get(value,'_prefixes');
  const entries:Iterable<readonly [unknown,unknown]>=raw instanceof Map?raw.entries():raw!==null&&typeof raw==='object'?Object.entries(raw):[];
  for(const [key,val] of entries)if(typeof key==='string'&&typeof val==='string')prefixes.set(key,val);
  const signature=(name:string):unknown[]=>{const values=call(value,name);return values==null?[]:items(values);};
- return {prefixes,getAxioms:()=>axioms,getOntologyID:()=>ontologyIRI,
+ const result:ExternalOntologyDocument={prefixes,getAxioms:()=>axioms,getOntologyID:()=>ontologyIRI,getImportsClosure:()=>items(call(value,'getImportsClosure')??[]).map(imported=>document(imported,cache)),
  getClassesInSignature:()=>signature('getClassesInSignature').map(v=>E.owlClass(iri(v))),
  getObjectPropertiesInSignature:()=>signature('getObjectPropertiesInSignature').map(v=>E.objectProperty(iri(v))),
  getDataPropertiesInSignature:()=>signature('getDataPropertiesInSignature').map(dataProperty),
- getIndividualsInSignature:()=>signature('getIndividualsInSignature').map(externalIndividual)};
+ getIndividualsInSignature:()=>signature('getIndividualsInSignature').map(externalIndividual)};cache.set(value,result);return result;
 }
-export function externalOntology(value:unknown):ClausificationInput {return Array.isArray(value)?value.map(document):document(value);}
+export function externalOntology(value:unknown):ClausificationInput {const cache=new Map<object,ExternalOntologyDocument>();return Array.isArray(value)?value.map(item=>document(item,cache)):document(value,cache);}
 export interface ExternalOntologyLoader {loadFromFile(path:string):ExternalOntologyDocument;loadWithImports(path:string):ClausificationInput}
 export interface ExternalParserModule {
  readonly OntologyLoader:new()=>ExternalOntologyLoader;

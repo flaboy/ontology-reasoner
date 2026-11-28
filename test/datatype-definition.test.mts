@@ -170,20 +170,18 @@ test('REGRESSION: an undecidable negated range does not make an ontology inconsi
   const MyDT = E.datatype(EX + 'OddDT');
   const p = dp('pOdd');
   const i = ind('iOdd');
-  // A facet this port does not implement, on a datatype that DOES match the
-  // literal — so `checkFacetValue` returns `null` and membership is undecidable.
-  const unknownFacet = E.XSD_NS + 'unknownFacet';
+  // The explicit unsupported-datatype mode provides a genuine opaque range.
+  // Unsupported facets on known datatypes are input errors in HermiT.
+  const opaque = E.datatype(EX + 'OpaquePrimitive');
   const oneOf = E.dataOneOf([E.literal('red', E.IRI_XSD_STRING), E.literal('green', E.IRI_XSD_STRING)]);
 
   const build = () => createReasoner(ontology([
     declaration(MyDT), declaration(p), declaration(i),
-    datatypeDefinition(MyDT, E.datatypeRestriction(XS, [
-      { facet: unknownFacet, value: E.literal('1', E.XSD_NS + 'integer') }
-    ])),
+    datatypeDefinition(MyDT, opaque),
     dataPropertyRange(p, oneOf),
     dataPropertyRange(p, E.dataComplementOf(MyDT)),
     E.dataPropertyAssertion(p, i, E.literal('red', E.IRI_XSD_STRING))
-  ]));
+  ]), {ignoreUnsupportedDatatypes:true});
 
   const r = build();
   try {

@@ -1,3 +1,5 @@
+import {FixtureOntology} from './fixture-ontology.ts';
+import type {PrintWriter} from '../../../lib/cli/Writer.mjs';
 import type {Node,NodeSet} from '../../../lib/reasoner/Node.mjs';
 import * as library from '../../../lib/index.mjs';
 import type {Reasoner as NativeReasoner} from '../../../lib/reasoner/Reasoner.mjs';
@@ -19,7 +21,7 @@ export function factory(name:string,...args:unknown[]):unknown {
   if(typeof method!=='function')throw new AdapterNotSupportedError('missing model factory '+name);
   return Reflect.apply(method,library.E,args);
 }
-export function createModelReasoner(model:{getAxioms:()=>unknown[]},configuration:Record<string,string|boolean>={throwInconsistentOntologyException:false}):Reasoner {
+export function createModelReasoner(model:{getAxioms:()=>unknown[]},configuration:Record<string,string|boolean>={throwInconsistentOntologyException:false},runtime:ConfigurationOptions={}):Reasoner {
   const guarded=new Proxy(model,{get(target,key){
     const value:unknown=Reflect.get(target,key,target);
     if(typeof value!=='function'||!['getAxioms','getOntologyID'].includes(String(key)))return value;
@@ -28,7 +30,7 @@ export function createModelReasoner(model:{getAxioms:()=>unknown[]},configuratio
       catch(error){throw new AdapterNotSupportedError('fixture model callback '+String(key)+' failed',{cause:error});}
     };
   }});
-  try{const native:OntologyDocument={getAxioms:()=>guarded.getAxioms().map(externalAxiom),getOntologyID:()=>{const method:unknown=Reflect.get(guarded,'getOntologyID');if(typeof method!=='function')return null;const value:unknown=Reflect.apply(method,guarded,[]);if(value===null||value===undefined)return null;if(typeof value==='object'&&'ontologyIRI' in value)return iri(value.ontologyIRI);return iri(value);}};return new Reasoner(library.createReasoner(native,sourceConfiguration(configuration)));}catch(error){
+  try{const native:OntologyDocument={getAxioms:()=>{try{return (model instanceof FixtureOntology?model.getImportsClosure().flatMap(ontology=>ontology.getAxioms()):guarded.getAxioms()).map(externalAxiom);}catch(error){if(error instanceof AdapterNotSupportedError)throw error;throw new AdapterNotSupportedError('fixture axiom conversion failed',{cause:error});}},getOntologyID:()=>{const method:unknown=Reflect.get(guarded,'getOntologyID');if(typeof method!=='function')return null;const value:unknown=Reflect.apply(method,guarded,[]);if(value===null||value===undefined)return null;if(typeof value==='object'&&'ontologyIRI' in value)return value.ontologyIRI===null||value.ontologyIRI===undefined?null:iri(value.ontologyIRI);return iri(value);}};const result=new Reasoner(library.createReasoner(native,{...sourceConfiguration(configuration),...runtime}));if(model instanceof FixtureOntology)for(const ontology of model.getImportsClosure())result.releaseWith(ontology.addChangeListener(change=>result.applyChange(change)));return result;}catch(error){
     if(error instanceof AdapterNotSupportedError||error instanceof EngineContractMismatchError)throw error;
     throw new EngineRuntimeError(error);
   }
@@ -52,15 +54,24 @@ function sourceConfiguration(input:Readonly<Record<string,string|boolean>>):Conf
 }
 function named(value:unknown):library.OWLNamedIndividual {const individual=externalIndividual(value);if('nodeId' in individual)throw new AdapterNotSupportedError('named individual required');return individual;}
 export class Reasoner {
+ private readonly releases=new Set<()=>void>();
  readonly native:NativeReasoner;
  constructor(native:NativeReasoner){this.native=native;}
  answerQuery(queryAtoms:Atom[],answerTerms:ModelTerm[]):ModelTerm[][] {return this.native.answerQuery(queryAtoms,answerTerms);}
+ getDLOntology(){return this.native.getDLOntology();}
  isConsistent():boolean{return this.native.isConsistent();}
  isSatisfiable(expression:unknown):boolean{return this.native.isSatisfiable(externalClassExpression(expression));}
  isEntailed(axiom:unknown):boolean{if(Array.isArray(axiom)||axiom instanceof Set){const values:Iterable<unknown>=axiom;return this.native.isEntailed([...values].map(externalAxiom));}return this.native.isEntailed(externalAxiom(axiom));}
  hasType(individual:unknown,concept:unknown,direct:boolean):boolean{return this.native.hasType(externalIndividual(individual),externalClassExpression(concept),direct);}
+ printHierarchies(writer:PrintWriter,classes=true,objectProperties=true,dataProperties=true):void{this.native.printHierarchies(writer,classes,objectProperties,dataProperties);}
  classifyClasses(){return this.native.classifyClasses();}
- dispose():void {this.native.dispose();}
+ releaseWith(operation:()=>void):void{this.releases.add(operation);}
+ dispose():void {try{for(const release of this.releases)release();this.releases.clear();}finally{this.native.dispose();}}
+ getPrefixes(){return this.native.getPrefixes();}
+ getDisjointObjectProperties(property:unknown):ResultNodeSet{return nodeSetResult(this.native.getDisjointObjectProperties(externalObjectProperty(property)),externalObjectProperty);}
+ getObjectPropertyDomains(property:unknown,direct:boolean):ResultNodeSet{return nodeSetResult(this.native.getObjectPropertyDomains(externalObjectProperty(property),direct),namedClass);}
+ getObjectPropertyRanges(property:unknown,direct:boolean):ResultNodeSet{return nodeSetResult(this.native.getObjectPropertyRanges(externalObjectProperty(property),direct),namedClass);}
+ getDataPropertyDomains(property:unknown,direct:boolean):ResultNodeSet{return nodeSetResult(this.native.getDataPropertyDomains(dataProperty(property),direct),namedClass);}
  getSuperObjectProperties(property:unknown,direct:boolean):ResultNodeSet{return nodeSetResult(this.native.getSuperObjectProperties(externalObjectProperty(property),direct),externalObjectProperty);}
  getSubObjectProperties(property:unknown,direct:boolean):ResultNodeSet{return nodeSetResult(this.native.getSubObjectProperties(externalObjectProperty(property),direct),externalObjectProperty);}
  getEquivalentObjectProperties(property:unknown):ResultNode{return nodeResult(this.native.getEquivalentObjectProperties(externalObjectProperty(property)),externalObjectProperty);}
@@ -73,6 +84,8 @@ export class Reasoner {
  getDisjointClasses(expression:unknown):ResultNodeSet{return nodeSetResult(this.native.getDisjointClasses(externalClassExpression(expression)),namedClass);}
  getTypes(individual:unknown,direct:boolean):ResultNodeSet{return nodeSetResult(this.native.getTypes(externalIndividual(individual),direct),namedClass);}
  getDifferentIndividuals(individual:unknown):ResultNodeSet{return nodeSetResult(this.native.getDifferentIndividuals(named(individual)),named);}
+ getDataPropertyValues(individual:unknown,property:unknown):Set<library.OWLLiteral>{return this.native.getDataPropertyValues(named(individual),dataProperty(property));}
+ getObjectPropertyInstances(property:unknown):SourceIndividualMap{return new SourceIndividualMap(this.native.getObjectPropertyInstances(externalObjectProperty(property)));}
  getObjectPropertyValues(individual:unknown,property:unknown):ResultNodeSet{return nodeSetResult(this.native.getObjectPropertyValues(externalIndividual(individual),externalObjectProperty(property)),named);}
  getEquivalentClasses(expression:unknown):ResultNode{return nodeResult(this.native.getEquivalentClasses(externalClassExpression(expression)),namedClass);}
  getInverseObjectProperties(property:unknown):ResultNode{return nodeResult(this.native.getInverseObjectProperties(externalObjectProperty(property)),externalObjectProperty);}
@@ -96,3 +109,18 @@ const dataProperty=(value:unknown)=>library.E.dataProperty(iri(value));
 function namedClass(value:unknown):library.OWLClass {const expression=externalClassExpression(value);if(expression.type!=='OWLClass')throw new AdapterNotSupportedError('named class required');return expression;}
 
 export function sourceIndividualNode(node: Node<library.OWLNamedIndividual>): ResultNode { return nodeResult(node, named); }
+
+class SourceIndividualSet {
+ readonly #values:ReadonlySet<library.OWLNamedIndividual>;
+ constructor(values:ReadonlySet<library.OWLNamedIndividual>){this.#values=values;}
+ size():number{return this.#values.size;}
+ contains(value:unknown):boolean{return this.#values.has(named(value));}
+}
+export class SourceIndividualMap {
+ readonly #values:ReadonlyMap<library.OWLNamedIndividual,Set<library.OWLNamedIndividual>>;
+ constructor(values:ReadonlyMap<library.OWLNamedIndividual,Set<library.OWLNamedIndividual>>){this.#values=values;}
+ size():number{return this.#values.size;}
+ isEmpty():boolean{return this.#values.size===0;}
+ containsKey(value:unknown):boolean{return this.#values.has(named(value));}
+ get(value:unknown):SourceIndividualSet{const found=this.#values.get(named(value));if(found===undefined)throw new Error('Missing source map key');return new SourceIndividualSet(found);}
+}

@@ -1,4 +1,6 @@
-import { AnnotatedEquality } from '../model/DLPredicate.mjs';
+import {getStandardPrefixes} from '../Prefixes.mjs';
+import type {Prefixes} from '../Prefixes.mjs';
+import { AnnotatedEquality,Equality,InverseRole as RoleInverse,AtomicNegationConcept } from '../model/DLPredicate.mjs';
 import type { Predicate, InverseRole } from '../model/DLPredicate.mjs';
 import type { Node } from './Node.mjs';
 import type { DependencySet } from './DependencySet.mjs';
@@ -162,13 +164,20 @@ export class GroundDisjunction {
     throw new Error(`Unsupported disjunct arity ${arity} for ${pred}`);
   }
 
-  toString() {
+  toString(prefixes:Prefixes=getStandardPrefixes()) {
     const parts = [];
     for (let i = 0; i < this.getNumberOfDisjuncts(); i++) {
       const pred = this.getDLPredicate(i);
+      if(pred instanceof Equality){parts.push(`${this.getArgument(i,0).nodeID} == ${this.getArgument(i,1).nodeID}`);continue;}
+      if(pred instanceof AnnotatedEquality){
+        const role=pred.onRole instanceof RoleInverse?`inv(${prefixes.abbreviateIRI(pred.onRole.inverseRole.iri)})`:prefixes.abbreviateIRI(pred.onRole.iri);
+        const concept=pred.toConcept instanceof AtomicNegationConcept?`not(${prefixes.abbreviateIRI(pred.toConcept.atomicConcept.iri)})`:prefixes.abbreviateIRI(pred.toConcept.iri);
+        parts.push(`[${this.getArgument(i,0).nodeID} == ${this.getArgument(i,1).nodeID}]@atMost(${pred.cardinality} ${role} ${concept})(${this.getArgument(i,2).nodeID})`);continue;
+      }
       const args = [];
       for (let a = 0; a < pred.getArity(); a++) args.push(this.getArgument(i, a).nodeID);
-      parts.push(`${pred}(${args.join(',')})`);
+      const text='iri' in pred?prefixes.abbreviateIRI(pred.iri):pred instanceof AtomicNegationConcept?`not(${prefixes.abbreviateIRI(pred.atomicConcept.iri)})`:pred.toString();
+      parts.push(`${text}(${args.join(',')})`);
     }
     return parts.join(' v ');
   }

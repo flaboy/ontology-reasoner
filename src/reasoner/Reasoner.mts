@@ -1,3 +1,4 @@
+import type {DescriptionGraph} from '../model/DescriptionGraph.mjs';
 function isRoleChain(value:E.ObjectPropertyExpression|readonly E.ObjectPropertyExpression[]):value is readonly E.ObjectPropertyExpression[]{return Array.isArray(value);}
 import type {ReadonlyHierarchySet} from '../hierarchy/HierarchyNode.mjs';
 function isAxiomList(value:InputAxiom | readonly InputAxiom[]):value is readonly InputAxiom[] {return Array.isArray(value);}
@@ -97,9 +98,8 @@ import { Node, NodeSet, entityKey } from './Node.mjs';
 //     ported (see `../monitor/`); only the interactive `Debugger` is not, so
 //     DEBUGGER_* degrades to `CountingMonitor`.
 //   • `AncestorBlocking` IS ported, so `BLOCKING_STRATEGY_TYPE` is honoured.
-//     The *validated* blocking checkers and `BlockingSignatureCache` are not, so
-//     a core-blocking or cached-signature request degrades to `AnywhereBlocking`
-//     and warns through `configuration.warningMonitor`.
+//     Core strategies use live validated checkers; model signature caching is
+//     supported for exact strategies without nominals.
 //   • `getDataFactory()` IS ported (returns the `owl/OWLExpressions` factory
 //     module, our `OWLDataFactory` analogue — stateless, so shared). Conjunctive
 //     query answering goes through `../datalog/`.
@@ -300,7 +300,7 @@ class Reasoner {
 
   configuration: Configuration;
   rootOntology: ClausificationInput;
-  descriptionGraphs: Set<never>;
+  readonly descriptionGraphs: ReadonlySet<DescriptionGraph>;
   pendingChanges: AxiomChange[];
   interruptFlag: InterruptFlag;
   objectPropertyInclusionManager: ObjectPropertyInclusionManager | null;
@@ -326,10 +326,10 @@ class Reasoner {
    *        axioms, or an array of ontologies
    * @param {Configuration} [configuration]
    */
-  constructor(rootOntology: ClausificationInput, configuration?: Configuration | ConfigurationOptions) {
+  constructor(rootOntology: ClausificationInput, configuration?: Configuration | ConfigurationOptions,descriptionGraphs:Iterable<DescriptionGraph>=[]) {
     this.configuration = configuration instanceof Configuration ? configuration : new Configuration(configuration || {});
     this.rootOntology = rootOntology;
-    this.descriptionGraphs = new Set();
+    this.descriptionGraphs = new Set(descriptionGraphs);
 
     /** @type {Array<{axiom:object, isAdd:boolean}>} */
     this.pendingChanges = [];
@@ -415,7 +415,7 @@ class Reasoner {
     // Configuration by OWLClausification itself; `preprocessAndClausify` only
     // accepts `ontologyIRI` / `firstReplacementIndex` here.
     const clausifier = new OWLClausification(this.configuration);
-    const result = clausifier.preprocessAndClausify(this.rootOntology);
+    const result = clausifier.preprocessAndClausify(this.rootOntology,{descriptionGraphs:this.descriptionGraphs});
     this.objectPropertyInclusionManager = result.objectPropertyInclusionManager;
     this.dlOntology = result.dlOntology;
     this.createPrefixes();
@@ -741,7 +741,7 @@ class Reasoner {
    */
   canProcessPendingChangesIncrementally() : boolean {
     if (this.dlOntology === null) return false;
-    if (requireState(this.dlOntology,'dlOntology').hasNominals) return false;
+    if (requireState(this.dlOntology,'dlOntology').hasNominals||this.dlOntology.getAllDescriptionGraphs().size>0) return false;
 
     for (const change of this.pendingChanges) {
       const axiom = change.axiom;
@@ -1319,12 +1319,12 @@ class Reasoner {
         });
       }
     };
-    const extendedHierarchy = HierarchySearch.findPosition(
-      hierarchyRelation, queryAtomicConcept,
-      requireState(this.atomicConceptHierarchy,'atomicConceptHierarchy').getTopNode(),
-      requireState(this.atomicConceptHierarchy,'atomicConceptHierarchy').getBottomNode());
-    tableau.clearAdditionalDLOntology();
-    return extendedHierarchy;
+    try {
+      return HierarchySearch.findPosition(
+        hierarchyRelation, queryAtomicConcept,
+        requireState(this.atomicConceptHierarchy,'atomicConceptHierarchy').getTopNode(),
+        requireState(this.atomicConceptHierarchy,'atomicConceptHierarchy').getBottomNode());
+    } finally { tableau.clearAdditionalDLOntology(); }
   }
 
   // ---- object property inferences -------------------------------------------
@@ -2195,13 +2195,25 @@ class Reasoner {
 
     const negatedAssertionAxiom = E.classAssertion(E.objectComplementOf(type), individual);
     const tableau = this.getTableau(negatedAssertionAxiom);
-    const result = tableau.isSatisfiable({
-      loadPermanentABox: true,
-      loadAdditionalABox: true,
-      reasoningTaskDescription: `isInstanceOf(${individual}, ${type})`
-    });
-    tableau.clearAdditionalDLOntology();
-    return !result;
+    let satisfiable: boolean;
+    try {
+      satisfiable = tableau.isSatisfiable({
+        loadPermanentABox: true,
+        loadAdditionalABox: true,
+        reasoningTaskDescription: `isInstanceOf(${individual}, ${type})`
+      });
+    } finally { tableau.clearAdditionalDLOntology(); }
+    return !satisfiable && (!direct || !this._hasMoreSpecificNamedType(individual, this.getHierarchyNode(type)));
+  }
+
+  /** Direct instances exclude instances of any strict named subclass of the query. */
+  _hasMoreSpecificNamedType(individual: E.Individual, queryNode: HierarchyNode<P.AtomicConcept>): boolean {
+    const strictSubclasses = queryNode.getDescendantNodes();
+    strictSubclasses.delete(queryNode);
+    for (const directType of this.getDirectSuperConceptNodes(H_individual(individual))) {
+      if (strictSubclasses.has(directType)) return true;
+    }
+    return false;
   }
 
   /**
@@ -2216,9 +2228,11 @@ class Reasoner {
     this.checkPreConditions(classExpression);
     if (!this.isConsistent()) return new NodeSet<E.OWLNamedIndividual>(new Node<E.OWLNamedIndividual>(this.getAllNamedIndividuals()));
 
+    const queryNode = direct && !E.isNamedClass(classExpression) ? this.getHierarchyNode(classExpression) : null;
     const result = [];
     for (const individual of this.getAllNamedIndividuals()) {
-      if (this.hasType(individual, classExpression, direct)) result.push(H_individual(individual));
+      if (this.hasType(individual, classExpression, queryNode === null && direct)
+        && (queryNode === null || !this._hasMoreSpecificNamedType(individual, queryNode))) result.push(H_individual(individual));
     }
     return this.sortBySameAsIfNecessary(result);
   }
@@ -2308,8 +2322,8 @@ class Reasoner {
   }
 
   /** @returns {Map<*, Set<*>>} subject → objects */
-  getObjectPropertyInstances(property: E.ObjectPropertyExpression) {
-    const result = new Map();
+  getObjectPropertyInstances(property: E.ObjectPropertyExpression):Map<E.OWLNamedIndividual,Set<E.OWLNamedIndividual>> {
+    const result = new Map<E.OWLNamedIndividual,Set<E.OWLNamedIndividual>>();
     if (!this.isConsistent()) {
       const all = this.getAllNamedIndividuals();
       for (const individual of all) result.set(individual, new Set(all));
@@ -2333,15 +2347,16 @@ class Reasoner {
    * its sub-properties). Read straight off the clausified ABox, exactly as
    * HermiT does.
    *
-   * @returns {NodeSet} one node per literal
+   * OWLAPI returns syntactically distinct literals, not equivalence-class nodes.
    */
-  getDataPropertyValues(individual: E.OWLNamedIndividual, dataProperty: E.OWLDataProperty) {
-    if (!requireState(this.dlOntology,'dlOntology').hasDatatypes) return new NodeSet<E.OWLLiteral>();
+  getDataPropertyValues(individual: E.OWLNamedIndividual, dataProperty: E.OWLDataProperty):Set<E.OWLLiteral> {
+    this.checkPreConditions(individual,dataProperty);
+    if (!requireState(this.dlOntology,'dlOntology').hasDatatypes) return new Set<E.OWLLiteral>();
     const relevantDataProperties = this.getSubDataProperties(dataProperty, false).getFlattened();
     relevantDataProperties.add(dataProperty);
     const relevantIndividuals = this.getSameIndividuals(individual).getEntities();
 
-    const result = new NodeSet<E.OWLLiteral>();
+    const result = new Map<string,E.OWLLiteral>();
     for (const dp of relevantDataProperties) {
       if (E.isBottomDataProperty(dp)) continue;
       const atomicRole = H_dataProperty(dp);
@@ -2350,10 +2365,10 @@ class Reasoner {
       for (const ind of relevantIndividuals) {
         const constants = byIndividual.get(H_individual(ind));
         if (constants === undefined) continue;
-        for (const constant of constants) result.addNode(new Node<E.OWLLiteral>(constantToLiteral(constant)));
+        for (const constant of constants) {const literal=constantToLiteral(constant);result.set(E.structuralKey(literal),literal);}
       }
     }
-    return result;
+    return new Set(result.values());
   }
 
   hasDataPropertyRelationship(subject: E.Individual, dataProperty: E.OWLDataProperty, object: E.OWLLiteral) : boolean {
@@ -2481,10 +2496,9 @@ class Reasoner {
    *
    * Blocking selection is delegated to `createBlockingStrategy`, which mirrors
    * the three switches in HermiT's `createTableau`. `directBlockingType` and
-   * `blockingStrategyType` are honoured for every value except the two
-   * approximate core strategies, and `blockingSignatureCacheType` is not
-   * implemented; both degrade with a `configuration.warningMonitor` warning
-   * rather than silently ignoring the request.
+   * `blockingStrategyType` are honoured for exact strategies. Signature
+   * caching is implemented. The two core strategies retain an explicit
+   * warning/fallback until the rule validator and validated strategy are connected.
    */
   static createTableau(interruptFlag: InterruptFlag, configuration: Configuration, permanentDLOntology: DLOntology, additionalDLOntology: DLOntology | null, _prefixes: Prefixes | null) : Tableau {
     const hasInverseRoles = permanentDLOntology.hasInverseRoles
@@ -2855,12 +2869,12 @@ class Reasoner {
  * @param {Configuration|object} [configuration]
  * @param {{bufferChanges?:boolean}} [options]
  */
-function createReasoner(ontology: ClausificationInput, configuration?: Configuration | ConfigurationOptions, options: {bufferChanges?:boolean} = {}) {
+function createReasoner(ontology: ClausificationInput, configuration?: Configuration | ConfigurationOptions, options: {bufferChanges?:boolean;descriptionGraphs?:Iterable<DescriptionGraph>} = {}) {
   const config = configuration instanceof Configuration
     ? configuration.clone()
     : new Configuration(configuration || {});
   if (options.bufferChanges !== undefined) config.bufferChanges = options.bufferChanges;
-  return new Reasoner(ontology, config);
+  return new Reasoner(ontology, config,options.descriptionGraphs);
 }
 
 /** A non-buffering reasoner: every `applyChange` takes effect immediately. */

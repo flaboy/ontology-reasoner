@@ -641,7 +641,7 @@ test('OWLReasonerTest.testGetDataPropertyValues — the two rdf:PlainLiteral spe
     // :b — two assertions that must collapse to ONE.
     E.dataPropertyAssertion(d, b, SL('abc')),
     E.dataPropertyAssertion(d, b, E.literal('abc@', RDF_PL)),
-    // :c — three genuinely distinct numeric values (`1` and `01` differ lexically;
+    // :c — three syntactically distinct literals (`1` and `01` differ lexically;
     // `xsd:short` is a different datatype from `xsd:integer`).
     E.dataPropertyAssertion(d, ci, TL('1', 'integer')),
     E.dataPropertyAssertion(d, ci, TL('01', 'integer')),

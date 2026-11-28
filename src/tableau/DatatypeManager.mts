@@ -1,3 +1,6 @@
+import {dateTimeValue, dateTimeConjunction, enumerateDateTimes} from '../datatypes/DateTimeValueSpace.mjs';
+import {floatingConjunction,enumerateFloating} from '../datatypes/FloatingValueSpace.mjs';
+import {sequenceConjunction,enumerateSequence} from '../datatypes/SequenceValueSpace.mjs';
 import {numericConjunction,enumerateNumeric} from '../datatypes/ExactNumeric.mjs';
 import { LiteralDataRange, AtomicNegationDataRange, DatatypeRestriction, InternalDatatype, ConstantEnumeration, INEQUALITY, internAtomicNegationDataRange } from '../model/DLPredicate.mjs';
 import type { Predicate, DataRange, PositiveDataRange } from '../model/DLPredicate.mjs';
@@ -252,8 +255,11 @@ export class DatatypeManager {
         && negatives.every(p => !constantDefinitelySatisfies(c, p)));
     }
     const negatives=constraints.filter(c=>!c.positive).map(c=>c.predicate);
+    const temporal=dateTimeConjunction(positives,negatives);
     const numeric=numericConjunction(positives,negatives);
-    const space=numeric===null?enumerateFiniteSpace(positives):enumerateNumeric(numeric);
+    const sequence=sequenceConjunction(positives,negatives);
+    const floating=floatingConjunction(positives,negatives);
+    const space=temporal!==null?enumerateDateTimes(temporal):floating!==null?enumerateFloating(floating):sequence!==null?enumerateSequence(sequence):numeric===null?enumerateFiniteSpace(positives):enumerateNumeric(numeric);
     return space===null?null:space.filter(value=>positives.every(p=>constantSatisfies(value,p))&&negatives.every(p=>!constantDefinitelySatisfies(value,p)));
   }
 
@@ -287,13 +293,17 @@ export class DatatypeManager {
   }
 }
 
-// Only proven equality may reduce graph candidates. Generic parseValue still
-// loses temporal precision and does not decode binary/opaque value spaces.
-// Keeping their distinct spellings separate preserves an over-approximation.
+// Only established value equality may reduce graph candidates. Exact numerics,
+// text and decoded binary values are compared by their actual value spaces;
+// Unvalidated temporal families and opaque aliases retain separate candidates.
 function sameFiniteValue(left: Constant, right: Constant): boolean {
   if (left === right || (left.datatypeIRI === right.datatypeIRI && left.lexicalValue === right.lexicalValue)) return true;
   const group = groupOf(left.datatypeIRI);
-  return (group === GROUP.NUMERIC || group === GROUP.BOOLEAN)
+  if (group === GROUP.DATETIME) {
+    const a = dateTimeValue(left), b = dateTimeValue(right);
+    if (a !== null && b !== null) return constantsEqual(left, right);
+  }
+  return (group === GROUP.NUMERIC || group === GROUP.BOOLEAN || group === GROUP.BINARY || group === GROUP.STRING)
     && group === groupOf(right.datatypeIRI) && constantsEqual(left, right);
 }
 

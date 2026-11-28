@@ -1,5 +1,5 @@
 import type {Tableau} from '../tableau/Tableau.mjs';
-import type {Node} from '../tableau/Node.mjs';
+import type {Node,ExistentialRestriction} from '../tableau/Node.mjs';
 import type {BranchingPoint} from '../tableau/BranchingPoint.mjs';
 import type {GroundDisjunction} from '../tableau/GroundDisjunction.mjs';
 import type {GroundTuple} from '../tableau/ExtensionTable.mjs';
@@ -9,8 +9,7 @@ import type {GroundTuple} from '../tableau/ExtensionTable.mjs';
 //
 // Mirrors org.semanticweb.HermiT.monitor.TableauMonitorAdapter, restricted to
 // the subset of hooks this port's `Tableau` actually fires. HermiT's interface
-// has ~52 methods; several belong to features that are not ported (validated
-// blocking, description graphs, the DL-clause evaluator's per-match hooks, the
+// has ~52 methods; several belong to features that are not ported (the DL-clause evaluator's per-match hooks, the
 // interactive debugger). `Tableau` guards every call with
 // `typeof monitor.<hook> === 'function'`, so a monitor only needs the hooks it
 // uses — this adapter supplies all of them as no-ops so subclasses can override
@@ -43,6 +42,8 @@ class TableauMonitorAdapter {
   saturateFinished(_modelFound: boolean) {}
   iterationStarted() {}
   iterationFinished() {}
+  blockingValidationStarted() {}
+  blockingValidationFinished(_invalidBlocks: number) {}
 
   // ---- extension table ------------------------------------------------------
   tupleAdded(_tuple: GroundTuple) {}
@@ -66,6 +67,14 @@ class TableauMonitorAdapter {
   processGroundDisjunctionFinished(_groundDisjunction: GroundDisjunction) {}
   disjunctProcessingStarted(_groundDisjunction: GroundDisjunction, _disjunct: number) {}
   disjunctProcessingFinished(_groundDisjunction: GroundDisjunction, _disjunct: number) {}
+  descriptionGraphCheckingStarted(_graphIndex1:number,_tupleIndex1:number,_position1:number,_graphIndex2:number,_tupleIndex2:number,_position2:number):void {}
+  descriptionGraphCheckingFinished(_graphIndex1:number,_tupleIndex1:number,_position1:number,_graphIndex2:number,_tupleIndex2:number,_position2:number):void {}
+  mergeFactStarted(_mergeFrom:Node,_mergeInto:Node,_sourceTuple:GroundTuple,_targetTuple:GroundTuple):void {}
+  mergeFactFinished(_mergeFrom:Node,_mergeInto:Node,_sourceTuple:GroundTuple,_targetTuple:GroundTuple):void {}
+  existentialExpansionStarted(_existential:ExistentialRestriction,_node:Node):void {}
+  existentialExpansionFinished(_existential:ExistentialRestriction,_node:Node):void {}
+  existentialSatisfied(_existential:ExistentialRestriction,_node:Node):void {}
+
 }
 
 export {TableauMonitorAdapter};

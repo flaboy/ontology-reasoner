@@ -1,5 +1,8 @@
+import {dateTimeValue, dateTimeMembership, dateTimeConjunction, enumerateDateTimes} from './DateTimeValueSpace.mjs';
+import {floatingValue as decodedFloatingValue,floatingMembership,floatingConjunction,emptyFloatingSpace,enumerateFloating} from './FloatingValueSpace.mjs';
+import {sequenceValue,sequenceKind,sequenceMembership,sequenceConjunction,emptySequenceSpace,enumerateSequence} from './SequenceValueSpace.mjs';
 import {parseExact, compareExact, exactMembership, exactRank, boundsOf, numericConjunction, enumerateNumeric, numericPredicate} from './ExactNumeric.mjs';
-import { LiteralDataRange, AtomicNegationDataRange, DatatypeRestriction, ConstantEnumeration, InternalDatatype, IRI_LITERAL, XSD } from '../model/DLPredicate.mjs';
+import { LiteralDataRange, AtomicNegationDataRange, DatatypeRestriction, ConstantEnumeration, InternalDatatype, IRI_LITERAL, XSD, RDF } from '../model/DLPredicate.mjs';
 import type { DataRange, PositiveDataRange } from '../model/DLPredicate.mjs';
 import { Constant } from '../model/Term.mjs';
 import { GROUP, groupOf, IRI_ANONYMOUS_CONSTANTS } from './datatype-groups.mjs';
@@ -30,6 +33,9 @@ export function datatypesDisjoint(iri1: string, iri2: string): boolean {
   if (iri1 === iri2) return false;
   if (iri1 === IRI_LITERAL || iri2 === IRI_LITERAL) return false;
   const g1 = groupOf(iri1), g2 = groupOf(iri2);
+  const kind1=sequenceKind(iri1),kind2=sequenceKind(iri2);
+  if(kind1!==null&&kind2!==null&&kind1!==kind2)return true;
+  if((iri1===RDF+'XMLLiteral'&&kind2!==null)||(iri2===RDF+'XMLLiteral'&&kind1!==null))return true;
   if(g1===GROUP.NUMERIC&&g2===GROUP.NUMERIC){
     const family=(iri:string)=>exactRank(iri)!==null?'exact':iri;
     return family(iri1)!==family(iri2);
@@ -66,17 +72,13 @@ export function parseValue(constant: Constant): ParsedDatatypeValue {
  * Are two constants the same value? (Cross-datatype numeric equality:
  * "5"^^xsd:integer ≡ "5.0"^^xsd:decimal.)
  */
-function floatingValue(constant: Constant): number {
-  const lexical = constant.lexicalValue.trim();
-  const value = lexical === 'INF' || lexical === '+INF' ? Infinity : lexical === '-INF' ? -Infinity : Number(lexical);
-  return constant.datatypeIRI === XSD + 'float' ? Math.fround(value) : value;
-}
-
 export function constantsEqual(c1: Constant, c2: Constant): boolean {
   if (c1 === c2) return true;
   if (c1.datatypeIRI === c2.datatypeIRI && c1.lexicalValue === c2.lexicalValue) return true;
   const g1 = groupOf(c1.datatypeIRI), g2 = groupOf(c2.datatypeIRI);
   if (g1 !== g2) return false;
+  const seq1=sequenceValue(c1),seq2=sequenceValue(c2);
+  if(seq1!==null||seq2!==null)return seq1!==null&&seq2!==null&&seq1.kind===seq2.kind&&seq1.word===seq2.word;
   if (g1 === GROUP.NUMERIC) {
     const exact1=parseExact(c1.lexicalValue,c1.datatypeIRI??''),exact2=parseExact(c2.lexicalValue,c2.datatypeIRI??'');
     if(exact1!==null&&exact2!==null)return compareExact(exact1,exact2)===0;
@@ -84,8 +86,16 @@ export function constantsEqual(c1: Constant, c2: Constant): boolean {
     const floating2 = c2.datatypeIRI === XSD + 'float' || c2.datatypeIRI === XSD + 'double';
     // Separate HermiT datatype handlers have disjoint value spaces. Java's
     // Float/Double.equals distinguishes signed zero and canonicalizes NaN.
-    if (floating1 || floating2) return c1.datatypeIRI === c2.datatypeIRI && Object.is(floatingValue(c1), floatingValue(c2));
+    if (floating1 || floating2) return c1.datatypeIRI === c2.datatypeIRI && decodedFloatingValue(c1)!==null&&decodedFloatingValue(c2)!==null&&Object.is(decodedFloatingValue(c1)?.value,decodedFloatingValue(c2)?.value);
     return false;
+  }
+  if (g1 === GROUP.DATETIME) {
+    const left = dateTimeValue(c1), right = dateTimeValue(c2);
+    if (left !== null && right !== null) {
+      if (left.offset !== right.offset || compareExact(left.timeline, right.timeline) !== 0) return false;
+      // XSD 1.1 normalizes end-of-day spellings; lexical metadata adds no identity.
+      return true;
+    }
   }
   return parseValue(c1) === parseValue(c2);
 }
@@ -164,10 +174,14 @@ function guessFacetDatatype(datatypeIRI: string): string {
  * @returns {boolean|null}
  */
 export function constantMembership(c: Constant, p: DataRange): boolean | null {
+  if(!(p instanceof AtomicNegationDataRange)){const membership=dateTimeMembership(c,p);if(membership!==null)return membership;}
+  if(!(p instanceof AtomicNegationDataRange)){const membership=floatingMembership(c,p);if(membership!==null)return membership;}
+  if(!(p instanceof AtomicNegationDataRange)){const membership=sequenceMembership(c,p);if(membership!==null)return membership;}
   if (p instanceof LiteralDataRange) {
     if (p.isAlwaysTrue()) return true;
     if (!c.datatypeIRI) return p.iri === IRI_LITERAL;
     if (p.iri === c.datatypeIRI) return true;
+    if(groupOf(p.iri)===GROUP.OTHER)return null;
     const exact=parseExact(c.lexicalValue,c.datatypeIRI);
     if(exact!==null&&exactRank(p.iri)!==null)return exactMembership(exact,p.iri);
     // Numeric membership uses exact values; IEEE value spaces are separate.
@@ -332,6 +346,14 @@ export function checkConstraintsSatisfiable(constraints: readonly DataConstraint
   const exactSpace=numericConjunction(positives,negatives);
   if(exactSpace!==null&&exactSpace.length===0)return {satisfiable:false,explanation:'empty exact numeric value space'};
 
+  const temporalSpace=dateTimeConjunction(positives,negatives);
+  if(temporalSpace!==null&&temporalSpace.length===0)return {satisfiable:false,explanation:'empty date/time value space'};
+
+  const floatingSpace=floatingConjunction(positives,negatives);
+  if(floatingSpace!==null&&emptyFloatingSpace(floatingSpace))return {satisfiable:false,explanation:'empty IEEE floating value space'};
+  const sequenceSpace=sequenceConjunction(positives,negatives);
+  if(sequenceSpace!==null&&emptySequenceSpace(sequenceSpace))return {satisfiable:false,explanation:'empty sequence value space'};
+
   // 3. Positive enumeration: try each candidate against everything else.
   const enums = positives.filter(p => p instanceof ConstantEnumeration);
   const firstEnumeration = enums[0];
@@ -410,7 +432,7 @@ export function checkConstraintsSatisfiable(constraints: readonly DataConstraint
   //    generalisation. Undecidable negatives (`constantDefinitelySatisfies` →
   //    false) KEEP the candidate, so the over-approximation still errs towards
   //    "satisfiable" rather than inventing a clash.
-  const finiteSpace = enumerateFiniteSpace(positives);
+  const finiteSpace = temporalSpace !== null ? enumerateDateTimes(temporalSpace)?.filter(value => positives.every(predicate => constantSatisfies(value, predicate))) ?? null : enumerateFiniteSpace(positives);
   if (finiteSpace) {
     for (const c of finiteSpace) {
       if (negatives.every(p => !constantDefinitelySatisfies(c, p))) {
@@ -486,10 +508,16 @@ function isEmptyIntersection(ps: readonly DatatypeRestriction[]): boolean {
  * of the disjunction that introduced `defdata#0` is never forced.
  */
 export function enumerateFiniteSpace(positives: readonly PositiveDataRange[]): Constant[] | null {
+  const temporal = dateTimeConjunction(positives);
+  if (temporal !== null) return enumerateDateTimes(temporal)?.filter(value => positives.every(predicate => constantSatisfies(value, predicate))) ?? null;
   if (positives.some(predicate => datatypeIRIOf(predicate) === XSD + 'boolean')) {
     return ['false', 'true'].map(lexical => new Constant(lexical, XSD + 'boolean'))
       .filter(value => positives.every(predicate => constantSatisfies(value, predicate)));
   }
+  const floatingSpace=floatingConjunction(positives);
+  if(floatingSpace!==null)return enumerateFloating(floatingSpace)?.filter(value=>positives.every(predicate=>constantSatisfies(value,predicate)))??null;
+  const sequenceSpace=sequenceConjunction(positives);
+  if(sequenceSpace!==null)return enumerateSequence(sequenceSpace)?.filter(value=>positives.every(predicate=>constantSatisfies(value,predicate)))??null;
   const exactSpace=numericConjunction(positives);
   if(exactSpace!==null)return enumerateNumeric(exactSpace)?.filter(value=>positives.every(predicate=>constantSatisfies(value,predicate)))??null;
   return null;

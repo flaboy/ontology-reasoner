@@ -13,7 +13,8 @@ export type ClassificationBinaryEntry = ExtensionEntry<BinaryTuple>;
 export type ClassificationBinaryTable = Pick<ExtensionTable<BinaryTuple>, 'retrieve'>;
 export interface ClassificationExtensionManager { getExtensionTable(arity: 2): ClassificationBinaryTable }
 export interface ClassificationSatisfiabilityOptions {
-  readonly loadPermanentABox: boolean;
+  readonly loadPermanentABox?: boolean;
+  readonly loadAdditionalABox?: boolean;
   readonly perTestPositiveFactsNoDependency: readonly Atom[];
   readonly nodesForIndividuals?: Map<Individual, ClassificationNode | null>;
   readonly reasoningTaskDescription: string;
@@ -55,14 +56,14 @@ export class DeterministicClassification {
   classify(): Hierarchy<AtomicConcept> {
     if (!this.tableau.isDeterministic()) throw new Error('Internal error: DeterministicClassification can be used only with a deterministic tableau.');
     const fresh = createAnonymousIndividual('fresh-individual');
-    if (!this.tableau.isSatisfiable({loadPermanentABox: true, perTestPositiveFactsNoDependency: [createAtom(this.topElement, fresh)], reasoningTaskDescription: `isConceptSatisfiable(${this.topElement})`})) {
+    if (!this.tableau.isSatisfiable({loadAdditionalABox: true, perTestPositiveFactsNoDependency: [createAtom(this.topElement, fresh)], reasoningTaskDescription: `isConceptSatisfiable(${this.topElement})`})) {
       return Hierarchy.emptyHierarchy(this.elements, this.topElement, this.bottomElement);
     }
     const binaryTable = this.tableau.getExtensionManager().getExtensionTable(2), allSubsumers = new Map<AtomicConcept, GraphNode<AtomicConcept>>();
     for (const element of this.elements) {
       const nodesForIndividuals = new Map<Individual, ClassificationNode | null>([[fresh, null]]);
       let subsumers: Set<AtomicConcept>;
-      if (!this.tableau.isSatisfiable({loadPermanentABox: true, perTestPositiveFactsNoDependency: [createAtom(element, fresh)], nodesForIndividuals, reasoningTaskDescription: `isConceptSatisfiable(${element})`})) subsumers = new Set(this.elements);
+      if (!this.tableau.isSatisfiable({loadAdditionalABox: true, perTestPositiveFactsNoDependency: [createAtom(element, fresh)], nodesForIndividuals, reasoningTaskDescription: `isConceptSatisfiable(${element})`})) subsumers = new Set(this.elements);
       else {
         subsumers = new Set([this.topElement]);
         const root = nodesForIndividuals.get(fresh);

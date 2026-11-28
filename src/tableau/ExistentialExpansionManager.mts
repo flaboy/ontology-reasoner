@@ -194,7 +194,7 @@ export class ExistentialExpansionManager {
    * reuse the existing successor. If cardinality > 1 and the role is
    * functional, set a clash. Returns true if it handled the expansion.
    */
-  tryFunctionalExpansion(atLeast: ExistentialRestriction, forNode: Node): boolean {
+  tryFunctionalExpansion(atLeast: AtLeastConcept | AtLeastDataRange, forNode: Node): boolean {
     if (atLeast.number === 1) {
       const found = this._getFunctionalExpansionNode(atLeast.onRole, forNode);
       if (found) {
@@ -285,7 +285,7 @@ export class ExistentialExpansionManager {
   }
 
   /** Dispatch: functional reuse first, else create fresh successors. */
-  expand(atLeast: ExistentialRestriction, forNode: Node): void {
+  expand(atLeast: AtLeastConcept | AtLeastDataRange, forNode: Node): void {
     if (!this.tryFunctionalExpansion(atLeast, forNode)) {
       if (atLeast instanceof AtLeastConcept) this.doNormalExpansionConcept(atLeast, forNode);
       else this.doNormalExpansionDataRange(atLeast, forNode);

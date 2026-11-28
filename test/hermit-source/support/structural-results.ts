@@ -60,7 +60,7 @@ export function structuralClauses(model:SourceModel):string[]{
     const iri=required(individual.iri),index=iri.lastIndexOf('#');
     if(!engine.Prefixes.isInternalIRI(iri)&&index!==-1)(individual.isAnonymous?.()?anonymous:named).add(iri.slice(0,index+1));
   }
-  prefixes.declareInternalPrefixes(named,anonymous);prefixes.declareDefaultPrefix(model.getOntologyID().ontologyIRI+'#');
+  prefixes.declareInternalPrefixes(named,anonymous);const ontologyIRI=model.getOntologyID().ontologyIRI;if(ontologyIRI!==null)prefixes.declareDefaultPrefix(ontologyIRI+'#');
   const result:string[]=[];
   for(const clause of ontology.getDLClauses()){
     const head=orderedAtoms(Array.from({length:clause.getHeadLength()},(_,index)=>required(clause.getHeadAtom(index))),standard);

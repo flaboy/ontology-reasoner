@@ -1,11 +1,11 @@
 import {TableauMonitorAdapter} from './TableauMonitorAdapter.mjs';
 import type {TableauMonitor} from './TableauMonitorAdapter.mjs';
 import type {Tableau} from '../tableau/Tableau.mjs';
-import type {Node} from '../tableau/Node.mjs';
+import type {Node,ExistentialRestriction} from '../tableau/Node.mjs';
 import type {BranchingPoint} from '../tableau/BranchingPoint.mjs';
 import type {GroundDisjunction} from '../tableau/GroundDisjunction.mjs';
 import type {GroundTuple} from '../tableau/ExtensionTable.mjs';
-export const HOOK_NAMES = Object.freeze(['isSatisfiableStarted','isSatisfiableFinished','tableauCleared','saturateStarted','saturateFinished','iterationStarted','iterationFinished','tupleAdded','tupleRemoved','nodeCreated','pushBranchingPointStarted','pushBranchingPointFinished','startNextBranchingPointStarted','startNextBranchingPointFinished','backtrackToStarted','backtrackToFinished','groundDisjunctionDerived','processGroundDisjunctionStarted','groundDisjunctionSatisfied','processGroundDisjunctionFinished','disjunctProcessingStarted','disjunctProcessingFinished'] as const);
+export const HOOK_NAMES = Object.freeze(['isSatisfiableStarted','isSatisfiableFinished','tableauCleared','saturateStarted','saturateFinished','iterationStarted','iterationFinished','blockingValidationStarted','blockingValidationFinished','tupleAdded','tupleRemoved','nodeCreated','pushBranchingPointStarted','pushBranchingPointFinished','startNextBranchingPointStarted','startNextBranchingPointFinished','backtrackToStarted','backtrackToFinished','groundDisjunctionDerived','processGroundDisjunctionStarted','groundDisjunctionSatisfied','processGroundDisjunctionFinished','disjunctProcessingStarted','disjunctProcessingFinished','descriptionGraphCheckingStarted','descriptionGraphCheckingFinished','mergeFactStarted','mergeFactFinished','existentialExpansionStarted','existentialExpansionFinished','existentialSatisfied'] as const);
 export class TableauMonitorFork extends TableauMonitorAdapter {
   readonly first: TableauMonitor | null;
   readonly second: TableauMonitor | null;
@@ -33,5 +33,16 @@ export class TableauMonitorFork extends TableauMonitorAdapter {
   override processGroundDisjunctionFinished(groundDisjunction: GroundDisjunction): void {this.first?.processGroundDisjunctionFinished?.(groundDisjunction);this.second?.processGroundDisjunctionFinished?.(groundDisjunction);}
   override disjunctProcessingStarted(groundDisjunction: GroundDisjunction, disjunct: number): void {this.first?.disjunctProcessingStarted?.(groundDisjunction, disjunct);this.second?.disjunctProcessingStarted?.(groundDisjunction, disjunct);}
   override disjunctProcessingFinished(groundDisjunction: GroundDisjunction, disjunct: number): void {this.first?.disjunctProcessingFinished?.(groundDisjunction, disjunct);this.second?.disjunctProcessingFinished?.(groundDisjunction, disjunct);}
+  override blockingValidationStarted(): void {this.first?.blockingValidationStarted?.();this.second?.blockingValidationStarted?.();}
+  override blockingValidationFinished(invalidBlocks: number): void {this.first?.blockingValidationFinished?.(invalidBlocks);this.second?.blockingValidationFinished?.(invalidBlocks);}
+
+  override descriptionGraphCheckingStarted(graphIndex1:number,tupleIndex1:number,position1:number,graphIndex2:number,tupleIndex2:number,position2:number):void {this.first?.descriptionGraphCheckingStarted?.(graphIndex1,tupleIndex1,position1,graphIndex2,tupleIndex2,position2);this.second?.descriptionGraphCheckingStarted?.(graphIndex1,tupleIndex1,position1,graphIndex2,tupleIndex2,position2);}
+  override descriptionGraphCheckingFinished(graphIndex1:number,tupleIndex1:number,position1:number,graphIndex2:number,tupleIndex2:number,position2:number):void {this.first?.descriptionGraphCheckingFinished?.(graphIndex1,tupleIndex1,position1,graphIndex2,tupleIndex2,position2);this.second?.descriptionGraphCheckingFinished?.(graphIndex1,tupleIndex1,position1,graphIndex2,tupleIndex2,position2);}
+  override mergeFactStarted(mergeFrom:Node,mergeInto:Node,sourceTuple:GroundTuple,targetTuple:GroundTuple):void {this.first?.mergeFactStarted?.(mergeFrom,mergeInto,sourceTuple,targetTuple);this.second?.mergeFactStarted?.(mergeFrom,mergeInto,sourceTuple,targetTuple);}
+  override mergeFactFinished(mergeFrom:Node,mergeInto:Node,sourceTuple:GroundTuple,targetTuple:GroundTuple):void {this.first?.mergeFactFinished?.(mergeFrom,mergeInto,sourceTuple,targetTuple);this.second?.mergeFactFinished?.(mergeFrom,mergeInto,sourceTuple,targetTuple);}
+  override existentialExpansionStarted(existential:ExistentialRestriction,node:Node):void {this.first?.existentialExpansionStarted?.(existential,node);this.second?.existentialExpansionStarted?.(existential,node);}
+  override existentialExpansionFinished(existential:ExistentialRestriction,node:Node):void {this.first?.existentialExpansionFinished?.(existential,node);this.second?.existentialExpansionFinished?.(existential,node);}
+  override existentialSatisfied(existential:ExistentialRestriction,node:Node):void {this.first?.existentialSatisfied?.(existential,node);this.second?.existentialSatisfied?.(existential,node);}
+
 }
 export default {TableauMonitorFork,HOOK_NAMES};

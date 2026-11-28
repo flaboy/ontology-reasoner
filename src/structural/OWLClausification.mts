@@ -1,3 +1,7 @@
+import type {DescriptionGraph} from '../model/DescriptionGraph.mjs';
+import {validateDateTimeLiteral, validateDateTimeFacets} from '../datatypes/DateTimeValueSpace.mjs';
+import {validateFloatingLiteral,validateFloatingFacets} from '../datatypes/FloatingValueSpace.mjs';
+import {validateSequenceLiteral,validateSequenceFacets} from '../datatypes/SequenceValueSpace.mjs';
 import {parseExact,exactRank,OWL_REAL} from '../datatypes/ExactNumeric.mjs';
 
 // ---------------------------------------------------------------------------
@@ -56,6 +60,7 @@ export interface DataRangeConverterOptions extends ClausificationConfiguration {
   readonly allUnknownDatatypeRestrictions?: Set<P.DatatypeRestriction>;
 }
 export interface ClausificationOptions {
+  readonly descriptionGraphs?:Iterable<DescriptionGraph>;
   readonly ontologyIRI?: string | null;
   readonly firstReplacementIndex?: number;
 }
@@ -265,6 +270,9 @@ export class DataRangeConverter {
       if(!['minInclusive','minExclusive','maxInclusive','maxExclusive'].some(name=>facet.facetIRI===P.XSD+name))throw new TypeError('Unsupported exact numeric facet: '+facet.facetIRI);
       if(parseExact(facet.lexicalValue,facet.datatypeIRI??'')===null)throw new TypeError('Exact numeric facet requires an integer, decimal or rational bound');
     }
+    validateSequenceFacets(datatypeURI,facetDescriptors);
+    validateFloatingFacets(datatypeURI,facetDescriptors);
+    validateDateTimeFacets(datatypeURI,facetDescriptors);
     const datatype = P.internDatatypeRestriction(datatypeURI, facetDescriptors);
     if (!this._isSupportedDatatype(datatypeURI)) {
       if (!this.ignoreUnsupportedDatatypes) throw new UnsupportedDatatypeException(datatypeURI);
@@ -280,15 +288,15 @@ export class DataRangeConverter {
     try {
       if (lit.isRDFPlainLiteral && lit.isRDFPlainLiteral()) {
         // HermiT appends '@' + lang (empty when there is no language tag).
-        return createConstant(`${lit.lexicalValue}@${lit.lang || ''}`, E.IRI_RDF_PLAIN_LITERAL);
+        const constant=createConstant(`${lit.lexicalValue}@${lit.lang || ''}`,E.IRI_RDF_PLAIN_LITERAL);validateSequenceLiteral(constant);validateFloatingLiteral(constant);return constant;
       }
       const dtIri = E.iriString(lit.getDatatypeIRI());
       if (dtIri === E.IRI_RDF_PLAIN_LITERAL) {
-        return createConstant(`${lit.lexicalValue}@${lit.lang || ''}`, E.IRI_RDF_PLAIN_LITERAL);
+        const constant=createConstant(`${lit.lexicalValue}@${lit.lang || ''}`,E.IRI_RDF_PLAIN_LITERAL);validateSequenceLiteral(constant);validateFloatingLiteral(constant);return constant;
       }
       if (!this._isSupportedDatatype(dtIri)) throw new UnsupportedDatatypeException(dtIri);
       if(exactRank(dtIri)!==null&&(dtIri===OWL_REAL||parseExact(lit.lexicalValue,dtIri)===null))throw new TypeError('Malformed numeric literal: '+lit.lexicalValue+'^^'+dtIri);
-      return createConstant(lit.lexicalValue, dtIri);
+      const constant=createConstant(lit.lexicalValue,dtIri);validateSequenceLiteral(constant);validateFloatingLiteral(constant);validateDateTimeLiteral(constant);return constant;
     } catch (err) {
       if (err instanceof UnsupportedDatatypeException && this.ignoreUnsupportedDatatypes) {
         this._warn(`Ignoring unsupported datatype '${lit}'.`);
@@ -865,8 +873,12 @@ export class FactClausifier {
  * are not supported, so every object property in a rule is "non-graph" and the
  * graph/non-graph disambiguation loop collapses to a single pass.
  */
+function rulePropertyIRI(property:unknown):string{const iri=E.iriString(property);if(iri===null)throw new TypeError('Rule object property IRI required');return iri;}
+
 export class NormalizedRuleClausifier {
   readonly objectPropertiesOccurringInOWLAxioms: ReadonlySet<ObjectPropertyReference>;
+  readonly graphObjectProperties=new Set<string>();
+  readonly nonGraphObjectProperties=new Set<string>();
   readonly dataRangeConverter: DataRangeConverter;
   readonly dlClauses: Set<DLClause>;
   readonly headAtoms: Atom[] = [];
@@ -877,14 +889,26 @@ export class NormalizedRuleClausifier {
    * @param {DataRangeConverter} dataRangeConverter
    * @param {Set<object>} dlClauses
    */
-  constructor(objectPropertiesOccurringInOWLAxioms: ReadonlySet<ObjectPropertyReference>, dataRangeConverter: DataRangeConverter, dlClauses: Set<DLClause>) {
+  constructor(objectPropertiesOccurringInOWLAxioms: ReadonlySet<ObjectPropertyReference>, dataRangeConverter: DataRangeConverter, dlClauses: Set<DLClause>, descriptionGraphs:Iterable<DescriptionGraph>=[]) {
     this.objectPropertiesOccurringInOWLAxioms = objectPropertiesOccurringInOWLAxioms;
+    for(const property of objectPropertiesOccurringInOWLAxioms)this.nonGraphObjectProperties.add(rulePropertyIRI(property));
+    for(const graph of descriptionGraphs)for(let index=0;index<graph.getNumberOfEdges();index++)this.graphObjectProperties.add(graph.getEdge(index).atomicRole.iri);
+    for(const property of this.graphObjectProperties)if(this.nonGraphObjectProperties.has(property))throw new TypeError('Mixing graph and non-graph object properties is not supported.');
     this.dataRangeConverter = dataRangeConverter;
     this.dlClauses = dlClauses;
   }
 
   processRules(rules: Iterable<DisjunctiveRule>): void {
-    for (const rule of rules) this.clausify(rule, true);
+    const unprocessed=[...rules];let changed=true;
+    while(unprocessed.length&&changed){changed=false;for(let index=0;index<unprocessed.length;){
+      const rule=unprocessed[index]!;const properties=[...rule.body,...rule.head].flatMap(atom=>atom.type===SWRLAtomType.OBJECT_PROPERTY?[rulePropertyIRI(E.namedPropertyOf(atom.property))]:[]);
+      const graph=properties.some(property=>this.graphObjectProperties.has(property)),ordinary=properties.some(property=>this.nonGraphObjectProperties.has(property));
+      if(graph&&ordinary)throw new TypeError('A SWRL rule mixes graph and non-graph object properties, which is not supported.');
+      let undetermined=properties.some(property=>!this.graphObjectProperties.has(property)&&!this.nonGraphObjectProperties.has(property));
+      if(undetermined&&(graph||ordinary)){const target=graph?this.graphObjectProperties:this.nonGraphObjectProperties;for(const property of properties)target.add(property);undetermined=false;}
+      if(!undetermined){unprocessed.splice(index,1);this.clausify(rule,ordinary||properties.length===0);changed=true;}else index++;
+    }}
+    for(const rule of unprocessed)this.clausify(rule,true);
   }
 
   /**
@@ -988,13 +1012,12 @@ export class OWLClausification {
     const axioms = new OWLAxioms();
     const normalization = new OWLNormalization(axioms, options.firstReplacementIndex || 0);
 
-    // HermiT walks the import closure; protege-js's OntologyLoader already
-    // resolves imports into a single ontology when `loadWithImports` is used,
-    // so a single pass suffices. An array of ontologies is also accepted.
-    const ontologies = isOntologyArray(ontology)
-      ? ontology
-      : [ontology];
-    for (const o of ontologies) normalization.processOntology(o);
+    if(isInputArray(ontology)&&!isOntologyArray(ontology))normalization.processOntology(ontology);
+    else {
+      const roots=isOntologyArray(ontology)?ontology:[ontology],visited=new Set<OntologyDocument>();
+      const visit=(document:OntologyDocument):void=>{if(visited.has(document))return;visited.add(document);normalization.processOntology(document);for(const imported of document.getImportsClosure?.()??[])visit(imported);};
+      for(const root of roots)visit(root);
+    }
 
     const builtInPropertyManager = new BuiltInPropertyManager();
     builtInPropertyManager.axiomatizeBuiltInPropertiesAsNeeded(axioms);
@@ -1006,7 +1029,7 @@ export class OWLClausification {
     objectPropertyInclusionManager.rewriteAxioms(null, axioms, 0);
 
     const axiomsExpressivity = new OWLAxiomsExpressivity(axioms);
-    const dlOntology = this.clausify(ontologyIRI, axioms, axiomsExpressivity);
+    const dlOntology = this.clausify(ontologyIRI, axioms, axiomsExpressivity,options.descriptionGraphs);
 
     return { dlOntology, axioms, objectPropertyInclusionManager, expressivity: axiomsExpressivity };
   }
@@ -1018,7 +1041,8 @@ export class OWLClausification {
    * @param {OWLAxiomsExpressivity} axiomsExpressivity
    * @returns {DLOntology}
    */
-  clausify(ontologyIRI: string, axioms: OWLAxioms, axiomsExpressivity: OWLAxiomsExpressivity): DLOntology {
+  clausify(ontologyIRI: string, axioms: OWLAxioms, axiomsExpressivity: OWLAxiomsExpressivity,descriptionGraphs:Iterable<DescriptionGraph>=[]): DLOntology {
+    const graphs=[...descriptionGraphs];
     const dlClauses = new Set<DLClause>();
     const positiveFacts = new Set<Atom>();
     const negativeFacts = new Set<Atom>();
@@ -1152,10 +1176,12 @@ export class OWLClausification {
       atomicDataRoles.add(getAtomicRole(owlDataProperty));
     }
 
+    for(const graph of graphs)graph.produceStartDLClauses(dlClauses);
+
     // ---- SWRL rules ----
     if (axioms.rules.length > 0) {
       new NormalizedRuleClausifier(
-        axioms.objectPropertiesOccurringInOWLAxioms, dataRangeConverter, dlClauses
+        axioms.objectPropertiesOccurringInOWLAxioms, dataRangeConverter, dlClauses,graphs
       ).processRules(axioms.rules);
     }
 

@@ -1,3 +1,4 @@
+import type {DescriptionGraph,ExistsDescriptionGraph} from './DescriptionGraph.mjs';
 import type {Constant} from './Term.mjs';
 
 // ---------------------------------------------------------------------------
@@ -16,6 +17,8 @@ import type {Constant} from './Term.mjs';
 // ---------------------------------------------------------------------------
 
 export const PREDICATE_KIND = Object.freeze({
+  DESCRIPTION_GRAPH:'DescriptionGraph',
+  EXISTS_DESCRIPTION_GRAPH:'ExistsDescriptionGraph',
   ATOMIC_CONCEPT: 'AtomicConcept',
   ATOMIC_NEGATION_CONCEPT: 'AtomicNegationConcept',
   AT_LEAST_CONCEPT: 'AtLeastConcept',
@@ -40,7 +43,7 @@ export type LiteralConcept = AtomicConcept | AtomicNegationConcept;
 export type PositiveDataRange = LiteralDataRange | DatatypeRestriction | InternalDatatype | ConstantEnumeration;
 export type DataRange = PositiveDataRange | AtomicNegationDataRange;
 export type Role = AtomicRole | InverseRole;
-export type Predicate = LiteralConcept | AtLeastConcept | AtLeastDataRange | DataRange | Role |
+export type Predicate = DescriptionGraph | ExistsDescriptionGraph | LiteralConcept | AtLeastConcept | AtLeastDataRange | DataRange | Role |
   NegatedAtomicRole | Equality | Inequality | AnnotatedEquality | NodeIDLessEqualThan | NodeIDsAscendingOrEqual;
 export interface FacetRestriction {
   readonly facetIRI: string;

@@ -1,5 +1,5 @@
 // Translated from HermiT 94bdca96647789de51d9f8c47a20f4b0bb22d076; LGPL-3.0-or-later.
-// Each body preserves the source helper calls, values, statement order and assertions.
+// Inputs, expected values, conditions and assertion semantics follow the pinned source; Java runtime plumbing and diagnostics use typed TS adapters.
 import {sourceTest, loadReasonerWithAxioms, assertABoxSatisfiable, StringBuilder} from "../../../../../support/harness.ts";
 
 // src/test/java/org/semanticweb/HermiT/reasoner/ReasonerCoreBlockingTest.java:24
@@ -33,6 +33,12 @@ sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerCoreBlockingTest#testW
         // df.getOWLObjectComplementOf(p));
         // assertSatisfiable(desc,false);
         assertABoxSatisfiable(false);
+
+});
+
+// src/test/java/org/semanticweb/HermiT/reasoner/ReasonerCoreBlockingTest.java:55
+sourceTest({"id":"org.semanticweb.HermiT.reasoner.ReasonerCoreBlockingTest#testDependencyDisjunctionMergingBug()","file":"src/test/java/org/semanticweb/HermiT/reasoner/ReasonerCoreBlockingTest.java","startLine":55,"endLine":58,"sha256":"6052fd7f894ebaa069306a92272cc44af1e457e13c5f0df5085305d231caeed2","assertions":0,"configuration":{"throwInconsistentOntologyException":false,"blockingStrategyType":"SIMPLE_CORE","directBlockingType":"SINGLE","blockingSignatureCacheType":"NOT_CACHED"},"sourceEmpty":true}, () => {
+void 0;
 
 });
 

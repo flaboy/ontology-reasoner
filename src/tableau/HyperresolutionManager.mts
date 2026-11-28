@@ -17,6 +17,7 @@ import { Node } from './Node.mjs';
 export interface HyperresolutionTableau extends GroundDisjunctionTableau {
   readonly extensionManager: ExtensionManager;
   readonly termsToNodes?: ReadonlyMap<ModelTerm, Node> | null;
+  coreVariables?(clause: DLClause, variables: readonly Variable[], values: readonly (Node | null)[]): boolean[];
   addGroundDisjunction(disjunction: GroundDisjunction): void;
 }
 export type ValuesBuffer = (Node | null)[];
@@ -177,6 +178,7 @@ export class DLClauseEvaluator {
   readonly extensionManager: ExtensionManager;
   readonly bodyAtoms: readonly Atom[];
   readonly headClauses: readonly DLClause[];
+  readonly bodyDLClause: DLClause;
   readonly deltaAtom: Atom | null;
   readonly variables: Variable[];
   readonly variableIndex: Map<Variable, number>;
@@ -191,6 +193,7 @@ export class DLClauseEvaluator {
     this.tableau = tableau;
     this.extensionManager = tableau.extensionManager;
     this.bodyAtoms = swappedDLClause.bodyAtoms;
+    this.bodyDLClause = swappedDLClause;
     this.headClauses = headDLClauses;
     this.deltaAtom = this.bodyAtoms[0] ?? null;
 
@@ -344,6 +347,12 @@ export class DLClauseEvaluator {
     let dependencySet = PERMANENT;
     for (const ds of depSets) dependencySet = dependencySet.union(ds);
 
+    const core = this.tableau.coreVariables?.(this.bodyDLClause, this.variables, values) ?? values.map(() => true);
+    const isCore = (atom: Atom): boolean => {
+      if (atom.getArity() !== 1) return true;
+      const variable = atom.getArgumentVariable(0), index = variable === null ? undefined : this.variableIndex.get(variable);
+      return index === undefined ? true : core[index] === true;
+    };
     for (const clause of this.headClauses) {
       const headLength = clause.getHeadLength();
 
@@ -357,7 +366,7 @@ export class DLClauseEvaluator {
       if (headLength === 1) {
         const atom = _headAtom(clause, 0);
         const nodes = this._resolveArguments(atom, values);
-        if (nodes) this.extensionManager.addTuple([atom.dlPredicate, ...nodes], dependencySet, true);
+        if (nodes) this.extensionManager.addTuple([atom.dlPredicate, ...nodes], dependencySet, isCore(atom));
         if (this.extensionManager.containsClash()) return;
         continue;
       }
@@ -365,7 +374,7 @@ export class DLClauseEvaluator {
       // Disjunctive head: hand a GroundDisjunction to the Tableau, which will
       // branch on it. Skip if some disjunct already holds.
       const disjuncts: DisjunctShape[] = [];
-      const args: Node[] = [];
+      const args: Node[] = [], coreFlags: boolean[] = [];
       let complete = true;
       for (let i = 0; i < headLength; i++) {
         const atom = _headAtom(clause, i);
@@ -373,11 +382,12 @@ export class DLClauseEvaluator {
         if (!nodes) { complete = false; break; }
         const predicate = atom.dlPredicate;
         if (predicate instanceof InverseRole) throw new Error('Inverse role must be normalized before grounding disjunctions');
+        coreFlags.push(isCore(atom));
         disjuncts.push({ dlPredicate: predicate, arity: atom.getArity() });
         for (const n of nodes) args.push(n);
       }
       if (!complete) continue;
-      const groundDisjunction = new GroundDisjunction(getHeader(disjuncts), args, dependencySet);
+      const groundDisjunction = new GroundDisjunction(getHeader(disjuncts), args, dependencySet, coreFlags);
       if (!groundDisjunction.isSatisfied(this.tableau)) {
         this.tableau.addGroundDisjunction(groundDisjunction);
       }

@@ -22,9 +22,10 @@ export class RoleAutomaton {
   private readonly terminalStates = new Set<AutomatonState>();
   private readonly transitionsByKey = new Map<string, RoleTransition>();
   private readonly outgoing = new Map<AutomatonState, RoleTransition[]>();
+  private nextStateIndex=0;
 
   addState(initial = false, terminal = false): AutomatonState {
-    const state = new AutomatonState(this.allStates.size, initial, terminal);
+    const state = new AutomatonState(this.nextStateIndex++, initial, terminal);
     this.allStates.add(state); this.outgoing.set(state, []);
     if (initial) this.initialStates.add(state);
     if (terminal) this.terminalStates.add(state);
@@ -33,6 +34,39 @@ export class RoleAutomaton {
   states(): ReadonlySet<AutomatonState> { return this.allStates; }
   initials(): ReadonlySet<AutomatonState> { return this.initialStates; }
   terminals(): ReadonlySet<AutomatonState> { return this.terminalStates; }
+  removeState(state:AutomatonState):boolean {
+    if(!this.allStates.delete(state))return false;
+    this.initialStates.delete(state);this.terminalStates.delete(state);this.outgoing.delete(state);
+    for(const [key,transition]of this.transitionsByKey)if(transition.start===state||transition.end===state)this.transitionsByKey.delete(key);
+    for(const [start,transitions]of this.outgoing)this.outgoing.set(start,transitions.filter(transition=>transition.end!==state));
+    return true;
+  }
+  accessibleStates():Set<AutomatonState>{return this.reachable(this.initialStates,false);}
+  coAccessibleStates():Set<AutomatonState>{return this.reachable(this.terminalStates,true);}
+  accessibleAndCoAccessibleStates():Set<AutomatonState>{const reverse=this.coAccessibleStates();return new Set([...this.accessibleStates()].filter(state=>reverse.has(state)));}
+  private reachable(seeds:ReadonlySet<AutomatonState>,reverse:boolean):Set<AutomatonState>{
+    const reached=new Set(seeds),pending=[...seeds],links=new Map<AutomatonState,AutomatonState[]>();
+    for(const transition of this.transitions()){const from=reverse?transition.end:transition.start,to=reverse?transition.start:transition.end,values=links.get(from)??[];values.push(to);links.set(from,values);}
+    for(let index=0;index<pending.length;index++){const state=pending[index];if(state===undefined)throw new TypeError('Incomplete state worklist');for(const next of links.get(state)??[])if(!reached.has(next)){reached.add(next);pending.push(next);}}
+    return reached;
+  }
+  withoutEpsilon():RoleAutomaton{
+    const target=new RoleAutomaton(),copies=new Map<AutomatonState,AutomatonState>();
+    for(const state of this.allStates){const closure=this.epsilonClosure(new Set([state]));copies.set(state,target.addState(state.initial,[...closure].some(member=>member.terminal)));}
+    for(const state of this.allStates)for(const member of this.epsilonClosure(new Set([state])))for(const transition of this.successors(member))if(transition.label!==null)for(const end of this.epsilonClosure(new Set([transition.end])))target.addTransition(mapped(copies,state),transition.label,mapped(copies,end));
+    return target;
+  }
+  reduced():RoleAutomaton{
+    const keep=this.accessibleAndCoAccessibleStates(),target=new RoleAutomaton(),copies=new Map<AutomatonState,AutomatonState>();
+    for(const state of keep)copies.set(state,target.addState(state.initial,state.terminal));
+    for(const transition of this.transitions())if(keep.has(transition.start)&&keep.has(transition.end))target.addTransition(mapped(copies,transition.start),transition.label,mapped(copies,transition.end));
+    return target;
+  }
+  kleeneStar():RoleAutomaton{
+    const target=this.clone(),initials=[...target.initials()],terminals=[...target.terminals()],empty=target.addState(true,true);
+    for(const initial of initials){target.addTransition(empty,null,initial);for(const terminal of terminals)target.addTransition(terminal,null,initial);}
+    return target;
+  }
   /** A snapshot: connectors can add transitions while visiting the original ones. */
   transitions(): readonly RoleTransition[] { return [...this.transitionsByKey.values()]; }
   deltaFrom(start: AutomatonState, end: AutomatonState): readonly RoleTransition[] {
@@ -68,7 +102,8 @@ export class RoleAutomaton {
     for (const state of states) if (this.terminalStates.has(state)) return true;
     return false;
   }
-  private epsilonClosure(input: ReadonlySet<AutomatonState>): Set<AutomatonState> {
+  epsilonClosure(input: ReadonlySet<AutomatonState>): Set<AutomatonState> {
+    for(const state of input)this.requireState(state);
     const reached = new Set(input), pending = [...input];
     while (pending.length > 0) {
       const state = pending.pop()!;

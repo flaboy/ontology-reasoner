@@ -1,3 +1,4 @@
+import type {ExistsDescriptionGraph} from '../model/DescriptionGraph.mjs';
 // Reference: HermiT 94bdca96647789de51d9f8c47a20f4b0bb22d076; LGPL-3.0-or-later.
 
 // ---------------------------------------------------------------------------
@@ -12,8 +13,9 @@
 
 import {PERMANENT} from './DependencySet.mjs';
 import type {DependencySet} from './DependencySet.mjs';
+import type {ValidatedBlockingObject} from '../blocking/ValidatedBlockingObject.mjs';
 import type {LiteralConcept, AtomicRole, AtLeastConcept, AtLeastDataRange} from '../model/DLPredicate.mjs';
-export type ExistentialRestriction = AtLeastConcept | AtLeastDataRange;
+export type ExistentialRestriction = AtLeastConcept | AtLeastDataRange | ExistsDescriptionGraph;
 export interface NodeBufferPool { putExistentialConceptsBuffer(buffer: ExistentialRestriction[]): void }
 export interface SignatureCacheBlocker { readonly nodeID: 'signature-cache' }
 export interface OutgoingEdge { readonly role: AtomicRole; readonly to: Node; readonly dependencySet: DependencySet }
@@ -29,6 +31,7 @@ export const NODE_TYPE = Object.freeze({
   NAMED_NODE: 'NamedNode',                 // a named individual from the ABox
   NI_NODE: 'NINode',                       // nominal-introduction root node
   ROOT_CONSTANT_NODE: 'RootConstantNode',  // a data constant used as a root
+  GRAPH_NODE:'GraphNode',
   TREE_NODE: 'TreeNode',                   // anonymous successor from ∃-expansion
   CONCRETE_NODE: 'ConcreteNode'            // data node holding a literal value
 });
@@ -37,6 +40,7 @@ export const MERGE_PRECEDENCE = Object.freeze({
   [NODE_TYPE.NAMED_NODE]: 0,
   [NODE_TYPE.NI_NODE]: 1,
   [NODE_TYPE.ROOT_CONSTANT_NODE]: 1,
+  [NODE_TYPE.GRAPH_NODE]:2,
   [NODE_TYPE.TREE_NODE]: 2,
   [NODE_TYPE.CONCRETE_NODE]: 2
 });
@@ -45,6 +49,7 @@ export const IS_NI_TARGET = Object.freeze({
   [NODE_TYPE.NAMED_NODE]: false,
   [NODE_TYPE.NI_NODE]: false,
   [NODE_TYPE.ROOT_CONSTANT_NODE]: false,
+  [NODE_TYPE.GRAPH_NODE]:true,
   [NODE_TYPE.TREE_NODE]: true,
   [NODE_TYPE.CONCRETE_NODE]: false
 });
@@ -53,6 +58,7 @@ export const IS_ABSTRACT = Object.freeze({
   [NODE_TYPE.NAMED_NODE]: true,
   [NODE_TYPE.NI_NODE]: true,
   [NODE_TYPE.ROOT_CONSTANT_NODE]: false,
+  [NODE_TYPE.GRAPH_NODE]:true,
   [NODE_TYPE.TREE_NODE]: true,
   [NODE_TYPE.CONCRETE_NODE]: false
 });
@@ -82,8 +88,7 @@ export class Node {
   previousTableauNode: Node | null;
   nextTableauNode: Node | null;
   previousMergedOrPrunedNode: Node | null;
-  // The current strategy does not write per-node blocking data into this slot.
-  blockingObject: null;
+  blockingObject: ValidatedBlockingObject | null;
 
   private liveType(): NodeType {
     if (this.nodeType === null) throw new TypeError('Model node is not initialized');
@@ -231,6 +236,7 @@ export class Node {
   isNITarget(): boolean { return IS_NI_TARGET[this.liveType()]; }
 
   isActive(): boolean { return this.nodeType !== null && !this.pruned && this.mergedInto === null; }
+  isPruned():boolean{return this.pruned;}
   isMerged(): boolean { return this.mergedInto !== null; }
 
   getMergePrecedence(): number { return MERGE_PRECEDENCE[this.liveType()]; }

@@ -164,7 +164,7 @@ section('3. Add a data property assertion hasAge(a,"42")');
   };
   compareIncrementalVsFull(base, change, [
     ['isConsistent', (r: import('../lib/reasoner/Reasoner.mjs').Reasoner) => r.isConsistent()],
-    ['getDataPropertyValues(a,hasAge)', (r: import('../lib/reasoner/Reasoner.mjs').Reasoner) => [...r.getDataPropertyValues(a, hasAge).getFlattened()].map((x) => x.lexicalValue).sort()]
+    ['getDataPropertyValues(a,hasAge)', (r: import('../lib/reasoner/Reasoner.mjs').Reasoner) => [...r.getDataPropertyValues(a, hasAge)].map((x) => x.lexicalValue).sort()]
   ]);
 }
 

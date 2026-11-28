@@ -1,3 +1,8 @@
+import {ExistsDescriptionGraph} from '../model/DescriptionGraph.mjs';
+import type {DescriptionGraphManager} from './DescriptionGraphManager.mjs';
+import type {DLClause} from '../model/DLClause.mjs';
+import type {Variable} from '../model/Term.mjs';
+import type {DataRange} from '../model/DLPredicate.mjs';
 import { BranchingPoint } from './BranchingPoint.mjs';
 import type { BranchingPointTableau } from './BranchingPoint.mjs';
 import { AtomicConcept, AtomicRole, AtLeastDataRange, INEQUALITY } from '../model/DLPredicate.mjs';
@@ -11,6 +16,7 @@ import type { ExistentialExpansionManager, ExistentialExpansionTableau } from '.
 import type { BlockingStrategy, BlockingTableau } from './BlockingStrategy.mjs';
 
 export interface ExpansionTableau extends Omit<BranchingPointTableau, 'extensionManager'>, BlockingTableau, ExistentialExpansionTableau {
+  readonly descriptionGraphManager?:Pick<DescriptionGraphManager,'isSatisfied'|'expand'>;
   readonly existentialExpansionManager: ExistentialExpansionManager;
   pushBranchingPoint(point: BranchingPoint): void;
   createNewNINode(dependencySet: DependencySet): Node;
@@ -118,6 +124,7 @@ export abstract class AbstractExpansionStrategy {
         for (let index = this.processedExistentials.length - 1; index >= 0; index--) {
           const atLeast = this.processedExistentials[index];
           if (atLeast === undefined) throw new Error('Missing copied existential restriction');
+          if(atLeast instanceof ExistsDescriptionGraph){const graphs=this.activeTableau.descriptionGraphManager;if(graphs===undefined)throw new TypeError('Description graph manager is required');if(!graphs.isSatisfied(atLeast,node)){graphs.expand(atLeast,node);extensionsChanged=true;}else this.activeTableau.tableauMonitor?.existentialSatisfied?.(atLeast,node);this.expansionManager.markExistentialProcessed(atLeast,node);this.activeTableau.checkInterrupt();continue;}
           switch (this.isSatisfied(atLeast, node)) {
             case SAT.NOT_SATISFIED:
               this.expandExistential(atLeast, node);
@@ -125,8 +132,10 @@ export abstract class AbstractExpansionStrategy {
               break;
             case SAT.PERMANENTLY_SATISFIED:
               this.expansionManager.markExistentialProcessed(atLeast, node);
+              this.activeTableau.tableauMonitor?.existentialSatisfied?.(atLeast,node);
               break;
             case SAT.CURRENTLY_SATISFIED:
+              this.activeTableau.tableauMonitor?.existentialSatisfied?.(atLeast,node);
               // Leave unprocessed: NN/NI merges may break the satisfier.
               break;
           }
@@ -145,7 +154,7 @@ export abstract class AbstractExpansionStrategy {
    * Is ≥n R.C already satisfied on forNode?
    * @returns {number} one of SAT.*
    */
-  isSatisfied(atLeast: ExistentialRestriction, forNode: Node): Satisfaction {
+  isSatisfied(atLeast: AtLeastConcept | AtLeastDataRange, forNode: Node): Satisfaction {
     const cardinality = atLeast.number;
     if (cardinality <= 0) return SAT.PERMANENTLY_SATISFIED;
     const onRole = atLeast.onRole;
@@ -241,10 +250,14 @@ export abstract class AbstractExpansionStrategy {
 
   // ---- notifications forwarded to the blocking strategy ----------------------
 
-  assertionAddedConcept(concept: LiteralConcept | ExistentialRestriction, node: Node): void { this.blockingStrategy.assertionAddedConcept(concept, node); }
-  assertionRemovedConcept(concept: LiteralConcept | ExistentialRestriction, node: Node): void { this.blockingStrategy.assertionRemovedConcept(concept, node); }
-  assertionAddedRole(role: AtomicRole, from: Node, to: Node): void { this.blockingStrategy.assertionAddedRole(role, from, to); }
-  assertionRemovedRole(role: AtomicRole, from: Node, to: Node): void { this.blockingStrategy.assertionRemovedRole(role, from, to); }
+  coreVariables(clause: DLClause, variables: readonly Variable[], values: readonly (Node | null)[]): boolean[] { return this.blockingStrategy.coreVariables(clause, variables, values); }
+  assertionAddedDataRange(range: DataRange, node: Node, core = true): void { this.blockingStrategy.assertionAddedDataRange(range, node, core); }
+  assertionRemovedDataRange(range: DataRange, node: Node, core = true): void { this.blockingStrategy.assertionRemovedDataRange(range, node, core); }
+  assertionAddedConcept(concept: LiteralConcept | ExistentialRestriction, node: Node, isCore = true): void { this.blockingStrategy.assertionAddedConcept(concept, node, isCore); }
+  assertionRemovedConcept(concept: LiteralConcept | ExistentialRestriction, node: Node, isCore = true): void { this.blockingStrategy.assertionRemovedConcept(concept, node, isCore); }
+  assertionAddedRole(role: AtomicRole, from: Node, to: Node, isCore = true): void { this.blockingStrategy.assertionAddedRole(role, from, to, isCore); }
+  assertionRemovedRole(role: AtomicRole, from: Node, to: Node, isCore = true): void { this.blockingStrategy.assertionRemovedRole(role, from, to, isCore); }
+  assertionCoreSet(predicate: import('../model/DLPredicate.mjs').Predicate, node: Node, target?: Node): void { this.blockingStrategy.assertionCoreSet(predicate, node, target); }
   nodesMerged(mergeFrom: Node, mergeInto: Node): void { this.blockingStrategy.nodesMerged(mergeFrom, mergeInto); }
   nodesUnmerged(mergeFrom: Node, mergeInto: Node): void { this.blockingStrategy.nodesUnmerged(mergeFrom, mergeInto); }
   nodeStatusChanged(node: Node): void { this.blockingStrategy.nodeStatusChanged(node); }
@@ -256,7 +269,7 @@ export abstract class AbstractExpansionStrategy {
   isExact() { return this.blockingStrategy.isExact(); }
 
   /** Abstract: perform the actual expansion of one restriction. */
-  abstract expandExistential(atLeast: ExistentialRestriction, forNode: Node): void;
+  abstract expandExistential(atLeast: AtLeastConcept | AtLeastDataRange, forNode: Node): void;
 }
 
 // ===========================================================================
@@ -360,7 +373,7 @@ export class IndividualReuseStrategy extends AbstractExpansionStrategy {
 
   // ---- the expansion itself ----------------------------------------------------
 
-  override expandExistential(atLeast: ExistentialRestriction, forNode: Node): void {
+  override expandExistential(atLeast: AtLeastConcept | AtLeastDataRange, forNode: Node): void {
     // Mark processed BEFORE branching takes place (HermiT's discipline): the
     // branching point's alternative re-asserts via a fresh tree node, and the
     // restriction must not be re-expanded on the alternative branch.
@@ -442,7 +455,7 @@ export class CreationOrderStrategy extends AbstractExpansionStrategy {
     super(blockingStrategy, true);
   }
   override isDeterministic() { return true; }
-  override expandExistential(atLeast: ExistentialRestriction, forNode: Node): void {
+  override expandExistential(atLeast: AtLeastConcept | AtLeastDataRange, forNode: Node): void {
     this.expansionManager.expand(atLeast, forNode);
     this.expansionManager.markExistentialProcessed(atLeast, forNode);
   }

@@ -10,9 +10,20 @@ test('typed normalizer preserves named definitions, reuse and defining inclusion
   const state = new OWLAxioms(), normalization = new OWLNormalization(state, 7);
   const expression = E.objectSomeValuesFrom(E.objectProperty('urn:normal:r'), E.owlClass('urn:normal:A'));
   const first = normalization.getClassFor(expression), second = normalization.getClassFor(expression);
-  assert.equal(first.definition.iri, 'internal:def#7'); assert.equal(first.alreadyExists, false);
+  assert.equal(first.definition.iri, 'internal:def#a7'); assert.equal(first.alreadyExists, false);
   assert.equal(second.definition, first.definition); assert.equal(second.alreadyExists, true);
   if (!first.alreadyExists) assert.equal(first.definingInclusion.length, 2);
+});
+test('fresh datatype and negative nominal definitions retain HermiT namespaces and independent counters', () => {
+  const normalization = new OWLNormalization(new OWLAxioms(), 7);
+  const dataRange = E.dataIntersectionOf([E.datatype(E.XSD_NS + 'nonNegativeInteger'), E.datatype(E.XSD_NS + 'nonPositiveInteger')]);
+  const first = normalization.getDefinitionForDataRange(dataRange), same = normalization.getDefinitionForDataRange(dataRange);
+  assert.equal(first.definition.iri, 'internal:defdata#a0');
+  assert.equal(same.definition, first.definition); assert.equal(same.alreadyExists, true);
+  const nominal = E.objectOneOf([E.namedIndividual('urn:normal:individual')]);
+  const negative = normalization.getDefinitionForNegativeNominal(nominal);
+  assert.equal(negative.definition.iri, 'internal:nnq#b0');
+  assert.equal(normalization.getDefinitionForNegativeNominal(nominal).definition, negative.definition);
 });
 test('typed normalizer consumes class and data worklists without mixing their signatures', () => {
   const state = new OWLAxioms(), normalizer = new OWLNormalization(state);

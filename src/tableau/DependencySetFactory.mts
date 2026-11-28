@@ -1,3 +1,4 @@
+import type {UnionDependencySet} from './UnionDependencySet.mjs';
 import {PERMANENT, getDependencySet, dependencySetFrom} from './DependencySet.mjs';
 import type {DependencySet} from './DependencySet.mjs';
 
@@ -5,7 +6,7 @@ import type {DependencySet} from './DependencySet.mjs';
 export class DependencySetFactory {
   numberOfSets = 0;
   emptySet(): DependencySet { return PERMANENT; }
-  getPermanent(dependencySet: DependencySet | null | undefined): DependencySet {
+  getPermanent(dependencySet: DependencySet | UnionDependencySet | null | undefined): DependencySet {
     return dependencySet == null ? PERMANENT : getDependencySet(dependencySet.levels);
   }
   create(levels: Iterable<number>): DependencySet { return dependencySetFrom(levels); }

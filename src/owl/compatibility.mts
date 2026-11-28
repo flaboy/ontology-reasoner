@@ -1,3 +1,4 @@
+import {isVariable,variableName} from './SWRLModel.mjs';
 import type {LiteralInput} from './OWLExpressions.mjs';
 /** Boundary readers for local OWL models and external parser objects. */
 import {ClassExpressionType as T, EntityType, OWLLiteral, IRI_THING, IRI_NOTHING,
@@ -159,10 +160,12 @@ export function atomKey(value: unknown): string {
 }
 export function structuralKey(value: unknown): string {
   if (value === null || value === undefined) return 'null';
+  const axiomType=read(value,'axiomType')??call(value,'getAxiomType');
+  if(typeof axiomType==='string'||Array.isArray(read(value,'body'))&&Array.isArray(read(value,'head'))||exprType(value)===null&&read(value,'property')!==undefined&&read(value,'value')!==undefined)return canonicalAxiomValue(value,'',new Set());
   const type = exprType(value);
   switch (type) {
     case T.OWL_CLASS: case EntityType.CLASS: case T.DATATYPE:
-    case EntityType.OBJECT_PROPERTY: case EntityType.DATA_PROPERTY: case EntityType.NAMED_INDIVIDUAL:
+    case EntityType.OBJECT_PROPERTY: case EntityType.DATA_PROPERTY: case EntityType.NAMED_INDIVIDUAL: case EntityType.ANNOTATION_PROPERTY:
       return atomKey(value);
     case T.OBJECT_INVERSE_OF: return `inv(${structuralKey(operandOf(value) || read(value, 'property'))})`;
     case T.OBJECT_COMPLEMENT_OF: case T.DATA_COMPLEMENT_OF: return `not(${structuralKey(operandOf(value))})`;
@@ -188,6 +191,38 @@ export function structuralKey(value: unknown): string {
       return `?${type}:${String(value)}`;
   }
 }
+// Axiom and rule identity must include fields, not Object.toString(). Expression
+// interning keys retain their established representation above.
+const axiomSetFields=new Set(['annotations','classExpressions','properties','individuals','propertyExpressions','body','head']);
+let axiomExpressionTypes:ReadonlySet<string>|null=null;
+function canonicalAxiomValue(value:unknown,field:string,ancestry:ReadonlySet<object>):string {
+ if(value===undefined)return 'undefined';if(value===null)return 'null';
+ if(typeof value==='string'||typeof value==='boolean')return JSON.stringify(value);
+ if(typeof value==='number')return 'number:'+String(value);if(typeof value==='bigint')return 'bigint:'+String(value);
+ if(typeof value!=='object')throw new TypeError('Unsupported axiom key value');
+ if(ancestry.has(value))throw new TypeError('Cyclic axiom structure');const next=new Set([...ancestry,value]);
+ if(Array.isArray(value)||value instanceof Set){const items:readonly unknown[]=Array.isArray(value)?value:[...value];const keys=items.map(item=>canonicalAxiomValue(item,'',next));return '['+(axiomSetFields.has(field)?[...new Set(keys)].sort():keys).join(',')+']';}
+ if(isVariable(value)){const explicit=read(value,'name'),iri=read(value,'iri'),name=typeof explicit==='string'?explicit.replace(/^\?/, ''):iri===undefined?variableName(value):iriString(iri);return 'variable:'+JSON.stringify(name);}
+ const type=exprType(value);axiomExpressionTypes??=new Set<string>([...Object.values(T),...Object.values(EntityType)]);
+ if(type!==null&&axiomExpressionTypes.has(type))return 'expression:'+structuralKey(value);
+ const lexical=read(value,'lexicalValue');
+ if(lexical!==undefined){const language=String(read(value,'lang')??call(value,'getLang')??'').toLowerCase(),datatype=call(value,'getDatatypeIRI')??iriString(read(value,'datatype'))??(language?'http://www.w3.org/1999/02/22-rdf-syntax-ns#PlainLiteral':'http://www.w3.org/2001/XMLSchema#string');return 'literal:'+JSON.stringify([String(lexical),datatype,language]);}
+ const nodeID=read(value,'nodeId');if(nodeID!==undefined)return 'anonymous:'+JSON.stringify(nodeID);
+ if(typeof read(value,'getIRI')==='function'||typeof read(value,'_iri')==='string')return 'iri:'+JSON.stringify(iriString(value));
+ const fields=new Map<string,unknown>();for(const key of Object.keys(value)){const item=read(value,key);if(typeof item!=='function')fields.set(key,item);}
+ const kind=read(value,'axiomType')??call(value,'getAxiomType');
+ if(typeof kind==='string'){
+  fields.set('axiomType',kind);if(!fields.has('annotations'))fields.set('annotations',[]);
+  if(kind==='InverseObjectProperties'){const properties=[read(value,'firstProperty')??read(value,'property1'),read(value,'secondProperty')??read(value,'property2')].sort((a,b)=>{const left=canonicalAxiomValue(a,'',next),right=canonicalAxiomValue(b,'',next);return left<right?-1:left>right?1:0;});fields.set('firstProperty',properties[0]);fields.set('secondProperty',properties[1]);fields.delete('property1');fields.delete('property2');}
+  if(kind==='DataPropertyAssertion'||kind==='NegativeDataPropertyAssertion'){fields.set('literal',read(value,'literal')??read(value,'object'));fields.delete('object');}
+  if(kind==='HasKey'){if(!fields.has('propertyExpressions'))fields.set('propertyExpressions',[...array(read(value,'objectPropertyExpressions')),...array(read(value,'dataPropertyExpressions'))]);fields.delete('objectPropertyExpressions');fields.delete('dataPropertyExpressions');}
+ }else if(Array.isArray(read(value,'body'))&&Array.isArray(read(value,'head'))){fields.delete('type');fields.set('axiomType','SWRLRule');}
+ else if(fields.has('property')&&fields.has('value')&&!fields.has('type')){
+  fields.set('property',iriString(read(value,'property')));if(!fields.has('annotations'))fields.set('annotations',[]);
+ }
+ return '{'+[...fields].sort(([a],[b])=>a<b?-1:a>b?1:0).map(([key,item])=>JSON.stringify(key)+':'+canonicalAxiomValue(item,key,next)).join(',')+'}';
+}
+
 export function exprEquals(a: unknown, b: unknown): boolean {
   if (a === b) return true;
   if (a === null || b === null || a === undefined || b === undefined) return false;

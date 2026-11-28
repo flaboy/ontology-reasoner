@@ -1,3 +1,4 @@
+import {DescriptionGraph,ExistsDescriptionGraph} from './DescriptionGraph.mjs';
 // ---------------------------------------------------------------------------
 // model/DLOntology.mts — a clausified ontology: DL-clauses + ABox facts +
 // signature + feature flags.
@@ -41,6 +42,8 @@ export interface DLOntologyOptions {
 }
 
 export class DLOntology {
+  readonly allDescriptionGraphs=new Set<DescriptionGraph>();
+  getAllDescriptionGraphs():Set<DescriptionGraph>{return new Set(this.allDescriptionGraphs);}
   ontologyIRI: string | null;
   dlClauses: DLClause[];
   readonly queryDLClauses: readonly DLClause[];
@@ -118,7 +121,9 @@ export class DLOntology {
   }
 
   _addPredicate(p: Predicate): void {
-    if (p instanceof AtomicConcept) {
+    if(p instanceof DescriptionGraph)this.allDescriptionGraphs.add(p);
+    else if(p instanceof ExistsDescriptionGraph)this.allDescriptionGraphs.add(p.descriptionGraph);
+    else if (p instanceof AtomicConcept) {
       this.allAtomicConcepts.add(p);
     } else if (p instanceof AtomicRole) {
       if (p.isDataRole()) this.allAtomicDataRoles.add(p);

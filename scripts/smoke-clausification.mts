@@ -358,11 +358,11 @@ check('i ≠ j ≠ k',
        '!=(<http://ex.org#i>, <http://ex.org#k>)',
        '!=(<http://ex.org#j>, <http://ex.org#k>)']);
 
-// `Self(R)(i)` is normalized into a fresh definition class `internal:def#0`.
+// HermiT OWLNormalization.getDefinitionFor uses `internal:def#a0`.
 check('Self(R)(i)',
   [E.classAssertion(E.objectHasSelf(p('R')), ind('i'))],
-  ['http://ex.org#R(X, X) :- internal:def#0(X)'],
-  ['internal:def#0(<http://ex.org#i>)']);
+  ['http://ex.org#R(X, X) :- internal:def#a0(X)'],
+  ['internal:def#a0(<http://ex.org#i>)']);
 
 // ---- 27. keys --------------------------------------------------------------
 // Keys force every named individual to be tagged with `internal:nam#Named`.

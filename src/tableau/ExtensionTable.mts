@@ -1,10 +1,14 @@
+import {predicateInterningKey} from '../model/Atom.mjs';
 // Reference: HermiT 94bdca96647789de51d9f8c47a20f4b0bb22d076; LGPL-3.0-or-later.
 import {PERMANENT} from './DependencySet.mjs';
 import type {DependencySet} from './DependencySet.mjs';
 import {THING,RDFS_LITERAL} from '../model/DLPredicate.mjs';
 import type {Predicate} from '../model/DLPredicate.mjs';
 import type {Node} from './Node.mjs';
+import {TupleIndex} from './TupleIndex.mjs';
 
+export const EXTENSION_VIEW=Object.freeze({EXTENSION_THIS:'EXTENSION_THIS',EXTENSION_OLD:'EXTENSION_OLD',DELTA_OLD:'DELTA_OLD',TOTAL:'TOTAL'} as const);
+export type ExtensionView=typeof EXTENSION_VIEW[keyof typeof EXTENSION_VIEW];
 export type GroundTuple = readonly [Predicate, ...Node[]];
 export type BinaryTuple = readonly [Predicate, Node];
 export type TernaryTuple = readonly [Predicate, Node, Node];
@@ -26,7 +30,7 @@ export interface ExtensionTableOwner {
   tupleAdded?<T extends GroundTuple>(table: ExtensionTable<T>, tuple: T, dependencySet: DependencySet, isCore: boolean): void;
   tupleRemoved?<T extends GroundTuple>(table: ExtensionTable<T>, tuple: T, entry: ExtensionEntry<T>): void;
 }
-export function predicateKey(predicate: Predicate): string { return `${predicate.kind}\u0001${predicate.toString()}`; }
+export function predicateKey(predicate: Predicate): string { return predicate.kind==='DescriptionGraph'||predicate.kind==='ExistsDescriptionGraph'?predicateInterningKey(predicate):`${predicate.kind}\u0001${predicate.toString()}`; }
 export function tupleKey(tuple: GroundTuple): string {
   const [predicate,...nodes] = tuple;
   let key = predicateKey(predicate);
@@ -36,6 +40,7 @@ export function tupleKey(tuple: GroundTuple): string {
 
 /** Append-only tuple store with absolute-level checkpoints and rotating delta windows. */
 export class ExtensionTable<T extends GroundTuple = GroundTuple> {
+  static readonly View=EXTENSION_VIEW;
   readonly tableau: ExtensionTableOwner | null;
   readonly arity: T['length'];
   readonly entries = new Map<string,ExtensionEntry<T>>();
@@ -45,7 +50,8 @@ export class ExtensionTable<T extends GroundTuple = GroundTuple> {
   afterExtensionThis = 0;
   afterDeltaNew = 0;
   readonly indicesByBranchingPoint: (WindowSnapshot | undefined)[] = [];
-  constructor(tableau: ExtensionTableOwner | null, arity: T['length']) { this.tableau = tableau; this.arity = arity; }
+  readonly #tupleIndex:TupleIndex<Predicate|Node,string>;
+  constructor(tableau: ExtensionTableOwner | null, arity: T['length']) { this.tableau = tableau; this.arity = arity;this.#tupleIndex=new TupleIndex(Array.from({length:arity},(_value,index)=>index),value=>'kind' in value?'predicate:'+predicateKey(value):'node:'+value.nodeID); }
   addTuple(tuple: T, dependencySet?: DependencySet | null, isCore = true): boolean {
     if (tuple.length !== this.arity) throw new TypeError('Extension tuple does not match its table arity');
     if (!this.isTupleActive(tuple)) return false;
@@ -62,6 +68,7 @@ export class ExtensionTable<T extends GroundTuple = GroundTuple> {
     }
     const entry: ExtensionEntry<T> = {tuple,dependencySet:dependencySet ?? PERMANENT,isCore,key,index:this.order.length};
     this.entries.set(key,entry);this.order.push(entry);
+    this.#tupleIndex.addTuple(tuple,entry.index);
     const predicate = predicateKey(tuple[0]);
     let list = this.byPredicate.get(predicate);
     if (!list) { list = []; this.byPredicate.set(predicate,list); }
@@ -83,8 +90,13 @@ export class ExtensionTable<T extends GroundTuple = GroundTuple> {
   getAllEntries(): ExtensionEntry<T>[] { return this.order.filter(entry => this.isTupleActive(entry.tuple)); }
   retrieve(predicate: Predicate | null, argPattern: ArgumentPattern): ExtensionEntry<T>[] {
     const out: ExtensionEntry<T>[] = [];
-    const selected = predicate === null ? undefined : this.byPredicate.get(predicateKey(predicate));
-    const lists = predicate === null ? [...this.byPredicate.values()] : selected ? [selected] : [];
+    const candidates:ExtensionEntry<T>[]=[];
+    if(predicate!==null){
+      const bindings:(Predicate|Node)[]=[predicate];for(const argument of argPattern){if(argument===null||argument===undefined)break;bindings.push(argument);}
+      for(const index of this.#tupleIndex.retrieve(bindings,bindings.map((_value,index)=>index))){const entry=this.order[index];if(entry===undefined)throw new Error('Tuple index references a removed extension');candidates.push(entry);}
+      candidates.sort((left,right)=>left.index-right.index);
+    }
+    const lists=predicate===null?[...this.byPredicate.values()]:[candidates];
     for (const list of lists) for (const entry of list) {
       if (!this.isTupleActive(entry.tuple)) continue;
       let matches = true;
@@ -95,6 +107,11 @@ export class ExtensionTable<T extends GroundTuple = GroundTuple> {
       if (matches) out.push(entry);
     }
     return out;
+  }
+  retrieveView(view:ExtensionView,predicate:Predicate|null,argPattern:ArgumentPattern):ExtensionEntry<T>[] {
+    const lower=view==='DELTA_OLD'?this.afterExtensionOld:0;
+    const upper=view==='TOTAL'?this.afterDeltaNew:view==='EXTENSION_OLD'?this.afterExtensionOld:this.afterExtensionThis;
+    return this.retrieve(predicate,argPattern).filter(entry=>entry.index>=lower&&entry.index<upper);
   }
   isTupleActive(tuple: T): boolean {
     const [, ...nodes] = tuple;
@@ -126,6 +143,7 @@ export class ExtensionTable<T extends GroundTuple = GroundTuple> {
       const entry = this.order.pop();
       if (entry === undefined) throw new TypeError('Extension rollback exhausted its tuple order');
       this.entries.delete(entry.key);
+      this.#tupleIndex.removeTuple(entry.tuple);
       const list = this.byPredicate.get(predicateKey(entry.tuple[0]));
       if (list) { const index = list.indexOf(entry); if (index >= 0) list.splice(index,1); }
       this.tableau?.tupleRemoved?.(this,entry.tuple,entry);removed.push(entry);
@@ -135,6 +153,7 @@ export class ExtensionTable<T extends GroundTuple = GroundTuple> {
   }
   clear(): void {
     this.entries.clear();this.order.length = 0;this.byPredicate.clear();this.indicesByBranchingPoint.length = 0;
+    this.#tupleIndex.clear();
     this.afterExtensionOld = 0;this.afterExtensionThis = 0;this.afterDeltaNew = 0;
   }
   get size(): number { return this.order.length; }

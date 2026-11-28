@@ -186,6 +186,10 @@ export class NominalIntroductionManager {
     }
     return node;
   }
+  /** Inspect a stored NI mapping without creating a root as a side effect. */
+  getExistingNIRoot(rootNode:Node,annotatedEquality:AnnotatedEquality,number:number):Node|null{
+    return this.newRootNodes.get(`${rootNode.nodeID}|${annotatedEquality.toString()}|${number}`)??null;
+  }
 }
 
 export class NominalIntroductionBranchingPoint extends BranchingPoint {

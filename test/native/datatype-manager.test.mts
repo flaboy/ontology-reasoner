@@ -38,7 +38,7 @@ test('boolean value spaces provide only two values to a three-vertex inequality 
 test('finite assignments keep neighboring arbitrary precision integers distinct',()=>{
   const {em,manager,node}=fixture(),a=node(),b=node();em.addDataRangeAssertion(P.internConstantEnumeration([createConstant('9007199254740992',P.XSD+'integer')]),a,getDependencySet([1]));em.addDataRangeAssertion(P.internConstantEnumeration([createConstant('9007199254740993',P.XSD+'integer')]),b,getDependencySet([2]));em.addAssertion(P.INEQUALITY,a,b,getDependencySet([3]));assert.equal(manager.checkDatatypeConstraints(),false);
 });
-test('finite identity does not merge unimplemented binary or submillisecond temporal values',()=>{
+test('finite identity separates binary codecs and distinct submillisecond temporal values',()=>{
   for(const [leftLex,leftType,rightLex,rightType] of [
     ['4142','hexBinary','4142','base64Binary'],
     ['2000-01-01T00:00:00.0001Z','dateTime','2000-01-01T00:00:00.0002Z','dateTime'],
@@ -46,6 +46,14 @@ test('finite identity does not merge unimplemented binary or submillisecond temp
     assert(leftLex&&leftType&&rightLex&&rightType);
     const {em,manager,node}=fixture(),a=node(),b=node();em.addDataRangeAssertion(P.internConstantEnumeration([createConstant(leftLex,P.XSD+leftType)]),a,getDependencySet([1]));em.addDataRangeAssertion(P.internConstantEnumeration([createConstant(rightLex,P.XSD+rightType)]),b,getDependencySet([2]));em.addAssertion(P.INEQUALITY,a,b,getDependencySet([3]));assert.equal(manager.checkDatatypeConstraints(),false);
   }
+});
+test('finite date candidates merge proven decimal and zero-offset aliases before inequality matching',()=>{
+ const {em,manager,node}=fixture(),a=node(),b=node();
+ em.addDataRangeAssertion(P.internConstantEnumeration([createConstant('2000-01-01T00:00:00.100Z',P.XSD+'dateTime')]),a,getDependencySet([1]));
+ em.addDataRangeAssertion(P.internConstantEnumeration([createConstant('2000-01-01T00:00:00.1+00:00',P.XSD+'dateTimeStamp')]),b,getDependencySet([2]));
+ em.addAssertion(P.INEQUALITY,a,b,getDependencySet([3]));
+ assert.equal(manager.checkDatatypeConstraints(),true);
+ assert.deepEqual(em.getClashDependencySet()?.levels,[1,2,3]);
 });
 
 test('negative restrictions filter bounded candidates before inequality assignment',()=>{

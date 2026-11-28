@@ -1,5 +1,5 @@
 // Translated from HermiT 94bdca96647789de51d9f8c47a20f4b0bb22d076; LGPL-3.0-or-later.
-// Each body preserves the source helper calls, values, statement order and assertions.
+// Inputs, expected values, conditions and assertion semantics follow the pinned source; Java runtime plumbing and diagnostics use typed TS adapters.
 import {sourceTest, assertDRSatisfiable, OO, XMLL, NOT, DR} from "../../../../../support/harness.ts";
 
 // src/test/java/org/semanticweb/HermiT/reasoner/XMLLiteralTest.java:10

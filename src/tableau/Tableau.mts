@@ -1,3 +1,7 @@
+import {DescriptionGraph,ExistsDescriptionGraph} from '../model/DescriptionGraph.mjs';
+import {DescriptionGraphManager} from './DescriptionGraphManager.mjs';
+import type {DLClause} from '../model/DLClause.mjs';
+import type {Variable} from '../model/Term.mjs';
 import type {DLOntology} from '../model/DLOntology.mjs';
 import type {ModelTerm} from '../model/Term.mjs';
 import type {Atom} from '../model/Atom.mjs';
@@ -9,7 +13,7 @@ import type {GroundDisjunction} from './GroundDisjunction.mjs';
 import type {AbstractExpansionStrategy} from './ExpansionStrategy.mjs';
 import type {TableauMonitor} from '../monitor/TableauMonitorAdapter.mjs';
 import type {ConfigurationOptions, ParameterValue} from '../Configuration.mjs';
-export type TableauExpansionStrategy = Pick<AbstractExpansionStrategy, 'initialize' | 'additionalDLOntologySet' | 'additionalDLOntologyCleared' | 'clear' | 'expandExistentials' | 'assertionAddedConcept' | 'assertionAddedRole' | 'assertionRemovedConcept' | 'assertionRemovedRole' | 'nodesMerged' | 'nodesUnmerged' | 'nodeStatusChanged' | 'nodeInitialized' | 'nodeDestroyed' | 'branchingPointPushed' | 'backtrack' | 'modelFound' | 'isDeterministic' | 'isExact'> & {assertionCoreSet?(predicate: Predicate, node: Node, target?: Node): void};
+export type TableauExpansionStrategy = Pick<AbstractExpansionStrategy, 'initialize' | 'additionalDLOntologySet' | 'additionalDLOntologyCleared' | 'clear' | 'expandExistentials' | 'assertionAddedConcept' | 'assertionAddedRole' | 'assertionRemovedConcept' | 'assertionRemovedRole' | 'nodesMerged' | 'nodesUnmerged' | 'nodeStatusChanged' | 'nodeInitialized' | 'nodeDestroyed' | 'branchingPointPushed' | 'backtrack' | 'modelFound' | 'isDeterministic' | 'isExact'> & Partial<Pick<AbstractExpansionStrategy, 'coreVariables' | 'assertionAddedDataRange' | 'assertionRemovedDataRange'>> & {assertionCoreSet?(predicate: Predicate, node: Node, target?: Node): void};
 export interface TableauOptions {
  readonly permanentDLOntology: DLOntology;
  readonly additionalDLOntology?: DLOntology | null;
@@ -37,7 +41,7 @@ export interface TableauStatistics {iterations:number;nodeCreations:number;backj
 function tupleNode(tuple: GroundTuple,index:number): Node {const node=tuple[index];if(!(node instanceof Node))throw new TypeError('Missing tuple node');return node;}
 import { DependencySetFactory } from './DependencySetFactory.mjs';
 import { PERMANENT } from './DependencySet.mjs';
-import { Node, NODE_TYPE, nextNodeID } from './Node.mjs';
+import { Node, NODE_TYPE } from './Node.mjs';
 import { ExtensionManager } from './ExtensionManager.mjs';
 import { HyperresolutionManager } from './HyperresolutionManager.mjs';
 import { MergingManager } from './MergingManager.mjs';
@@ -161,16 +165,17 @@ class InterruptFlag {
  * HermiT's `Concept`: the unary predicates asserted on *abstract* nodes.
  * (Data ranges are a separate hierarchy and get no node-counter bookkeeping.)
  */
-function isConceptPredicate(p: Predicate): p is LiteralConcept | AtLeastConcept | AtLeastDataRange {
+function isConceptPredicate(p: Predicate): p is LiteralConcept | AtLeastConcept | AtLeastDataRange | ExistsDescriptionGraph {
   return p instanceof AtomicConcept
     || p instanceof AtomicNegationConcept
     || p instanceof AtLeastConcept
-    || p instanceof AtLeastDataRange;
+    || p instanceof AtLeastDataRange
+    || p instanceof ExistsDescriptionGraph;
 }
 
 /** HermiT's `ExistentialConcept`: restrictions that drive ∃-expansion. */
-function isExistentialConcept(p: Predicate): p is AtLeastConcept | AtLeastDataRange {
-  return p instanceof AtLeastConcept || p instanceof AtLeastDataRange;
+function isExistentialConcept(p: Predicate): p is AtLeastConcept | AtLeastDataRange | ExistsDescriptionGraph {
+  return p instanceof AtLeastConcept || p instanceof AtLeastDataRange || p instanceof ExistsDescriptionGraph;
 }
 
 /** HermiT's `DataRange` hierarchy: unary predicates asserted on concrete nodes. */
@@ -192,6 +197,7 @@ function isLiteralConcept(p: Predicate): p is LiteralConcept | AtLeastConcept | 
 // ===========================================================================
 
 class Tableau {
+  private nextTableauNodeID=1;
   useDisjunctionLearning: boolean;
   materialiseTopPredicates: boolean;
   needsThingExtension: boolean;
@@ -199,6 +205,7 @@ class Tableau {
   needsRDFSLiteralExtension: boolean;
   checkDatatypes: boolean;
   checkUnknownDatatypeRestrictions: boolean;
+  readonly descriptionGraphManager:DescriptionGraphManager;
   hasDescriptionGraphs: boolean;
   allocatedNodes: number;
   numberOfNodesInTableau: number;
@@ -257,6 +264,7 @@ class Tableau {
     this.permanentDLOntology = options.permanentDLOntology;
     if (!this.permanentDLOntology) throw new Error('Tableau requires a permanentDLOntology.');
     this.additionalDLOntology = options.additionalDLOntology || null;
+    if(this.additionalDLOntology?.getAllDescriptionGraphs().size)throw new TypeError('Additional ontologies cannot introduce description graphs');
 
     this.interruptFlag.startTask();
     try {
@@ -294,8 +302,8 @@ class Tableau {
       this.datatypeManager.setUnknownDatatypeRestrictions(
         this._mergedUnknownDatatypeRestrictions());
 
-      // Description graphs are not produced by this port's clausifier.
-      this.hasDescriptionGraphs = false;
+      this.descriptionGraphManager=new DescriptionGraphManager(this);
+      this.hasDescriptionGraphs=this.permanentDLOntology.getAllDescriptionGraphs().size>0;
 
       // ---- existential expansion strategy ---------------------------------
       // `Reasoner.createTableau` always supplies an explicit strategy, so this
@@ -361,6 +369,7 @@ class Tableau {
 
   // ---- accessors -------------------------------------------------------------
 
+  coreVariables(clause: DLClause, variables: readonly Variable[], values: readonly (Node | null)[]): boolean[] { return this.existentialExpansionStrategy.coreVariables?.(clause, variables, values) ?? values.map(() => true); }
   getPermanentDLOntology() { return this.permanentDLOntology; }
   getAdditionalDLOntology() { return this.additionalDLOntology; }
   getExtensionManager() { return this.extensionManager; }
@@ -402,6 +411,7 @@ class Tableau {
 
   supportsAdditionalDLOntology(additionalDLOntology: DLOntology | null) {
     if (!additionalDLOntology) return true;
+    if(additionalDLOntology.getAllDescriptionGraphs().size>0)return false;
     const additional = this.additionalDLOntology;
     const hasInverseRoles = this.permanentDLOntology.hasInverseRoles
       || (additional !== null && additional.hasInverseRoles);
@@ -537,6 +547,7 @@ class Tableau {
     this.permanentHyperresolutionManager.clear();
     if (this.additionalHyperresolutionManager !== null) this.additionalHyperresolutionManager.clear();
     this.mergingManager.clear();
+    this.descriptionGraphManager.clear();
     this.existentialExpansionManager.clear();
     this.nominalIntroduction.clear();
     this.isCurrentModelDeterministic = true;
@@ -802,6 +813,7 @@ class Tableau {
       this.nominalIntroduction.processAnnotatedEqualities();
       let hasChange = false;
       while (em.propagateDeltaNew() && !em.containsClash()) {
+        if(this.hasDescriptionGraphs&&!em.containsClash())this.descriptionGraphManager.checkGraphConstraints();
         if (!em.containsClash()) {
           this.permanentHyperresolutionManager.applyDLClauses();
           this.statistics.clausesFired++;
@@ -1014,6 +1026,8 @@ class Tableau {
     return this.createNewNodeRaw(dependencySet, null, NODE_TYPE.NI_NODE, 0);
   }
 
+  createNewGraphNode(anchor:Node|null,dependencySet:DependencySet):Node{return this.createNewNodeRaw(dependencySet,anchor,NODE_TYPE.GRAPH_NODE,anchor?.getTreeDepth()??0);}
+
   /** An anonymous successor in the model tree. */
   createNewTreeNode(dependencySet: DependencySet, parent: Node) {
     return this.createNewNodeRaw(dependencySet, parent, NODE_TYPE.TREE_NODE, parent.getTreeDepth() + 1);
@@ -1041,7 +1055,7 @@ class Tableau {
     // Node IDs are never recycled: the extension tables key tuples by ID, and
     // stale references (in the reuse caches, blocking labels, ...) must not
     // alias a freshly created node.
-    node.initialize(nextNodeID(), parent, nodeType, treeDepth);
+    node.initialize(this.nextTableauNodeID++, parent, nodeType, treeDepth);
 
     this.existentialExpansionStrategy.nodeInitialized(node);
 
@@ -1130,6 +1144,7 @@ class Tableau {
     const node = this.lastTableauNode;
     if (node === null) return;
     this.existentialExpansionStrategy.nodeDestroyed(node);
+    this.descriptionGraphManager.destroyNode(node);
     if (node.previousTableauNode === null) this.firstTableauNode = null;
     else node.previousTableauNode.nextTableauNode = null;
     this.lastTableauNode = node.previousTableauNode;
@@ -1179,6 +1194,7 @@ class Tableau {
    */
   tupleAdded<T extends GroundTuple>(table: ExtensionTable<T>, tuple: T, dependencySet: DependencySet, isCore: boolean) {
     const dlPredicate = tuple[0];
+    if(dlPredicate instanceof DescriptionGraph)this.descriptionGraphManager.descriptionGraphTupleAdded(table,tuple);
     if (isConceptPredicate(dlPredicate)) {
       const node = tupleNode(tuple,1);
       if (dlPredicate instanceof AtomicConcept) {
@@ -1190,9 +1206,11 @@ class Tableau {
         node.numberOfNegatedAtomicConcepts++;
         node.concepts.add(dlPredicate);
       }
-      this.existentialExpansionStrategy.assertionAddedConcept(dlPredicate, node);
+      this.existentialExpansionStrategy.assertionAddedConcept(dlPredicate, node, isCore);
+    } else if (isLiteralDataRangePredicate(dlPredicate)) {
+      this.existentialExpansionStrategy.assertionAddedDataRange?.(dlPredicate, tupleNode(tuple,1), isCore);
     } else if (dlPredicate instanceof AtomicRole) {
-      this.existentialExpansionStrategy.assertionAddedRole(dlPredicate, tupleNode(tuple,1), tupleNode(tuple,2));
+      this.existentialExpansionStrategy.assertionAddedRole(dlPredicate, tupleNode(tuple,1), tupleNode(tuple,2), isCore);
     } else if (dlPredicate instanceof NegatedAtomicRole) {
       tupleNode(tuple,1).numberOfNegatedRoleAssertions++;
     }
@@ -1204,11 +1222,12 @@ class Tableau {
   }
 
   /** Called by ExtensionTable for every tuple removed during backtracking. */
-  tupleRemoved<T extends GroundTuple>(_table: ExtensionTable<T>, tuple: T, _entry: ExtensionEntry<T>) {
+  tupleRemoved<T extends GroundTuple>(_table: ExtensionTable<T>, tuple: T, entry: ExtensionEntry<T>) {
     const dlPredicate = tuple[0];
+    if(dlPredicate instanceof DescriptionGraph)this.descriptionGraphManager.descriptionGraphTupleRemoved(_table,entry);
     if (isConceptPredicate(dlPredicate)) {
       const node = tupleNode(tuple,1);
-      this.existentialExpansionStrategy.assertionRemovedConcept(dlPredicate, node);
+      this.existentialExpansionStrategy.assertionRemovedConcept(dlPredicate, node, entry.isCore);
       if (dlPredicate instanceof AtomicConcept) {
         node.numberOfPositiveAtomicConcepts--;
         node.concepts.delete(dlPredicate);
@@ -1218,8 +1237,10 @@ class Tableau {
         node.numberOfNegatedAtomicConcepts--;
         node.concepts.delete(dlPredicate);
       }
+    } else if (isLiteralDataRangePredicate(dlPredicate)) {
+      this.existentialExpansionStrategy.assertionRemovedDataRange?.(dlPredicate, tupleNode(tuple,1), entry.isCore);
     } else if (dlPredicate instanceof AtomicRole) {
-      this.existentialExpansionStrategy.assertionRemovedRole(dlPredicate, tupleNode(tuple,1), tupleNode(tuple,2));
+      this.existentialExpansionStrategy.assertionRemovedRole(dlPredicate, tupleNode(tuple,1), tupleNode(tuple,2), entry.isCore);
     } else if (dlPredicate instanceof NegatedAtomicRole) {
       tupleNode(tuple,1).numberOfNegatedRoleAssertions--;
     }
@@ -1233,7 +1254,7 @@ class Tableau {
     const strategy = this.existentialExpansionStrategy;
     if (!strategy || typeof strategy.assertionCoreSet !== 'function') return;
     const dlPredicate = tuple[0];
-    if (isConceptPredicate(dlPredicate)) strategy.assertionCoreSet(dlPredicate, tupleNode(tuple,1));
+    if (isConceptPredicate(dlPredicate) || isLiteralDataRangePredicate(dlPredicate)) strategy.assertionCoreSet(dlPredicate, tupleNode(tuple,1));
     else if (dlPredicate instanceof AtomicRole) strategy.assertionCoreSet(dlPredicate, tupleNode(tuple,1), tupleNode(tuple,2));
   }
 

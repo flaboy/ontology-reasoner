@@ -240,6 +240,8 @@ export class Rule2FactConverter {
 // RuleNormalizer — Lloyd-Topor splitting + atom normalization.
 // ===========================================================================
 
+export class RuleSafetyError extends TypeError {}
+
 export class RuleNormalizer {
   readonly normalization: RuleNormalizationContext;
   readonly axioms: OWLAxioms;
@@ -305,7 +307,7 @@ export class RuleNormalizer {
 
       for (const v of state.headDataRangeVariables) {
         if (!state.bodyDataRangeVariables.has(v)) {
-          throw new Error('A SWRL rule contains data range variables in the head, but not in the body, and this is not supported.');
+          throw new RuleSafetyError('A SWRL rule contains data range variables in the head, but not in the body, and this is not supported.');
         }
       }
 
@@ -346,7 +348,7 @@ export class RuleNormalizer {
       case SWRLAtomType.DATA_RANGE: {
         const argument = atom.arg;
         if (!isVariable(argument)) {
-          throw new Error('A SWRL rule contains a data range with an argument that is not a literal, and such rules are not supported.');
+          throw new RuleSafetyError('A SWRL rule contains a data range with an argument that is not a literal, and such rules are not supported.');
         }
         let dr = atom.dataRange;
         if (!state.isPositive) dr = E.dataComplementOf(dr);

@@ -1,3 +1,4 @@
+import {ValidatedPairwiseDirectBlockingChecker} from '../lib/blocking/ValidatedDirectBlockingChecker.mjs';
 import {required as fixtureValue} from './helpers.mts';
 import {modelNode} from './execution-fixtures.mts';
 import {internAtomicConcept} from '../lib/model/DLPredicate.mjs';
@@ -7,7 +8,7 @@ import {invokeRuntimeGuard} from './helpers.mts';
 import type {ConfigurationOptions} from '../lib/Configuration.mjs';
 import test from 'node:test';
 import assert from 'node:assert';
-import {createBlockingStrategy, AnywhereBlocking, AncestorBlocking, SingleDirectBlockingChecker, PairWiseDirectBlockingChecker, isCoreBlockingStrategy} from '../lib/tableau/BlockingStrategy.mjs';
+import {createBlockingStrategy, AnywhereBlocking, AnywhereValidatedBlocking, AncestorBlocking, SingleDirectBlockingChecker, PairWiseDirectBlockingChecker, isCoreBlockingStrategy} from '../lib/tableau/BlockingStrategy.mjs';
 import {DIRECT_BLOCKING_TYPE, BLOCKING_STRATEGY_TYPE, BLOCKING_SIGNATURE_CACHE_TYPE, EXISTENTIAL_STRATEGY_TYPE} from '../lib/Configuration.mjs';
 import {CountingMonitor} from '../lib/monitor/CountingMonitor.mjs';
 import {ontology, cls, op, ind, declaration, createR} from './helpers.mts';
@@ -106,13 +107,13 @@ test('ANCESTOR builds AncestorBlocking, not AnywhereBlocking', () => {
   assert.deepEqual(warnings, [], 'ancestor blocking is fully implemented');
 });
 
-test('the two core strategies degrade to ANYWHERE and warn', () => {
+test('both core strategies use validated blocking without a fallback warning', () => {
   for (const t of [BLOCKING_STRATEGY_TYPE.SIMPLE_CORE, BLOCKING_STRATEGY_TYPE.COMPLEX_CORE] as const) {
     const { strategy, warnings } = build({ blockingStrategyType: t });
-    assert.ok(strategy instanceof AnywhereBlocking, `${t} degrades to AnywhereBlocking`);
-    assert.equal(warnings.length, 1, `${t} must warn exactly once`);
-    assert.match(fixtureValue(warnings[0]), new RegExp(t), 'the warning names the requested strategy');
-    assert.match(fixtureValue(warnings[0]), /ANYWHERE/, 'the warning names the fallback');
+    assert.ok(strategy instanceof AnywhereValidatedBlocking);
+    assert.equal(strategy.useSimpleCore, t === BLOCKING_STRATEGY_TYPE.SIMPLE_CORE);
+    assert.equal(strategy.isExact(), false);
+    assert.deepEqual(warnings, []);
   }
 });
 
@@ -122,13 +123,12 @@ test('an unknown blocking strategy type throws', () => {
 });
 
 test('a core strategy still honours an explicit direct blocking type', () => {
-  // HermiT would substitute a *Validated* checker here; those are not ported,
-  // so the plain checker named by directBlockingType must be used.
+  // Core strategies select the corresponding validated direct checker.
   const { strategy } = build({
     blockingStrategyType: BLOCKING_STRATEGY_TYPE.SIMPLE_CORE,
     directBlockingType: DIRECT_BLOCKING_TYPE.PAIR_WISE
   });
-  assert.ok(strategy.checker instanceof PairWiseDirectBlockingChecker);
+  assert.ok(strategy.checker instanceof ValidatedPairwiseDirectBlockingChecker);
 });
 
 test('isCoreBlockingStrategy classifies exactly the two core values', () => {
@@ -175,17 +175,12 @@ test('nominals suppress the cache, as in HermiT', () => {
   assert.deepEqual(warnings, []);
 });
 
-test('a core strategy still installs the cache on its ANYWHERE fallback', () => {
-  // A core request degrades to ANYWHERE (one warning), and for ANYWHERE HermiT
-  // honours CACHED — so the cache is installed. Only the core degradation warns.
-  const { strategy, warnings } = build({
-    blockingStrategyType: BLOCKING_STRATEGY_TYPE.COMPLEX_CORE,
-    blockingSignatureCacheType: BLOCKING_SIGNATURE_CACHE_TYPE.CACHED
-  });
-  assert.ok(strategy instanceof AnywhereBlocking);
-  assert.ok(strategy.blockingSignatureCache !== null, 'the fallback honours CACHED');
-  assert.equal(warnings.length, 1, `got: ${JSON.stringify(warnings)}`);
-  assert.match(fixtureValue(warnings[0]), /COMPLEX_CORE/, 'the core-strategy warning fires');
+test('validated core strategies disable persistent signature caching', () => {
+  const {strategy, warnings} = build({blockingStrategyType: BLOCKING_STRATEGY_TYPE.COMPLEX_CORE,
+    blockingSignatureCacheType: BLOCKING_SIGNATURE_CACHE_TYPE.CACHED});
+  assert.ok(strategy instanceof AnywhereValidatedBlocking);
+  assert.equal(strategy.blockingSignatureCache, null);
+  assert.deepEqual(warnings, []);
 });
 
 test('an unknown cache type throws even when the cache would be skipped', () => {
@@ -240,9 +235,9 @@ test('blockingStrategyType reaches the tableau built by the reasoner', () => {
     [BLOCKING_STRATEGY_TYPE.ANYWHERE, AnywhereBlocking],
     [BLOCKING_STRATEGY_TYPE.OPTIMAL, AnywhereBlocking],
     [BLOCKING_STRATEGY_TYPE.ANCESTOR, AncestorBlocking],
-    // The degraded core strategies must still land on a working AnywhereBlocking.
-    [BLOCKING_STRATEGY_TYPE.SIMPLE_CORE, AnywhereBlocking],
-    [BLOCKING_STRATEGY_TYPE.COMPLEX_CORE, AnywhereBlocking]
+    // Core strategies validate candidate blocks against their live rules.
+    [BLOCKING_STRATEGY_TYPE.SIMPLE_CORE, AnywhereValidatedBlocking],
+    [BLOCKING_STRATEGY_TYPE.COMPLEX_CORE, AnywhereValidatedBlocking]
   ] as const;
   for (const [type, expected] of cases) {
     const r = createR(ontology(chainAxioms()), { blockingStrategyType: type });
@@ -298,7 +293,7 @@ test('every direct blocking type agrees on an ontology WITH inverse roles', () =
   assert.equal(fixtureValue(previous).satB, true);
 });
 
-test('degradation warnings surface through the reasoner configuration', () => {
+test('reasoner configuration selects live validated core strategy and excludes cache', () => {
   const w = collector();
   const r = createR(ontology(chainAxioms()), {
     blockingStrategyType: BLOCKING_STRATEGY_TYPE.SIMPLE_CORE,
@@ -307,11 +302,9 @@ test('degradation warnings surface through the reasoner configuration', () => {
   });
   try {
     r.isConsistent();
-    // Only the core strategy degrades (to ANYWHERE); CACHED is honoured on the
-    // fallback, so exactly one warning fires.
-    assert.equal(w.messages.length, 1, `got: ${JSON.stringify(w.messages)}`);
-    assert.match(fixtureValue(w.messages[0]), /SIMPLE_CORE/);
-    assert.ok(strategyOf(r).blockingSignatureCache !== null, 'the fallback caches');
+    assert.deepEqual(w.messages, []);
+    assert.ok(strategyOf(r) instanceof AnywhereValidatedBlocking);
+    assert.equal(strategyOf(r).blockingSignatureCache, null);
   } finally { r.dispose(); }
 });
 
@@ -391,7 +384,7 @@ test('all five strategies agree on an ontology where blocking actually fires', (
   assert.equal(fixtureValue(previous).satB, true);
   assert.equal(fixtureValue(previous).satC, true);
   // Both strategies must have been exercised, not just AnywhereBlocking.
-  assert.deepEqual([...seen].sort(), ['AncestorBlocking', 'AnywhereBlocking']);
+  assert.deepEqual([...seen].sort(), ['AncestorBlocking', 'AnywhereBlocking', 'AnywhereValidatedBlocking']);
 });
 
 test('all 45 strategy x checker x existential combos agree, with blocking firing', () => {
@@ -453,5 +446,5 @@ test('all 45 strategy x checker x existential combos agree, with blocking firing
   assert.equal(fixtureValue(previous).consistent, true);
   assert.equal(fixtureValue(previous).satA, true);
   // Both blocking implementations must have been exercised.
-  assert.deepEqual([...seen].sort(), ['AncestorBlocking', 'AnywhereBlocking']);
+  assert.deepEqual([...seen].sort(), ['AncestorBlocking', 'AnywhereBlocking', 'AnywhereValidatedBlocking']);
 });

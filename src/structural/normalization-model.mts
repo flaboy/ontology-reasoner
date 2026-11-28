@@ -21,6 +21,7 @@ export interface NormalizationState {
 }
 export type OntologyID = E.IRIInput | {readonly ontologyIRI?: E.IRIInput | null};
 export interface OntologyDocument {
+  getImportsClosure?(): Iterable<OntologyDocument>;
   getAxioms?(): Iterable<InputAxiom>;
   getLogicalAxioms?(): Iterable<InputAxiom>;
   readonly _axioms?: Iterable<InputAxiom>;

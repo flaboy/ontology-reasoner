@@ -1,9 +1,11 @@
+import {DescriptionGraph} from '../model/DescriptionGraph.mjs';
 import type { Node } from './Node.mjs';
 import type { DependencySet } from './DependencySet.mjs';
 import type { ExtensionManager } from './ExtensionManager.mjs';
 
 export interface MergingTableau {
   readonly extensionManager: ExtensionManager;
+  readonly descriptionGraphManager?:{mergeGraphs(from:Node,into:Node,dependencySet:DependencySet):void};
   pruneNode(node: Node): void;
   mergeNode(node: Node, target: Node, dependencySet: DependencySet): void;
 }
@@ -73,12 +75,14 @@ export class MergingManager {
 
     // Copy unary assertions [pred, mergeFrom] → [pred, mergeInto].
     for (const e of em.binaryTable.retrieve(null, [mergeFrom])) {
+      if(e.tuple[0] instanceof DescriptionGraph)continue;
       const ds = e.dependencySet.union(dependencySet);
       em.addTuple([e.tuple[0], mergeInto], ds, e.isCore);
     }
 
     // Copy ternary assertions with mergeFrom in position 1.
     for (const e of em.ternaryTable.retrieve(null, [mergeFrom, null])) {
+      if(e.tuple[0] instanceof DescriptionGraph)continue;
       const ds = e.dependencySet.union(dependencySet);
       const arg2 = e.tuple[2] === mergeFrom ? mergeInto : e.tuple[2];
       em.addTuple([e.tuple[0], mergeInto, arg2], ds, e.isCore);
@@ -86,6 +90,7 @@ export class MergingManager {
 
     // Copy ternary assertions with mergeFrom in position 2.
     for (const e of em.ternaryTable.retrieve(null, [null, mergeFrom])) {
+      if(e.tuple[0] instanceof DescriptionGraph)continue;
       const ds = e.dependencySet.union(dependencySet);
       const arg1 = e.tuple[1] === mergeFrom ? mergeInto : e.tuple[1];
       em.addTuple([e.tuple[0], arg1, mergeInto], ds, e.isCore);
@@ -94,20 +99,25 @@ export class MergingManager {
     // Copy quaternary assertions (AnnotatedEquality is never stored, but be
     // defensive for any future 3-argument stored predicates).
     for (const e of em.quaternaryTable.retrieve(null, [mergeFrom, null, null])) {
+      if(e.tuple[0] instanceof DescriptionGraph)continue;
       const ds = e.dependencySet.union(dependencySet);
       const t = e.tuple;
       em.addTuple([t[0], mergeInto, t[2] === mergeFrom ? mergeInto : t[2], t[3] === mergeFrom ? mergeInto : t[3]], ds, e.isCore);
     }
     for (const e of em.quaternaryTable.retrieve(null, [null, mergeFrom, null])) {
+      if(e.tuple[0] instanceof DescriptionGraph)continue;
       const ds = e.dependencySet.union(dependencySet);
       const t = e.tuple;
       em.addTuple([t[0], t[1] === mergeFrom ? mergeInto : t[1], mergeInto, t[3] === mergeFrom ? mergeInto : t[3]], ds, e.isCore);
     }
     for (const e of em.quaternaryTable.retrieve(null, [null, null, mergeFrom])) {
+      if(e.tuple[0] instanceof DescriptionGraph)continue;
       const ds = e.dependencySet.union(dependencySet);
       const t = e.tuple;
       em.addTuple([t[0], t[1] === mergeFrom ? mergeInto : t[1], t[2] === mergeFrom ? mergeInto : t[2], mergeInto], ds, e.isCore);
     }
+
+    this.tableau.descriptionGraphManager?.mergeGraphs(mergeFrom,mergeInto,dependencySet);
 
     // Finally redirect the node itself.
     this.tableau.mergeNode(mergeFrom, mergeInto, dependencySet);

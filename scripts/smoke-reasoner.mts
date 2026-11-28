@@ -519,7 +519,7 @@ section('6. individuals: types, instances, same/different');
   ]));
   check('hasDataPropertyRelationship(a,hasAge,"42")',
     r.hasDataPropertyRelationship(a, hasAge, E.literal('42', E.IRI_XSD_STRING)), true);
-  const values = [...r.getDataPropertyValues(a, hasAge).getFlattened()];
+  const values = [...r.getDataPropertyValues(a, hasAge)];
   check('getDataPropertyValues size', values.length, 1);
 }
 

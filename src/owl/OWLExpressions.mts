@@ -509,6 +509,10 @@ export class OWLAxiom <K extends AxiomKind = AxiomKind> {
   readonly axiomType: K; readonly annotations: OWLAnnotation[];
   constructor(axiomType: K) { this.axiomType = axiomType; this.annotations = []; }
   getAxiomType() { return this.axiomType; }
+  getAnnotatedAxiom(annotations:Iterable<OWLAnnotation>):this {
+    const merged=[...new Map([...this.annotations,...annotations].map(annotation=>[structuralKey(annotation),annotation])).values()];
+    return Object.assign(new OWLAxiom(this.axiomType),this,{annotations:merged});
+  }
   toString(): string { return `${this.axiomType}(${JSON.stringify(Object.keys(this))})`; }
 }
 

@@ -175,9 +175,9 @@ stringNode.getFlattened();
 new QueryNodeSet<string>().addNode(new QueryNode<number>(1));
 declare const publicReasoner: PublicReasoner;
 // @ts-expect-error negative type oracle: same-individual results are one Node rather than a NodeSet
-publicReasoner.getSameIndividuals(E.namedIndividual('urn:type:a')).getFlattened();
+publicReasoner.getSameIndividuals(OWL.namedIndividual('urn:type:a')).getFlattened();
 // @ts-expect-error negative type oracle: the OWLAPI same-individual query accepts named individuals
-publicReasoner.getSameIndividuals(E.anonymousIndividual('anonymous'));
+publicReasoner.getSameIndividuals(OWL.anonymousIndividual('anonymous'));
 import {HierarchyNode} from '../../lib/hierarchy/HierarchyNode.mjs';
 import {Hierarchy, SortedSet} from '../../lib/hierarchy/Hierarchy.mjs';
 import {findPosition, search as hierarchySearch} from '../../lib/hierarchy/HierarchySearch.mjs';
@@ -212,6 +212,8 @@ new DeterministicClassification(classificationTableau,null,internAtomicRole('urn
 classificationTableau.isSatisfiable({loadPermanentABox:true,perTestPositiveFactsNoDependency:[OWL.subclassOf(OWL.owlClass('urn:a'),OWL.owlClass('urn:b'))],reasoningTaskDescription:'type oracle'});
 // @ts-expect-error negative type oracle: classification mappings use model individuals rather than OWL named individuals
 classificationTableau.isSatisfiable({loadPermanentABox:true,perTestPositiveFactsNoDependency:[],nodesForIndividuals:new Map([[OWL.namedIndividual('urn:a'),modelClassificationNode]]),reasoningTaskDescription:'type oracle'});
+// @ts-expect-error negative type oracle: additional and permanent ABox flags are distinct boolean fields
+classificationTableau.isSatisfiable({loadAdditionalABox:'true',perTestPositiveFactsNoDependency:[],reasoningTaskDescription:'type oracle'});
 // @ts-expect-error negative type oracle: binary classification tuples contain model nodes rather than model constants
 const invalidClassificationEntry:ClassificationBinaryEntry={tuple:[internAtomicConcept('urn:a'),createConstant('value',null)],dependencySet:dependencies.emptySet(),isCore:true,key:'fixture',index:0};
 void invalidClassificationEntry;
@@ -477,3 +479,60 @@ const untypedStratum: NumericInterval = {stratum: 'decimal', lower: null, upper:
 // @ts-expect-error negative type oracle: interval endpoints retain explicit inclusion polarity
 const untypedEndpoint: NumericInterval = {stratum: 1, lower: {value: exactTypedValue, inclusive: 1}, upper: null};
 void roundedTypedValue; void untypedStratum; void untypedEndpoint;
+
+import {patternLanguage} from '../../lib/datatypes/CharacterLanguage.mjs';
+import type {CharacterEdge, CharacterState} from '../../lib/datatypes/CharacterLanguage.mjs';
+import {sequenceConjunction} from '../../lib/datatypes/SequenceValueSpace.mjs';
+const typedCharacters=patternLanguage('a|b');
+// @ts-expect-error negative type oracle: character state storage is read-only
+ typedCharacters.states.push({accepting:true,edges:[]});
+const typedEdge:CharacterEdge={min:65,max:90,to:1};
+// @ts-expect-error negative type oracle: transitions retain numeric target IDs
+ typedEdge.to='state';
+const typedState:CharacterState={accepting:true,edges:[]};
+// @ts-expect-error negative type oracle: accepting state metadata is immutable
+ typedState.accepting=false;
+// @ts-expect-error negative type oracle: sequence spaces accept data-range predicates, not OWL classes
+sequenceConjunction([OWL.owlClass('urn:not-a-range')]);
+
+import {parseDateTime} from '../../lib/datatypes/DateTimeValueSpace.mjs';
+import type {DateTimeValue, DateTimeInterval} from '../../lib/datatypes/DateTimeValueSpace.mjs';
+const exactDate: DateTimeValue = {timeline: {numerator: 0n, denominator: 1n}, offset: 0, endOfDay: false};
+// @ts-expect-error negative type oracle: parsed date offsets are immutable
+exactDate.offset = 60;
+// @ts-expect-error negative type oracle: date parsing accepts lexical strings
+parseDateTime(123);
+// @ts-expect-error negative type oracle: interval endpoints retain exact rational timeline values
+const roundedDateInterval: DateTimeInterval = {zoned: true, lower: {value: 123, inclusive: true}, upper: null};
+void roundedDateInterval;
+
+import {SequenceValueSpaceSubset} from '../../lib/datatypes/SequenceValueSpaceSubset.mjs';
+import {analyzeLanguage} from '../../lib/datatypes/CharacterLanguage.mjs';
+declare const typedSequenceSubset: SequenceValueSpaceSubset;
+// @ts-expect-error negative type oracle: sequence enumeration returns model constants rather than strings
+typedSequenceSubset.enumerateDataValues(new Set<string>());
+// @ts-expect-error negative type oracle: sequence membership requires a validated model constant
+typedSequenceSubset.containsDataValue('abc');
+// @ts-expect-error negative type oracle: cardinality caps retain exact BigInt types
+analyzeLanguage(typedCharacters, 1000);
+
+import {ValidatedSingleDirectBlockingChecker} from '../../lib/blocking/ValidatedDirectBlockingChecker.mjs';
+import type {Node as ValidatedModelNode} from '../../lib/tableau/Node.mjs';
+declare const validatedModelNode: ValidatedModelNode;
+const typedValidatedChecker = new ValidatedSingleDirectBlockingChecker(true);
+// @ts-expect-error negative type oracle: node blocking state requires the complete typed validation contract
+validatedModelNode.blockingObject = {};
+// @ts-expect-error negative type oracle: core concept notifications do not accept role predicates
+typedValidatedChecker.assertionAddedConcept(internAtomicRole('urn:not-a-concept'), validatedModelNode, true);
+// @ts-expect-error negative type oracle: validation dirty state retains boolean polarity
+typedValidatedChecker.setHasChangedSinceValidation(validatedModelNode, 'true');
+// @ts-expect-error negative type oracle: validated labels belong to tableau nodes rather than OWL individuals
+typedValidatedChecker.getBlockingObject(OWL.namedIndividual('urn:not-a-tableau-node'));
+
+const literalQueryValues:Set<OWL.OWLLiteral>=publicReasoner.getDataPropertyValues(OWL.namedIndividual('urn:type:a'),OWL.dataProperty('urn:type:dp'));
+// @ts-expect-error negative type oracle: data-property values form a literal Set, not a NodeSet
+literalQueryValues.getFlattened();
+// @ts-expect-error negative type oracle: literal results cannot contain individuals
+literalQueryValues.add(OWL.namedIndividual('urn:type:wrong-value'));
+// @ts-expect-error negative type oracle: a data-property query requires a data property
+publicReasoner.getDataPropertyValues(OWL.namedIndividual('urn:type:a'),OWL.objectProperty('urn:type:wrong-property'));
