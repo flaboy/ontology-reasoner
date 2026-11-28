@@ -24,7 +24,48 @@ export interface QueuedAnnotatedEquality {
 export interface NominalCheckpoint {
   readonly firstUnprocessed: number;
   readonly numberOfEqualities: number;
-  readonly rootNodeKeys: readonly string[];
+  readonly rootTrailMark: number;
+}
+
+/** Root mappings use a reversible suffix, so each branch stores only an offset. */
+class NIRootIndex extends Map<string, Node> {
+  private readonly trail: {readonly key: string; readonly previous: Node | undefined}[] = [];
+
+  override set(key: string, value: Node): this {
+    const previous = super.get(key);
+    if (previous !== value) {
+      this.trail.push({key, previous});
+      super.set(key, value);
+    }
+    return this;
+  }
+
+  override delete(key: string): boolean {
+    const previous = super.get(key);
+    if (previous === undefined) return false;
+    this.trail.push({key, previous});
+    return super.delete(key);
+  }
+
+  override clear(): void {
+    for (const key of super.keys()) this.delete(key);
+  }
+
+  mark(): number { return this.trail.length; }
+
+  rollback(mark: number): void {
+    while (this.trail.length > mark) {
+      const entry = this.trail.pop();
+      if (entry === undefined) throw new Error('Missing nominal root trail entry');
+      if (entry.previous === undefined) super.delete(entry.key);
+      else super.set(entry.key, entry.previous);
+    }
+  }
+
+  reset(): void {
+    super.clear();
+    this.trail.length = 0;
+  }
 }
 
 export class NominalIntroductionManager {
@@ -34,6 +75,7 @@ export class NominalIntroductionManager {
   readonly annotatedEqualities: QueuedAnnotatedEquality[];
   firstUnprocessedAnnotatedEquality: number;
   readonly newRootNodes: Map<string, Node>;
+  private readonly rootIndex: NIRootIndex;
   indicesByBranchingPoint: (NominalCheckpoint | undefined)[];
   /**
    * @param {Tableau} tableau
@@ -48,7 +90,8 @@ export class NominalIntroductionManager {
     this.firstUnprocessedAnnotatedEquality = 0;
 
     /** (rootNode, ae, number) → NI root node */
-    this.newRootNodes = new Map<string, Node>();
+    this.rootIndex = new NIRootIndex();
+    this.newRootNodes = this.rootIndex;
 
     this.indicesByBranchingPoint = [];
   }
@@ -56,7 +99,7 @@ export class NominalIntroductionManager {
   clear() {
     this.annotatedEqualities.length = 0;
     this.firstUnprocessedAnnotatedEquality = 0;
-    this.newRootNodes.clear();
+    this.rootIndex.reset();
     this.indicesByBranchingPoint = [];
   }
 
@@ -70,7 +113,7 @@ export class NominalIntroductionManager {
     this.indicesByBranchingPoint[this.currentLevel()] = {
       firstUnprocessed: this.firstUnprocessedAnnotatedEquality,
       numberOfEqualities: this.annotatedEqualities.length,
-      rootNodeKeys: [...this.newRootNodes.keys()]
+      rootTrailMark: this.rootIndex.mark()
     };
   }
 
@@ -80,10 +123,7 @@ export class NominalIntroductionManager {
     if (snapshot === undefined) return;
     this.firstUnprocessedAnnotatedEquality = snapshot.firstUnprocessed;
     this.annotatedEqualities.length = snapshot.numberOfEqualities;
-    const keep = new Set(snapshot.rootNodeKeys);
-    for (const key of this.newRootNodes.keys()) {
-      if (!keep.has(key)) this.newRootNodes.delete(key);
-    }
+    this.rootIndex.rollback(snapshot.rootTrailMark);
   }
 
   /**

@@ -161,6 +161,8 @@ export class GroundDisjunction {
           this.getArgument(i, 0).getCanonicalNode(),
           this.getArgument(i, 1).getCanonicalNode(),
           this.getArgument(i, 2).getCanonicalNode())) return true;
+      } else {
+        throw new Error(`Unsupported disjunct arity ${arity} for ${pred}`);
       }
     }
     return false;

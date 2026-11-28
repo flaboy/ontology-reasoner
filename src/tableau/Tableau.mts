@@ -532,6 +532,7 @@ class Tableau {
   // ---- reset -------------------------------------------------------------------
 
   clear() {
+    this.#atMostManager?.clear();
     this.allocatedNodes = 0;
     this.numberOfNodesInTableau = 0;
     this.numberOfMergedOrPrunedNodes = 0;
@@ -993,6 +994,7 @@ class Tableau {
       this.branchingPoints[index] = null;
     }
     this.currentBranchingPoint = newCurrentBranchingPoint;
+    this.#atMostManager?.clear();
 
     // (b) restore the ground-disjunction work list
     this.firstUnprocessedGroundDisjunction = branchingPoint.firstUnprocessedGroundDisjunction;

@@ -93,3 +93,42 @@ test('NI absolute checkpoints restore queue cursors and exact root keep-sets aft
   tableau.currentBranchingPoint=1;nominal.backtrack();assert.equal(nominal.annotatedEqualities.length,1);assert.equal(nominal.firstUnprocessedAnnotatedEquality,0);assert.deepEqual([...nominal.newRootNodes.values()],[retained]);
   dummy(0);nominal.backtrack();assert.equal(nominal.annotatedEqualities.length,1);nominal.clear();assert.equal(nominal.newRootNodes.size,0);assert.equal(nominal.annotatedEqualities.length,0);
 });
+
+
+test('NI checkpoints and rollback never enumerate the retained root map',()=>{
+  const {tableau,nominal,checkpoint,createNode}=fixture(),retained=createNode(NODE_TYPE.NI_NODE);
+  for(let i=0;i<20000;i++)nominal.newRootNodes.set(`old:${i}`,retained);
+  nominal.newRootNodes.keys=()=>{throw new Error('NI root enumeration');};
+  for(let level=1;level<=200;level++){
+    checkpoint(level);
+    nominal.newRootNodes.set(`branch:${level}`,createNode(NODE_TYPE.NI_NODE));
+    const snapshot=nominal.indicesByBranchingPoint[level];assert(snapshot);
+    assert.equal(Object.values(snapshot).every(value=>typeof value==='number'),true);
+  }
+  tableau.currentBranchingPoint=1;nominal.backtrack();
+  assert.equal(nominal.newRootNodes.size,20000);
+  assert.equal(nominal.newRootNodes.get('old:19999'),retained);
+  checkpoint(2);const replacement=createNode(NODE_TYPE.NI_NODE);
+  nominal.newRootNodes.set('branch:2',replacement);nominal.backtrack();
+  assert.equal(nominal.newRootNodes.has('branch:2'),false);
+});
+test('NI root map restores replacements and deletions across nested branch checkpoints',()=>{
+  const {tableau,nominal,checkpoint,createNode}=fixture(),old=createNode(NODE_TYPE.NI_NODE),other=createNode(NODE_TYPE.NI_NODE);
+  nominal.newRootNodes.set('root',old);checkpoint(1);
+  nominal.newRootNodes.set('root',other);nominal.newRootNodes.set('added',other);checkpoint(4);
+  nominal.newRootNodes.delete('root');nominal.newRootNodes.clear();
+  nominal.backtrack();assert.equal(nominal.newRootNodes.get('root'),other);assert.equal(nominal.newRootNodes.get('added'),other);
+  tableau.currentBranchingPoint=1;nominal.backtrack();
+  assert.equal(nominal.newRootNodes.get('root'),old);assert.equal(nominal.newRootNodes.has('added'),false);
+  nominal.backtrack();assert.equal(nominal.newRootNodes.get('root'),old);
+});
+test('NI clear resets checkpoint storage and root slots before a fresh reasoning task',()=>{
+  const {nominal,checkpoint,situation,createdDependencies}=fixture(),{root}=situation(),ae=new P.AnnotatedEquality(2,r,a);
+  const before=nominal.getNIRootFor(PERMANENT,root,ae,1);checkpoint(1);
+  nominal.getNIRootFor(PERMANENT,root,ae,2);nominal.clear();
+  assert.equal(nominal.indicesByBranchingPoint.length,0);assert.equal(nominal.newRootNodes.size,0);
+  checkpoint(1);const after=nominal.getNIRootFor(getDependencySet([7]),root,ae,1);
+  assert.notEqual(after,before);assert.equal(nominal.getNIRootFor(PERMANENT,root,ae,1),after);
+  assert.deepEqual(createdDependencies.at(-1)?.levels,[7]);nominal.backtrack();
+  assert.equal(nominal.getExistingNIRoot(root,ae,1),null);
+});

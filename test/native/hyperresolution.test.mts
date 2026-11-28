@@ -11,7 +11,7 @@ import {createAtom} from '../../lib/model/Atom.mjs';
 import {createDLClause} from '../../lib/model/DLClause.mjs';
 import {createVariable, createIndividual} from '../../lib/model/Term.mjs';
 import type {ModelTerm} from '../../lib/model/Term.mjs';
-import type {GroundDisjunction} from '../../lib/tableau/GroundDisjunction.mjs';
+import {GroundDisjunction,getHeader} from '../../lib/tableau/GroundDisjunction.mjs';
 import * as P from '../../lib/model/DLPredicate.mjs';
 import {DescriptionGraph,ExistsDescriptionGraph} from '../../lib/model/DescriptionGraph.mjs';
 const a=P.internAtomicConcept('urn:hr:A'),b=P.internAtomicConcept('urn:hr:B'),c=P.internAtomicConcept('urn:hr:C'),d=P.internAtomicConcept('urn:hr:D'),r=P.internAtomicRole('urn:hr:r');
@@ -127,4 +127,51 @@ test('native delta application skips inactive tuple nodes and accepts later acti
 test('native extension-demand flags reflect builtin delta consumers',()=>{
   const {tableau}=fixture(),manager=new HyperresolutionManager(tableau,[P.THING,P.INTERNAL_NAMED,P.RDFS_LITERAL].map(predicate=>createDLClause([createAtom(a,x)],[createAtom(predicate,x)])));
   assert.equal(manager.needsThingExtension,true);assert.equal(manager.needsNamedExtension,true);assert.equal(manager.needsRDFSLiteralExtension,true);assert.deepEqual(manager.deltaArities,[2]);
+});
+
+test('grounded Horn tuples preserve every graph arity, canonical constants and independent stored arguments through rollback',()=>{
+ const {tableau,extensionManager:em,termsToNodes}=fixture(),first=new Node(1,NODE_TYPE.NAMED_NODE),second=new Node(2,NODE_TYPE.NAMED_NODE),alias=new Node(3,NODE_TYPE.TREE_NODE),constant=createIndividual('urn:hr:tuple-constant');
+ alias.mergedInto=second;alias.mergedIntoDependencySet=getDependencySet([7]);termsToNodes.set(constant,alias);
+ tableau.coreVariables=(_clause,variables)=>variables.map(()=>false);
+ // DescriptionGraphManager prepares each graph table before model branching.
+ for(let arity=0;arity<=7;arity++)em.getExtensionTable(arity+1);
+ em.branchingPointPushed();
+ for(let arity=0;arity<=7;arity++){
+  const graph=new DescriptionGraph('urn:hr:ground-tuple:'+arity,Array.from({length:arity},()=>a),[],new Set());
+  const terms=Array.from({length:arity},(_,index)=>index%2===0?x:constant),clause=createDLClause([createAtom(graph,...terms)],[createAtom(a,x)]),evaluator=new DLClauseEvaluator(tableau,clause,[clause]);
+  evaluator.evaluate([a,first],getDependencySet([2]));
+  const table=em.getExtensionTable(arity+1),stored=table.getTuplesByPredicate(graph)[0];assert(stored);
+  const expected=[graph,...terms.map(term=>term===x?first:second)];assert.deepEqual(stored.tuple,expected);assert.deepEqual(stored.dependencySet.levels,[2]);assert.equal(stored.isCore,arity!==1);
+  evaluator.evaluate([a,second],getDependencySet([4]));
+  assert.deepEqual(stored.tuple,expected,'A later match must not overwrite a previously stored grounding buffer');
+  assert.equal(table.getTuplesByPredicate(graph).length,arity===0?1:2);
+  if(arity>0){const later=table.getTuplesByPredicate(graph)[1];assert(later);assert.deepEqual(later.tuple,[graph,...terms.map(()=>second)]);assert.deepEqual(later.dependencySet.levels,[4]);}
+ }
+ em.backtrack();for(const table of em.tables.values())assert.equal(table.size,0);
+});
+
+test('stored disjunction buffers preserve mixed arities, canonical constants, per-match core flags and argument order',()=>{
+ const {tableau,extensionManager:em,termsToNodes,disjunctions}=fixture(),first=new Node(1,NODE_TYPE.NAMED_NODE),second=new Node(2,NODE_TYPE.NAMED_NODE),third=new Node(3,NODE_TYPE.NAMED_NODE),alias=new Node(4,NODE_TYPE.TREE_NODE),constant=createIndividual('urn:hr:disjunction-constant');
+ alias.mergedInto=second;alias.mergedIntoDependencySet=PERMANENT;termsToNodes.set(constant,alias);
+ tableau.coreVariables=(_clause,_variables,values)=>values.map(value=>value===third);
+ const equality=new P.AnnotatedEquality(2,r,a);
+ const clause=createDLClause([createAtom(b,x),createAtom(r,x,constant),createAtom(equality,x,constant,x),createAtom(d,x)],[createAtom(a,x)]),evaluator=new DLClauseEvaluator(tableau,clause,[clause]);
+ em.addConceptAssertion(a,first,getDependencySet([2]));evaluator.evaluate([a,first],getDependencySet([2]));const one=disjunctions[0];assert(one);
+ const arguments1=[first,first,second,first,second,first,first];
+ assert.deepEqual(one.arguments,arguments1);assert.deepEqual(one.isCoreFlags,[false,true,true,false]);assert.deepEqual(one.getDependencySet().levels,[2]);assert.equal(one.getNumberOfDisjuncts(),4);
+ em.addConceptAssertion(a,third,getDependencySet([4]));evaluator.evaluate([a,third],getDependencySet([4]));const two=disjunctions[1];assert(two);
+ assert.equal(one.header,two.header);assert.deepEqual(one.arguments,arguments1);assert.deepEqual(one.isCoreFlags,[false,true,true,false]);
+ assert.deepEqual(two.arguments,[third,third,second,third,second,third,third]);assert.deepEqual(two.isCoreFlags,[true,true,true,true]);assert.deepEqual(two.getDependencySet().levels,[4]);
+ assert.equal(one.isSatisfied(tableau),false);one.addDisjunctToTableau(tableau,1,getDependencySet([6]));assert(em.containsRoleAssertion(r,first,second));assert.equal(one.isSatisfied(tableau),true);
+ one.addDisjunctToTableau(tableau,0,getDependencySet([8]));assert.equal(two.isSatisfied(tableau),false);assert.equal(em.binaryTable.isCore([b,first]),false);
+});
+
+test('unsupported disjunct layouts are rejected by satisfaction and branch assertion rather than silently remaining unsatisfied',()=>{
+ const {tableau}=fixture(),node=new Node(1,NODE_TYPE.NAMED_NODE);
+ for(const arity of [0,3,5]){
+  const graph=new DescriptionGraph('urn:hr:unsupported-disjunct:'+arity,Array.from({length:arity},()=>a),[],new Set());
+  const disjunction=new GroundDisjunction(getHeader([{dlPredicate:graph,arity}]),Array.from({length:arity},()=>node),PERMANENT);
+  assert.throws(()=>disjunction.isSatisfied(tableau),/Unsupported disjunct arity/);
+  assert.throws(()=>disjunction.addDisjunctToTableau(tableau,0,PERMANENT),/Unsupported disjunct arity/);
+ }
 });

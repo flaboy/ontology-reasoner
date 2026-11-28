@@ -4,7 +4,7 @@
   "description": "OWL reasoner with strict TypeScript implementation migration and HermiT source-test validation; completeness remains under development.",
   "main": "lib/index.mjs",
   "bin": {
-    "dl-js-reasoner": "bin/dl-js-reasoner.mts"
+    "dl-js-reasoner": "lib/cli/main.mjs"
   },
   "exports": {
     ".": {

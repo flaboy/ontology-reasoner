@@ -45,6 +45,17 @@ function _tupleNode(tuple: GroundTuple, index: number): Node {
   return node;
 }
 
+/** Keep frequent one-, two- and three-node tuples in fixed-size array literals.
+ * Generic graph tuples retain their arbitrary arity and original argument order. */
+function groundTuple(predicate: Predicate, nodes: readonly Node[]): GroundTuple {
+  const [first, second, third] = nodes;
+  if (nodes.length === 0) return [predicate];
+  if (nodes.length === 1 && first !== undefined) return [predicate, first];
+  if (nodes.length === 2 && first !== undefined && second !== undefined) return [predicate, first, second];
+  if (nodes.length === 3 && first !== undefined && second !== undefined && third !== undefined) return [predicate, first, second, third];
+  return [predicate, ...nodes];
+}
+
 /**
  * Ordering pseudo-predicates have no extension: they are evaluated directly on
  * node IDs rather than looked up in a table, and therefore can never be the
@@ -368,7 +379,7 @@ export class DLClauseEvaluator {
       if (headLength === 1) {
         const atom = _headAtom(clause, 0);
         const nodes = this._resolveArguments(atom, values);
-        if (nodes) this.extensionManager.addTuple([atom.dlPredicate, ...nodes], dependencySet, isCore(atom));
+        if (nodes) this.extensionManager.addTuple(groundTuple(atom.dlPredicate, nodes), dependencySet, isCore(atom));
         if (this.extensionManager.containsClash()) return;
         continue;
       }
@@ -389,7 +400,7 @@ export class DLClauseEvaluator {
         for (const n of nodes) args.push(n);
       }
       if (!complete) continue;
-      const groundDisjunction = new GroundDisjunction(getHeader(disjuncts,this.#groundHeaders), args, dependencySet, coreFlags);
+      const groundDisjunction = new GroundDisjunction(getHeader(disjuncts,this.#groundHeaders), args.slice(), dependencySet, coreFlags.slice());
       if (!groundDisjunction.isSatisfied(this.tableau)) {
         this.tableau.addGroundDisjunction(groundDisjunction);
       }

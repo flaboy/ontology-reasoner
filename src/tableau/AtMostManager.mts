@@ -6,17 +6,43 @@ import {GroundDisjunction,GroundDisjunctionHeaderCache,getHeader} from './Ground
 import type {DisjunctShape} from './GroundDisjunction.mjs';
 import type {HyperresolutionTableau} from './HyperresolutionManager.mjs';
 import type {Node} from './Node.mjs';
+import type {BinaryTuple,ExtensionEntry} from './ExtensionTable.mjs';
+type MaximumEntry=ExtensionEntry<readonly [AtMostConcept|AtMostDataRange,Node]>;
+function isMaximumEntry(entry:ExtensionEntry<BinaryTuple>):entry is MaximumEntry {
+  const predicate=entry.tuple[0];return predicate instanceof AtMostConcept||predicate instanceof AtMostDataRange;
+}
 
 /** Checks live extensions, so merges, rollback, pruning and query deltas never
  * leave a retained witness count. Allocation depends on actual witnesses. */
 export class AtMostManager {
   readonly tableau:HyperresolutionTableau;
   readonly #headers=new GroundDisjunctionHeaderCache();
+  readonly #maximumEntries:MaximumEntry[]=[];
+  #scanEnd=0;
+  #scanAnchor:ExtensionEntry<BinaryTuple>|undefined;
   constructor(tableau:HyperresolutionTableau){this.tableau=tableau;}
+  clear():void {
+    this.#maximumEntries.length=0;this.#scanEnd=0;this.#scanAnchor=undefined;
+  }
+  private maximumLabels():MaximumEntry[] {
+    const table=this.tableau.extensionManager.binaryTable,order=table.order;
+    // Append-only storage can truncate and refill past the previous length.
+    // The old final entry's identity detects that case even at the same size.
+    if(this.#scanEnd>order.length||this.#scanEnd>0&&order[this.#scanEnd-1]!==this.#scanAnchor)this.clear();
+    const end=order.length;
+    for(let index=this.#scanEnd;index<end;index++){
+      const entry=order[index];if(entry===undefined)throw new Error('Missing maximum-index input entry');
+      if(isMaximumEntry(entry))this.#maximumEntries.push(entry);
+    }
+    this.#scanEnd=end;this.#scanAnchor=end===0?undefined:order[end-1];
+    // Keep the original insertion order and start-of-pass activity snapshot.
+    // Witnesses and their derivations are still read live on every application.
+    return this.#maximumEntries.filter(entry=>table.isTupleActive(entry.tuple));
+  }
   apply():boolean {
     let changed=false;
     const em=this.tableau.extensionManager;
-    for(const label of em.binaryTable.getAllEntries()){
+    for(const label of this.maximumLabels()){
       const maximum=label.tuple[0],source=label.tuple[1];
       if(maximum instanceof AtMostDataRange){
         if(!source.isBlocked())this.applyDataMaximum(maximum,source,label.dependencySet);
