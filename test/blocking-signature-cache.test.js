@@ -12,12 +12,12 @@
 const test = require('node:test');
 const assert = require('node:assert');
 
-const { BlockingSignatureCache } = require('../src/blocking/BlockingSignatureCache');
+const { BlockingSignatureCache } = require('../lib/blocking/BlockingSignatureCache.mjs');
 const {
   SingleBlockingSignature, stringHashCode
-} = require('../src/blocking/BlockingSignature');
+} = require('../lib/blocking/BlockingSignature.mjs');
 const { SetFactory } = require('../lib/blocking/SetFactory.mjs');
-const { NODE_TYPE, Node } = require('../src/tableau/Node');
+const { NODE_TYPE, Node } = require('../lib/tableau/Node.mjs');
 
 // ---------------------------------------------------------------------------
 // stringHashCode — must match Java's String.hashCode.

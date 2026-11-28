@@ -244,3 +244,25 @@ const wrongIdentityResult:number = IdentityTransformer.transform('text');
 void wrongIdentityResult;
 // @ts-expect-error negative type oracle: public pretty printers require role hierarchies rather than numeric graphs
 new PublicHierarchyPrinter(outputMemory,'urn:prefix#').printRoleHierarchy(Hierarchy.trivialHierarchy(1,0),true);
+import {Node as ModelNode, NODE_TYPE} from '../../lib/tableau/Node.mjs';
+import {BlockingSignatureCache} from '../../lib/blocking/BlockingSignatureCache.mjs';
+import {SingleBlockingSignature} from '../../lib/blocking/BlockingSignature.mjs';
+import type {BlockingSignatureChecker} from '../../lib/blocking/BlockingSignature.mjs';
+declare const typedSignatureChecker: BlockingSignatureChecker;
+const typedModelNode = new ModelNode(1,NODE_TYPE.TREE_NODE);
+// @ts-expect-error negative type oracle: initialized model-node kinds are a concrete enum
+new ModelNode(1,'UnknownNode');
+// @ts-expect-error negative type oracle: concept labels cannot contain role predicates
+typedModelNode.concepts.add(internAtomicRole('urn:r'));
+// @ts-expect-error negative type oracle: unprocessed restrictions are existential predicates rather than atomic concepts
+typedModelNode.addToUnprocessedExistentials(internAtomicConcept('urn:a'));
+// @ts-expect-error negative type oracle: the cache-blocker sentinel is not a model node
+ModelNode.SIGNATURE_CACHE_BLOCKER.getCanonicalNode();
+// @ts-expect-error negative type oracle: arbitrary node-id objects cannot masquerade as blockers
+typedModelNode.setBlocked({nodeID:2},true);
+// @ts-expect-error negative type oracle: signature caches operate on actual model nodes
+new BlockingSignatureCache(typedSignatureChecker).addNode({labels:['a']});
+// @ts-expect-error negative type oracle: blocking labels contain model concepts and roles rather than strings
+SingleBlockingSignature.labelHash(new SetFactory<string>().getSet(['a']));
+// @ts-expect-error negative type oracle: activation requires a live node kind even though raw pool allocation permits null
+typedModelNode.initialize(2,null,null,0);

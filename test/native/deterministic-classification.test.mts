@@ -4,6 +4,7 @@ import {DeterministicClassification, GraphNode} from '../../lib/hierarchy/Determ
 import type {ClassificationNode, DeterministicClassificationTableau} from '../../lib/hierarchy/DeterministicClassification.mjs';
 import * as P from '../../lib/model/DLPredicate.mjs';
 import {PERMANENT} from '../../lib/tableau/DependencySet.mjs';
+import {Node, NODE_TYPE} from '../../lib/tableau/Node.mjs';
 
 test('deterministic SCC condensation merges equivalences and preserves direct hierarchy edges', async () => {
   const [plain, legacy] = await Promise.all([import('@flaboy/ontology-reasoner/src/hierarchy/DeterministicClassification'),import('@flaboy/ontology-reasoner/src/hierarchy/DeterministicClassification.js')]);
@@ -41,8 +42,9 @@ test('iterative deterministic SCC traversal handles a deep cycle without recursi
 test('deterministic classification reads only registered atomic concepts on the canonical root', () => {
   const a = P.internAtomicConcept('urn:det:a'), b = P.internAtomicConcept('urn:det:b'), ignored = P.internAtomicConcept('urn:det:ignored');
   const elements = new Set([P.THING,P.NOTHING,a,b]), progress:P.AtomicConcept[] = [];
-  const canonical:ClassificationNode = {getCanonicalNode:() => canonical,getCanonicalNodeDependencySet:() => PERMANENT,isActive:() => true,isBlocked:() => false};
-  const merged:ClassificationNode = {...canonical,getCanonicalNode:() => canonical};
+  const canonical:ClassificationNode = new Node(1,NODE_TYPE.NAMED_NODE);
+  const merged:ClassificationNode = new Node(2,NODE_TYPE.TREE_NODE);
+  merged.mergedInto=canonical;merged.mergedIntoDependencySet=PERMANENT;
   let current = P.THING, calls = 0;
   const tableau:DeterministicClassificationTableau = {
     isDeterministic:() => true,

@@ -4,6 +4,7 @@ import {QuasiOrderClassification} from '../../lib/hierarchy/QuasiOrderClassifica
 import type {QuasiOrderClassificationTableau, QuasiClassificationBinaryEntry} from '../../lib/hierarchy/QuasiOrderClassification.mjs';
 import {QuasiOrderClassificationForRoles} from '../../lib/hierarchy/QuasiOrderClassificationForRoles.mjs';
 import type {ClassificationNode} from '../../lib/hierarchy/DeterministicClassification.mjs';
+import {Node,NODE_TYPE} from '../../lib/tableau/Node.mjs';
 import {PERMANENT, getDependencySet} from '../../lib/tableau/DependencySet.mjs';
 import * as P from '../../lib/model/DLPredicate.mjs';
 import {createAtom} from '../../lib/model/Atom.mjs';
@@ -12,7 +13,10 @@ import {DLOntology} from '../../lib/model/DLOntology.mjs';
 import {X,Y} from '../../lib/model/Term.mjs';
 
 function node(branch = false, active = true, blocked = false): ClassificationNode {
-  const result:ClassificationNode = {getCanonicalNode:() => result,getCanonicalNodeDependencySet:() => branch ? getDependencySet([0]) : PERMANENT,isActive:() => active,isBlocked:() => blocked};
+  const result:ClassificationNode = new Node(1,NODE_TYPE.TREE_NODE);
+  result.pruned=!active;
+  if(blocked)result.setBlocked(Node.SIGNATURE_CACHE_BLOCKER,true);
+  if(branch){result.mergedInto=new Node(2,NODE_TYPE.NAMED_NODE);result.mergedIntoDependencySet=getDependencySet([0]);}
   return result;
 }
 function tableau(entries:QuasiClassificationBinaryEntry[], ontology = new DLOntology({})):QuasiOrderClassificationTableau {

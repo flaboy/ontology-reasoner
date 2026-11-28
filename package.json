@@ -248,6 +248,30 @@
     "./src/cli/Writer.js": {
       "types": "./lib/cli/Writer.d.mts",
       "default": "./lib/cli/Writer.mjs"
+    },
+    "./src/tableau/Node": {
+      "types": "./lib/tableau/Node.d.mts",
+      "default": "./lib/tableau/Node.mjs"
+    },
+    "./src/tableau/Node.js": {
+      "types": "./lib/tableau/Node.d.mts",
+      "default": "./lib/tableau/Node.mjs"
+    },
+    "./src/blocking/BlockingSignature": {
+      "types": "./lib/blocking/BlockingSignature.d.mts",
+      "default": "./lib/blocking/BlockingSignature.mjs"
+    },
+    "./src/blocking/BlockingSignature.js": {
+      "types": "./lib/blocking/BlockingSignature.d.mts",
+      "default": "./lib/blocking/BlockingSignature.mjs"
+    },
+    "./src/blocking/BlockingSignatureCache": {
+      "types": "./lib/blocking/BlockingSignatureCache.d.mts",
+      "default": "./lib/blocking/BlockingSignatureCache.mjs"
+    },
+    "./src/blocking/BlockingSignatureCache.js": {
+      "types": "./lib/blocking/BlockingSignatureCache.d.mts",
+      "default": "./lib/blocking/BlockingSignatureCache.mjs"
     }
   },
   "scripts": {

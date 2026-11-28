@@ -33,7 +33,7 @@
 
 const { DependencySetFactory } = require('../../lib/tableau/DependencySetFactory.mjs');
 const { PERMANENT } = require('../../lib/tableau/DependencySet.mjs');
-const { Node, NODE_TYPE, nextNodeID } = require('./Node');
+const { Node, NODE_TYPE, nextNodeID } = require('../../lib/tableau/Node.mjs');
 const { ExtensionManager } = require('./ExtensionManager');
 const { HyperresolutionManager } = require('./HyperresolutionManager');
 const { MergingManager } = require('./MergingManager');

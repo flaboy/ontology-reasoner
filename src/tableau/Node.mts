@@ -1,7 +1,7 @@
-'use strict';
+// Reference: HermiT 94bdca96647789de51d9f8c47a20f4b0bb22d076; LGPL-3.0-or-later.
 
 // ---------------------------------------------------------------------------
-// tableau/Node.js — a node of the model being built.
+// tableau/Node.mts — a node of the model being built.
 //
 // Mirrors org.semanticweb.HermiT.tableau.{Node,NodeType}. A node is an
 // individual in the candidate model: a named individual, an anonymous tree
@@ -10,15 +10,22 @@
 // canonical representative via `mergedInto`.
 // ---------------------------------------------------------------------------
 
-const { PERMANENT } = require('../../lib/tableau/DependencySet.mjs');
+import {PERMANENT} from './DependencySet.mjs';
+import type {DependencySet} from './DependencySet.mjs';
+import type {LiteralConcept, AtomicRole, AtLeastConcept, AtLeastDataRange} from '../model/DLPredicate.mjs';
+export type ExistentialRestriction = AtLeastConcept | AtLeastDataRange;
+export interface NodeBufferPool { putExistentialConceptsBuffer(buffer: ExistentialRestriction[]): void }
+export interface SignatureCacheBlocker { readonly nodeID: 'signature-cache' }
+export interface OutgoingEdge { readonly role: AtomicRole; readonly to: Node; readonly dependencySet: DependencySet }
+export interface IncomingEdge { readonly role: AtomicRole; readonly from: Node; readonly dependencySet: DependencySet }
 
 // Mirrors org.semanticweb.HermiT.tableau.NodeType. Each type carries three
 // flags HermiT relies on:
-//   mergePrecedence — lower merges into higher (0 = named individual, most
+//   mergePrecedence — lower is preferred as merge target (0 = named individual, most
 //                     "canonical"; 2 = tree/concrete node, least).
 //   isNITarget      — may be the target of the nominal-introduction (NI) rule.
 //   isAbstract      — an object-domain node (vs. a concrete data node).
-const NODE_TYPE = Object.freeze({
+export const NODE_TYPE = Object.freeze({
   NAMED_NODE: 'NamedNode',                 // a named individual from the ABox
   NI_NODE: 'NINode',                       // nominal-introduction root node
   ROOT_CONSTANT_NODE: 'RootConstantNode',  // a data constant used as a root
@@ -26,8 +33,7 @@ const NODE_TYPE = Object.freeze({
   CONCRETE_NODE: 'ConcreteNode'            // data node holding a literal value
 });
 
-/** mergePrecedence per node type (mirrors the first NodeType enum argument). */
-const MERGE_PRECEDENCE = Object.freeze({
+export const MERGE_PRECEDENCE = Object.freeze({
   [NODE_TYPE.NAMED_NODE]: 0,
   [NODE_TYPE.NI_NODE]: 1,
   [NODE_TYPE.ROOT_CONSTANT_NODE]: 1,
@@ -35,8 +41,7 @@ const MERGE_PRECEDENCE = Object.freeze({
   [NODE_TYPE.CONCRETE_NODE]: 2
 });
 
-/** isNITarget per node type (mirrors the second NodeType enum argument). */
-const IS_NI_TARGET = Object.freeze({
+export const IS_NI_TARGET = Object.freeze({
   [NODE_TYPE.NAMED_NODE]: false,
   [NODE_TYPE.NI_NODE]: false,
   [NODE_TYPE.ROOT_CONSTANT_NODE]: false,
@@ -44,8 +49,7 @@ const IS_NI_TARGET = Object.freeze({
   [NODE_TYPE.CONCRETE_NODE]: false
 });
 
-/** isAbstract per node type (mirrors the third NodeType enum argument). */
-const IS_ABSTRACT = Object.freeze({
+export const IS_ABSTRACT = Object.freeze({
   [NODE_TYPE.NAMED_NODE]: true,
   [NODE_TYPE.NI_NODE]: true,
   [NODE_TYPE.ROOT_CONSTANT_NODE]: false,
@@ -53,15 +57,40 @@ const IS_ABSTRACT = Object.freeze({
   [NODE_TYPE.CONCRETE_NODE]: false
 });
 
+export type NodeType = typeof NODE_TYPE[keyof typeof NODE_TYPE];
 let _nodeCounter = 0;
 
-class Node {
-  /**
-   * @param {number} nodeID    unique, monotonically increasing
-   * @param {string} nodeType  one of NODE_TYPE
-   * @param {Node|null} parent
-   */
-  constructor(nodeID, nodeType, parent = null) {
+export class Node {
+  static readonly SIGNATURE_CACHE_BLOCKER: SignatureCacheBlocker = Object.freeze({nodeID: 'signature-cache'});
+  nodeID: number;
+  nodeType: NodeType | null;
+  parent: Node | null;
+  treeDepth: number;
+  mergedInto: Node | null;
+  mergedIntoDependencySet: DependencySet | null;
+  pruned: boolean;
+  blocker: Node | SignatureCacheBlocker | null;
+  directlyBlocked: boolean;
+  concepts: Set<LiteralConcept>;
+  numberOfPositiveAtomicConcepts: number;
+  numberOfNegatedAtomicConcepts: number;
+  numberOfNegatedRoleAssertions: number;
+  unprocessedExistentials: Set<ExistentialRestriction>;
+  children: Node[];
+  outgoingEdges: OutgoingEdge[];
+  incomingEdges: IncomingEdge[];
+  previousTableauNode: Node | null;
+  nextTableauNode: Node | null;
+  previousMergedOrPrunedNode: Node | null;
+  // The current strategy does not write per-node blocking data into this slot.
+  blockingObject: null;
+
+  private liveType(): NodeType {
+    if (this.nodeType === null) throw new TypeError('Model node is not initialized');
+    return this.nodeType;
+  }
+
+  constructor(nodeID: number, nodeType: NodeType | null, parent: Node | null = null) {
     this.nodeID = nodeID;
     this.nodeType = nodeType;
     this.parent = parent;
@@ -111,14 +140,9 @@ class Node {
     this.blockingObject = null;
   }
 
-
   // ---- lifecycle (HermiT: Node.initialize / Node.destroy) -------------------
 
-  /**
-   * (Re-)activate a pooled node. The Tableau owns the node list and calls this
-   * right after taking a node off the free list (or allocating a fresh one).
-   */
-  initialize(nodeID, parent, nodeType, treeDepth) {
+  initialize(nodeID: number, parent: Node | null, nodeType: NodeType, treeDepth: number): this {
     this.nodeID = nodeID;
     this.parent = parent;
     this.nodeType = nodeType;
@@ -143,8 +167,7 @@ class Node {
     return this;
   }
 
-  /** Reset a node that is about to go back onto the free list. */
-  destroy(tableau) {
+  destroy(_tableau?: NodeBufferPool | null): void {
     this.nodeID = -1;
     this.parent = null;
     this.nodeType = null;
@@ -165,79 +188,60 @@ class Node {
     this.nextTableauNode = null;
     this.previousMergedOrPrunedNode = null;
     this.blockingObject = null;
-    if (tableau && typeof tableau.putExistentialConceptsBuffer === 'function') {
-      /* buffer pooling hook (kept for symmetry with HermiT) */
-    }
+    // This implementation stores restrictions in an owned Set; there is no buffer to return.
   }
 
   // ---- existential bookkeeping ---------------------------------------------
 
-  addToUnprocessedExistentials(existentialConcept) {
+  addToUnprocessedExistentials(existentialConcept: ExistentialRestriction): void {
     this.unprocessedExistentials.add(existentialConcept);
   }
 
-  removeFromUnprocessedExistentials(existentialConcept) {
+  removeFromUnprocessedExistentials(existentialConcept: ExistentialRestriction): void {
     this.unprocessedExistentials.delete(existentialConcept);
   }
 
-  hasUnprocessedExistentials() {
+  hasUnprocessedExistentials(): boolean {
     return this.unprocessedExistentials.size > 0;
   }
 
-  /**
-   * Weaken a dependency set with the merge history of this node: if the node
-   * was merged into its canonical representative under some branching point,
-   * any fact stated about the canonical node depends on that choice too.
-   * Mirrors Node.addCanonicalNodeDependencySet.
-   */
-  addCanonicalNodeDependencySet(dependencySet) {
-    let node = this;
+  addCanonicalNodeDependencySet(dependencySet: DependencySet): DependencySet {
+    let node: Node = this;
     let ds = dependencySet;
-    const seen = new Set();
+    const seen = new Set<Node>();
     while (node.mergedInto !== null && !seen.has(node)) {
       seen.add(node);
+      if (node.mergedIntoDependencySet === null) throw new TypeError('Merged node has no dependency set');
       ds = ds.union(node.mergedIntoDependencySet);
       node = node.mergedInto;
     }
     return ds;
   }
 
-  /**
-   * The dependency set of the merge chain leading to this node's canonical
-   * representative. Empty (i.e. `PERMANENT`) iff the node was never merged
-   * under a branching point — classification uses that to decide whether a
-   * model can be trusted to read known subsumers off.
-   *
-   * Mirrors Node.getCanonicalNodeDependencySet. HermiT routes through
-   * `m_tableau.m_dependencySetFactory.m_emptySet`; this port uses the interned
-   * `PERMANENT` constant directly (nodes hold no tableau back-reference).
-   */
-  getCanonicalNodeDependencySet() {
+  getCanonicalNodeDependencySet(): DependencySet {
     return this.addCanonicalNodeDependencySet(PERMANENT);
   }
 
-  isAbstract() {
-    return IS_ABSTRACT[this.nodeType];
+  isAbstract(): boolean {
+    return IS_ABSTRACT[this.liveType()];
   }
 
-  isConcrete() { return !IS_ABSTRACT[this.nodeType]; }
+  isConcrete(): boolean { return !IS_ABSTRACT[this.liveType()]; }
 
-  /** May this node be the target of the nominal-introduction rule? */
-  isNITarget() { return IS_NI_TARGET[this.nodeType]; }
+  isNITarget(): boolean { return IS_NI_TARGET[this.liveType()]; }
 
-  isActive() { return !this.pruned && this.mergedInto === null; }
-  isMerged() { return this.mergedInto !== null; }
+  isActive(): boolean { return this.nodeType !== null && !this.pruned && this.mergedInto === null; }
+  isMerged(): boolean { return this.mergedInto !== null; }
 
-  getMergePrecedence() { return MERGE_PRECEDENCE[this.nodeType]; }
+  getMergePrecedence(): number { return MERGE_PRECEDENCE[this.liveType()]; }
 
-  /** A node with no parent is a root of the (forest) model. */
-  isRootNode() { return this.parent === null; }
+  isRootNode(): boolean { return this.parent === null; }
 
-  isParentOf(potentialChild) { return potentialChild.parent === this; }
+  isParentOf(potentialChild: Node): boolean { return potentialChild.parent === this; }
 
-  isAncestorOf(potentialDescendant) {
-    let n = potentialDescendant;
-    const seen = new Set();
+  isAncestorOf(potentialDescendant: Node): boolean {
+    let n: Node | null = potentialDescendant;
+    const seen = new Set<Node>();
     while (n !== null && !seen.has(n)) {
       seen.add(n);
       n = n.parent;
@@ -246,17 +250,15 @@ class Node {
     return false;
   }
 
-  getTreeDepth() { return this.treeDepth; }
+  getTreeDepth(): number { return this.treeDepth; }
 
-  /** The anchor of the tree this node belongs to (tree nodes anchor themselves). */
-  getClusterAnchor() {
+  getClusterAnchor(): Node | null {
     return this.nodeType === NODE_TYPE.TREE_NODE ? this : this.parent;
   }
 
-  /** Follow merge redirections to the live representative. */
-  getCanonicalNode() {
-    let n = this;
-    const seen = new Set();
+  getCanonicalNode(): Node {
+    let n: Node = this;
+    const seen = new Set<Node>();
     while (n.mergedInto !== null && !seen.has(n)) {
       seen.add(n);
       n = n.mergedInto;
@@ -264,21 +266,19 @@ class Node {
     return n;
   }
 
-  /** True if this node is blocked (has a blocker). */
-  isBlocked() { return this.blocker !== null; }
-  isDirectlyBlocked() { return this.directlyBlocked; }
-  isIndirectlyBlocked() { return this.blocker !== null && !this.directlyBlocked; }
-  getBlocker() { return this.blocker; }
-  setBlocked(blocker, directlyBlocked) {
+  isBlocked(): boolean { return this.blocker !== null; }
+  isDirectlyBlocked(): boolean { return this.directlyBlocked; }
+  isIndirectlyBlocked(): boolean { return this.blocker !== null && !this.directlyBlocked; }
+  getBlocker(): Node | SignatureCacheBlocker | null { return this.blocker; }
+  setBlocked(blocker: Node | SignatureCacheBlocker | null, directlyBlocked: boolean): void {
     this.blocker = blocker;
     this.directlyBlocked = !!directlyBlocked;
   }
 
-  /** True if this node or any ancestor is blocked (expansion must stop here). */
-  isEffectivelyBlocked() {
+  isEffectivelyBlocked(): boolean {
     if (this.blocker !== null) return true;
     let p = this.parent;
-    const seen = new Set();
+    const seen = new Set<Node>();
     while (p !== null && !seen.has(p)) {
       seen.add(p);
       if (p.blocker !== null) return true;
@@ -287,10 +287,9 @@ class Node {
     return false;
   }
 
-  /** Ancestors from parent up to the root. */
-  *ancestors() {
+  *ancestors(): Generator<Node, void, void> {
     let p = this.parent;
-    const seen = new Set();
+    const seen = new Set<Node>();
     while (p !== null && !seen.has(p)) {
       seen.add(p);
       yield p;
@@ -298,19 +297,11 @@ class Node {
     }
   }
 
-  toString() {
+  toString(): string {
     return `${this.nodeType}#${this.nodeID}${this.mergedInto ? `→#${this.mergedInto.nodeID}` : ''}${this.pruned ? '(pruned)' : ''}`;
   }
 }
-/**
- * Sentinel blocker used when a node is blocked by a remembered
- * BlockingSignatureCache entry rather than by a live node (HermiT
- * `Node.SIGNATURE_CACHE_BLOCKER`). It carries a `nodeID` so the debug dump in
- * `Tableau` (`node.blocker.nodeID`) never dereferences null.
- */
-Node.SIGNATURE_CACHE_BLOCKER = { nodeID: 'signature-cache' };
-/** Allocate a fresh node id. */
-function nextNodeID() { return _nodeCounter++; }
-function resetNodeIDs() { _nodeCounter = 0; }
 
-module.exports = { Node, NODE_TYPE, MERGE_PRECEDENCE, IS_NI_TARGET, IS_ABSTRACT, nextNodeID, resetNodeIDs };
+export function nextNodeID(): number { return _nodeCounter++; }
+export function resetNodeIDs(): void { _nodeCounter = 0; }
+

@@ -6,14 +6,9 @@ import {createAtom} from '../model/Atom.mjs';
 import type {Atom} from '../model/Atom.mjs';
 import {AtomicConcept} from '../model/DLPredicate.mjs';
 import type {Predicate} from '../model/DLPredicate.mjs';
-import type {DependencySet} from '../tableau/DependencySet.mjs';
+import type {Node as ClassificationNode} from '../tableau/Node.mjs';
+export type {Node as ClassificationNode} from '../tableau/Node.mjs';
 
-export interface ClassificationNode {
-  getCanonicalNode(): ClassificationNode;
-  getCanonicalNodeDependencySet(): DependencySet;
-  isActive(): boolean;
-  isBlocked(): boolean;
-}
 export interface ClassificationBinaryEntry { readonly tuple: readonly [Predicate, ClassificationNode] }
 export interface ClassificationBinaryTable {
   retrieve(predicate: null, bindings: readonly [ClassificationNode]): Iterable<ClassificationBinaryEntry>;

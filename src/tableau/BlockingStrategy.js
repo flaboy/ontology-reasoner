@@ -31,12 +31,13 @@
 // bookkeeping). computeBlocking() is called once per expansion sweep, so the
 // labels are always current when blocking decisions are made.
 //
-// Not ported: the approximate "core" blocking strategies (SIMPLE_CORE /
-// COMPLEX_CORE) and the BlockingSignatureCache. `createBlockingStrategy`
-// degrades both and reports it through `configuration.warningMonitor`.
+// The approximate "core" strategies (SIMPLE_CORE / COMPLEX_CORE) use the
+// existing exact-strategy fallback and report it through warningMonitor.
+// Signature caching is implemented and is gated by the permanent-ontology
+// context and nominal restrictions below.
 // ---------------------------------------------------------------------------
 
-const { NODE_TYPE, Node } = require('./Node');
+const { NODE_TYPE, Node } = require('../../lib/tableau/Node.mjs');
 const { AtomicConcept, AtomicRole } = require('../../lib/model/DLPredicate.mjs');
 const {
   DIRECT_BLOCKING_TYPE,
@@ -44,11 +45,11 @@ const {
   BLOCKING_SIGNATURE_CACHE_TYPE
 } = require('../Configuration');
 const { SetFactory } = require('../../lib/blocking/SetFactory.mjs');
-const { BlockingSignatureCache } = require('../blocking/BlockingSignatureCache');
+const { BlockingSignatureCache } = require('../../lib/blocking/BlockingSignatureCache.mjs');
 const {
   SingleBlockingSignature,
   PairWiseBlockingSignature
-} = require('../blocking/BlockingSignature');
+} = require('../../lib/blocking/BlockingSignature.mjs');
 
 // ---- direct blocking checkers ----------------------------------------------
 
