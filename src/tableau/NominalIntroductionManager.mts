@@ -1,34 +1,44 @@
-'use strict';
+import { BranchingPoint } from './BranchingPoint.mjs';
+import type { BranchingPointTableau } from './BranchingPoint.mjs';
+import { PERMANENT } from './DependencySet.mjs';
+import type { DependencySet } from './DependencySet.mjs';
+import type { DependencySetFactory } from './DependencySetFactory.mjs';
+import type { MergingManager } from './MergingManager.mjs';
+import type { Node } from './Node.mjs';
+import type { AnnotatedEquality } from '../model/DLPredicate.mjs';
 
-// ---------------------------------------------------------------------------
-// tableau/NominalIntroductionManager.js — the NN/NI rules for nominals.
-//
-// Mirrors org.semanticweb.HermiT.tableau.NominalIntroductionManager.
-//
-// ≤n R.{o} restrictions clausify to AnnotatedEquality(n, R, C)(y₁,y₂,X)
-// heads: "any n+1 R-successors of X in C must coincide". When such an atom
-// matches on nodes (node0 ≈ node1 annotated by node2):
-//
-//   • canForgetAnnotation — the annotation is irrelevant (node0/node1 are
-//     roots, or node2 is the parent of both): just merge node0 into node1.
-//   • cardinality 1 — deterministic: apply the NI rule immediately.
-//   • cardinality > 1 — non-deterministic: queue the annotated equality; the
-//     main loop processes the queue, and the NI rule branches over WHICH of
-//     the ≤n nominal root nodes the two successors are merged into.
-//
-// The NI rule creates (or reuses) a fresh root node per (node2, annotation,
-// choice-number) triple and merges both successors into it — nominals become
-// shared root individuals in the model.
-// ---------------------------------------------------------------------------
+export interface NominalIntroductionTableau extends BranchingPointTableau {
+  readonly mergingManager: MergingManager;
+  getCurrentBranchingPoint(): {readonly level: number} | undefined;
+  pushBranchingPoint(point: BranchingPoint): void;
+  createNewNINode(dependencySet: DependencySet): Node;
+  checkInterrupt(): void;
+}
+export interface QueuedAnnotatedEquality {
+  readonly annotatedEquality: AnnotatedEquality;
+  readonly node0: Node;
+  readonly node1: Node;
+  readonly node2: Node;
+  readonly dependencySet: DependencySet;
+}
+export interface NominalCheckpoint {
+  readonly firstUnprocessed: number;
+  readonly numberOfEqualities: number;
+  readonly rootNodeKeys: readonly string[];
+}
 
-const { BranchingPoint } = require('../../lib/tableau/BranchingPoint.mjs');
-const { PERMANENT } = require('../../lib/tableau/DependencySet.mjs');
-
-class NominalIntroductionManager {
+export class NominalIntroductionManager {
+  readonly tableau: NominalIntroductionTableau;
+  readonly dependencySetFactory: DependencySetFactory;
+  readonly mergingManager: MergingManager;
+  readonly annotatedEqualities: QueuedAnnotatedEquality[];
+  firstUnprocessedAnnotatedEquality: number;
+  readonly newRootNodes: Map<string, Node>;
+  indicesByBranchingPoint: (NominalCheckpoint | undefined)[];
   /**
    * @param {Tableau} tableau
    */
-  constructor(tableau) {
+  constructor(tableau: NominalIntroductionTableau) {
     this.tableau = tableau;
     this.dependencySetFactory = tableau.dependencySetFactory;
     this.mergingManager = tableau.mergingManager;
@@ -38,56 +48,40 @@ class NominalIntroductionManager {
     this.firstUnprocessedAnnotatedEquality = 0;
 
     /** (rootNode, ae, number) → NI root node */
-    this.newRootNodes = new Map();
+    this.newRootNodes = new Map<string, Node>();
 
-    this.indicesByBranchingPoint = [0, 0, 0];
+    this.indicesByBranchingPoint = [];
   }
 
   clear() {
     this.annotatedEqualities.length = 0;
     this.firstUnprocessedAnnotatedEquality = 0;
     this.newRootNodes.clear();
-    this.indicesByBranchingPoint = [0, 0, 0];
+    this.indicesByBranchingPoint = [];
   }
 
-  branchingPointPushed() {
-    const level = this.tableau.getCurrentBranchingPoint().level;
-    this.indicesByBranchingPoint[level] = [
-      this.firstUnprocessedAnnotatedEquality,
-      this.annotatedEqualities.length,
-      this.newRootNodes.size
-    ];
-    // Also snapshot the key list so backtrack can delete the right entries.
-    this.indicesByBranchingPoint[level].keys = [...this.newRootNodes.keys()];
+  private currentLevel(): number {
+    const point = this.tableau.getCurrentBranchingPoint();
+    if (point === undefined) throw new TypeError('Nominal checkpoint requires a current branching point');
+    return point.level;
   }
 
-  backtrack() {
-    const level = this.tableau.getCurrentBranchingPoint().level;
-    const snapshot = this.indicesByBranchingPoint[level];
-    // No checkpoint at this level. This happens for the non-backtrackable
-    // "dummy dependency" branching point, which `Tableau.isSatisfiable`
-    // installs by assigning `branchingPoints[0]` directly and so never routes
-    // through `pushBranchingPoint` → `branchingPointPushed`. Nothing to undo.
-    //
-    // NOTE: the old `|| [0, 0, 0, []]` fallback could never work — see the
-    // `keys` comment below, a bare array makes `new Set(...)` throw.
-    if (!snapshot) return;
+  branchingPointPushed(): void {
+    this.indicesByBranchingPoint[this.currentLevel()] = {
+      firstUnprocessed: this.firstUnprocessedAnnotatedEquality,
+      numberOfEqualities: this.annotatedEqualities.length,
+      rootNodeKeys: [...this.newRootNodes.keys()]
+    };
+  }
 
-    this.firstUnprocessedAnnotatedEquality = snapshot[0];
-    this.annotatedEqualities.length = snapshot[1];
-
-    // Restore the root-node map to its snapshot key set.
-    //
-    // `keys` is an OWN property attached by `branchingPointPushed`. It must be
-    // read with a hasOwnProperty guard rather than the `snapshot.keys || []`
-    // idiom: `snapshot` is an Array, and every array inherits
-    // `Array.prototype.keys` — a FUNCTION. So on any snapshot lacking the own
-    // property, `snapshot.keys || []` yields that function (truthy) and
-    // `new Set(fn)` throws "function is not iterable".
-    const keep = new Set(
-      Object.prototype.hasOwnProperty.call(snapshot, 'keys') ? snapshot.keys : []
-    );
-    for (const key of [...this.newRootNodes.keys()]) {
+  backtrack(): void {
+    const snapshot = this.indicesByBranchingPoint[this.currentLevel()];
+    // Non-backtrackable dummy levels have no pushed checkpoint.
+    if (snapshot === undefined) return;
+    this.firstUnprocessedAnnotatedEquality = snapshot.firstUnprocessed;
+    this.annotatedEqualities.length = snapshot.numberOfEqualities;
+    const keep = new Set(snapshot.rootNodeKeys);
+    for (const key of this.newRootNodes.keys()) {
       if (!keep.has(key)) this.newRootNodes.delete(key);
     }
   }
@@ -97,7 +91,7 @@ class NominalIntroductionManager {
    * of the ≤n context: either side is already a root, or the annotating node
    * is the parent of both sides (then the successors are plain tree nodes).
    */
-  canForgetAnnotation(annotatedEquality, node0, node1, node2) {
+  canForgetAnnotation(_annotatedEquality: AnnotatedEquality, node0: Node, node1: Node, node2: Node): boolean {
     return node0.isRootNode() || node1.isRootNode() || !node2.isRootNode()
       || (node2.isParentOf(node0) && node2.isParentOf(node1));
   }
@@ -105,7 +99,7 @@ class NominalIntroductionManager {
   /**
    * Entry point from ExtensionManager when an AnnotatedEquality tuple is added.
    */
-  addAnnotatedEquality(annotatedEquality, node0, node1, node2, dependencySet) {
+  addAnnotatedEquality(annotatedEquality: AnnotatedEquality, node0: Node, node1: Node, node2: Node, dependencySet: DependencySet): boolean {
     if (!node0.isActive() || !node1.isActive() || !node2.isActive()) return false;
     if (this.canForgetAnnotation(annotatedEquality, node0, node1, node2)) {
       return this.mergingManager.mergeNodes(node0, node1, dependencySet);
@@ -131,6 +125,7 @@ class NominalIntroductionManager {
     let result = false;
     while (this.firstUnprocessedAnnotatedEquality < this.annotatedEqualities.length) {
       const entry = this.annotatedEqualities[this.firstUnprocessedAnnotatedEquality++];
+      if (entry === undefined) throw new Error('Missing queued annotated equality');
       if (this.applyNIRule(entry.annotatedEquality, entry.node0, entry.node1, entry.node2, entry.dependencySet)) {
         result = true;
       }
@@ -139,7 +134,7 @@ class NominalIntroductionManager {
     return result;
   }
 
-  applyNIRule(annotatedEquality, node0, node1, node2, dependencySet) {
+  applyNIRule(annotatedEquality: AnnotatedEquality, node0: Node, node1: Node, node2: Node, dependencySet: DependencySet): boolean {
     if (node0.pruned || node1.pruned || node2.pruned) return false;
     let ds = dependencySet;
     ds = node0.addCanonicalNodeDependencySet(ds);
@@ -152,7 +147,7 @@ class NominalIntroductionManager {
       return this.mergingManager.mergeNodes(node0, node1, ds);
     }
     // Pick the NI target: a non-root node not parented by node2.
-    let niTargetNode, otherNode;
+    let niTargetNode: Node, otherNode: Node;
     if (!node0.isRootNode() && !node2.isParentOf(node0)) {
       niTargetNode = node0; otherNode = node1;
     } else {
@@ -182,7 +177,7 @@ class NominalIntroductionManager {
    * on first use so different branches of the NI rule reuse the same nominal
    * individual.
    */
-  getNIRootFor(dependencySet, rootNode, annotatedEquality, number) {
+  getNIRootFor(dependencySet: DependencySet, rootNode: Node, annotatedEquality: AnnotatedEquality, number: number): Node {
     const key = `${rootNode.nodeID}|${annotatedEquality.toString()}|${number}`;
     let node = this.newRootNodes.get(key);
     if (node === undefined) {
@@ -193,8 +188,14 @@ class NominalIntroductionManager {
   }
 }
 
-class NominalIntroductionBranchingPoint extends BranchingPoint {
-  constructor(tableau, niManager, rootNode, niTargetNode, otherNode, annotatedEquality) {
+export class NominalIntroductionBranchingPoint extends BranchingPoint {
+  readonly niManager: NominalIntroductionManager;
+  readonly rootNode: Node;
+  readonly niTargetNode: Node;
+  readonly otherNode: Node;
+  readonly annotatedEquality: AnnotatedEquality;
+  currentRootNode: number;
+  constructor(tableau: NominalIntroductionTableau, niManager: NominalIntroductionManager, rootNode: Node, niTargetNode: Node, otherNode: Node, annotatedEquality: AnnotatedEquality) {
     super(tableau);
     this.niManager = niManager;
     this.rootNode = rootNode;
@@ -205,8 +206,9 @@ class NominalIntroductionBranchingPoint extends BranchingPoint {
     this.currentRootNode = 1;
   }
 
-  startNextChoice(tableau, clashDependencySet) {
+  override startNextChoice(tableau: BranchingPointTableau, clashDependencySet: DependencySet): void {
     this.currentRootNode++;
+    if (this.currentRootNode > this.annotatedEquality.cardinality) throw new RangeError('Nominal introduction choices exhausted');
     let dependencySet = clashDependencySet;
     if (this.currentRootNode === this.annotatedEquality.cardinality) {
       dependencySet = tableau.dependencySetFactory.removeBranchingPoint(dependencySet, this.level);
@@ -224,4 +226,3 @@ class NominalIntroductionBranchingPoint extends BranchingPoint {
   }
 }
 
-module.exports = { NominalIntroductionManager, NominalIntroductionBranchingPoint };

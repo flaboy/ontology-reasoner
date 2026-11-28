@@ -75,12 +75,12 @@ export class DisjunctionBranchingPoint extends BranchingPoint {
           INEQUALITY,
           this.groundDisjunction.getArgument(previousDisjunctIndex, 0),
           this.groundDisjunction.getArgument(previousDisjunctIndex, 1),
-          dependencySet);
+          dependencySet, false);
       } else if (dlPredicate instanceof AtomicConcept) {
         tableau.extensionManager.addConceptAssertion(
           dlPredicate.getNegation(),
           this.groundDisjunction.getArgument(previousDisjunctIndex, 0),
-          dependencySet);
+          dependencySet, false);
       }
     }
     this.groundDisjunction.addDisjunctToTableau(tableau, currentDisjunctIndex, dependencySet);

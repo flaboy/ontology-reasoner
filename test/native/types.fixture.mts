@@ -345,3 +345,29 @@ typedEvaluator._match(0,[1,2],[]);
 typedEvaluator._resolveArguments(createAtom(internAtomicConcept('urn:a'),createVariable('bad')),[createVariable('bad')]);
 // @ts-expect-error negative type oracle: consumer lookup requires a model predicate rather than a string
 new HyperresolutionManager(hyperTableau,[]).hasConsumersFor('urn:a');
+
+import * as ModelP from '../../lib/model/DLPredicate.mjs';
+import {MergingManager} from '../../lib/tableau/MergingManager.mjs';
+import {NominalIntroductionManager,NominalIntroductionBranchingPoint} from '../../lib/tableau/NominalIntroductionManager.mjs';
+import type {MergingTableau} from '../../lib/tableau/MergingManager.mjs';
+import type {NominalIntroductionTableau} from '../../lib/tableau/NominalIntroductionManager.mjs';
+declare const mergingTableau: MergingTableau;
+declare const nominalTableau: NominalIntroductionTableau;
+const typedMerging=new MergingManager(mergingTableau),typedNominal=new NominalIntroductionManager(nominalTableau);
+const typedAnnotatedEquality=new ModelP.AnnotatedEquality(2,internAtomicRole('urn:r'),internAtomicConcept('urn:a'));
+// @ts-expect-error negative type oracle: merging uses actual model nodes rather than OWL individuals
+typedMerging.mergeNodes(typedModelNode,OWL.namedIndividual('urn:i'),dependencies.emptySet());
+// @ts-expect-error negative type oracle: merge dependencies require a canonical DependencySet
+typedMerging.mergeNodes(typedModelNode,typedModelNode,new Set([1]));
+// @ts-expect-error negative type oracle: nominal introduction consumes AnnotatedEquality rather than ordinary equality
+typedNominal.addAnnotatedEquality(ModelP.EQUALITY,typedModelNode,typedModelNode,typedModelNode,dependencies.emptySet());
+// @ts-expect-error negative type oracle: nominal cache values are actual model nodes
+typedNominal.newRootNodes.set('bad',{nodeID:1});
+// @ts-expect-error negative type oracle: queued nominal equalities have concrete predicate/node/dependency fields
+typedNominal.annotatedEqualities.push({annotatedEquality:typedAnnotatedEquality,node0:typedModelNode});
+// @ts-expect-error negative type oracle: checkpoints are records rather than augmented arrays with an inherited keys method
+typedNominal.indicesByBranchingPoint[1]=[0,1,[]];
+// @ts-expect-error negative type oracle: nominal root choice numbers are numeric
+typedNominal.getNIRootFor(dependencies.emptySet(),typedModelNode,typedAnnotatedEquality,'1');
+// @ts-expect-error negative type oracle: nominal branching anchors use actual model nodes
+new NominalIntroductionBranchingPoint(nominalTableau,typedNominal,typedModelNode,OWL.namedIndividual('urn:i'),typedModelNode,typedAnnotatedEquality);

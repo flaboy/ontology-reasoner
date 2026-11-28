@@ -312,6 +312,22 @@
     "./src/tableau/HyperresolutionManager.js": {
       "types": "./lib/tableau/HyperresolutionManager.d.mts",
       "default": "./lib/tableau/HyperresolutionManager.mjs"
+    },
+    "./src/tableau/MergingManager": {
+      "types": "./lib/tableau/MergingManager.d.mts",
+      "default": "./lib/tableau/MergingManager.mjs"
+    },
+    "./src/tableau/MergingManager.js": {
+      "types": "./lib/tableau/MergingManager.d.mts",
+      "default": "./lib/tableau/MergingManager.mjs"
+    },
+    "./src/tableau/NominalIntroductionManager": {
+      "types": "./lib/tableau/NominalIntroductionManager.d.mts",
+      "default": "./lib/tableau/NominalIntroductionManager.mjs"
+    },
+    "./src/tableau/NominalIntroductionManager.js": {
+      "types": "./lib/tableau/NominalIntroductionManager.d.mts",
+      "default": "./lib/tableau/NominalIntroductionManager.mjs"
     }
   },
   "scripts": {

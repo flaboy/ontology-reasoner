@@ -83,6 +83,7 @@ test('disjunction choices follow their supplied order, negate previous choices a
   assert.deepEqual(tableau.extensionManager.getConceptAssertionDependencySet(a,left)?.levels,[2,9]);assert.deepEqual(tableau.extensionManager.getAssertionDependencySet(P.INEQUALITY,left,right)?.levels,[2,9]);
   point.startNextChoice(tableau,getDependencySet([2,9]));
   assert.deepEqual(tableau.extensionManager.getConceptAssertionDependencySet(b,left)?.levels,[9]);assert.deepEqual(tableau.extensionManager.getConceptAssertionDependencySet(a.getNegation(),left)?.levels,[9]);
+  assert.equal(tableau.extensionManager.ternaryTable.isCore([P.INEQUALITY,left,right]),false);assert.equal(tableau.extensionManager.binaryTable.isCore([a.getNegation(),left]),false);
   assert.equal(point.currentIndex,2);assert.throws(()=>point.startNextChoice(tableau,getDependencySet([2,9])),/choice|exhaust/i);
 });
 

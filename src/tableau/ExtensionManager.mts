@@ -1,3 +1,5 @@
+import type { MergingManager } from './MergingManager.mjs';
+import type { NominalIntroductionManager } from './NominalIntroductionManager.mjs';
 import { ExtensionTable } from './ExtensionTable.mjs';
 import type { GroundTuple, BinaryTuple, TernaryTuple, QuaternaryTuple, ExtensionTableOwner, ExtensionEntry } from './ExtensionTable.mjs';
 import { DependencySet, PERMANENT } from './DependencySet.mjs';
@@ -9,11 +11,8 @@ import { AtomicConcept, AtomicNegationConcept, LiteralDataRange, AtomicNegationD
 import type { Predicate, Role, LiteralConcept, AtLeastConcept, AtLeastDataRange, DataRange } from '../model/DLPredicate.mjs';
 
 export interface ExtensionManagerOwner extends ExtensionTableOwner {
-  mergingManager: { mergeNodes(left: Node, right: Node, dependencySet: DependencySet): boolean };
-  nominalIntroduction: {
-    canForgetAnnotation(predicate: AnnotatedEquality, left: Node, right: Node, root: Node): boolean;
-    addAnnotatedEquality(predicate: AnnotatedEquality, left: Node, right: Node, root: Node, dependencySet: DependencySet): boolean;
-  } | null;
+  mergingManager: Pick<MergingManager, 'mergeNodes'>;
+  nominalIntroduction: Pick<NominalIntroductionManager, 'canForgetAnnotation' | 'addAnnotatedEquality'> | null;
 }
 type ConceptPredicate = LiteralConcept | AtLeastConcept | AtLeastDataRange;
 type ExtensionTuple = readonly [] | GroundTuple;

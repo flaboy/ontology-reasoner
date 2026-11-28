@@ -1,29 +1,20 @@
-'use strict';
+import type { Node } from './Node.mjs';
+import type { DependencySet } from './DependencySet.mjs';
+import type { ExtensionManager } from './ExtensionManager.mjs';
 
-// ---------------------------------------------------------------------------
-// tableau/MergingManager.js — the ≈ rule: identify two nodes.
-//
-// Mirrors org.semanticweb.HermiT.tableau.MergingManager.
-//
-// mergeNodes(node0, node1, ds):
-//   1. pick the merge direction by node-type precedence
-//      (NAMED/ROOT 0 < CONCRETE 1 < TREE 2 — lower merges into higher; ties
-//      broken by cluster-anchor proximity, then by label richness);
-//   2. prune the subtree hanging off mergeFrom (its descendants die with it);
-//   3. copy every active unary/binary assertion mentioning mergeFrom onto
-//      mergeInto, unioning the dependency sets (self-loops R(mergeFrom,
-//      mergeFrom) become R(mergeInto, mergeInto));
-//   4. tableau.mergeNode(mergeFrom, mergeInto, ds) — redirect the node.
-//
-// Copies go through extensionManager.addTuple, so clash detection and further
-// dispatch (e.g. a copied Inequality(n,n)) happen automatically.
-// ---------------------------------------------------------------------------
+export interface MergingTableau {
+  readonly extensionManager: ExtensionManager;
+  pruneNode(node: Node): void;
+  mergeNode(node: Node, target: Node, dependencySet: DependencySet): void;
+}
 
-class MergingManager {
+export class MergingManager {
+  readonly tableau: MergingTableau;
+  readonly extensionManager: ExtensionManager;
   /**
    * @param {Tableau} tableau
    */
-  constructor(tableau) {
+  constructor(tableau: MergingTableau) {
     this.tableau = tableau;
     this.extensionManager = tableau.extensionManager;
   }
@@ -34,10 +25,10 @@ class MergingManager {
    * Merge two nodes (direction chosen automatically).
    * @returns {boolean} true if a merge happened
    */
-  mergeNodes(node0, node1, dependencySet) {
+  mergeNodes(node0: Node, node1: Node, dependencySet: DependencySet): boolean {
     if (!node0.isActive() || !node1.isActive() || node0 === node1) return false;
 
-    let mergeFrom, mergeInto;
+    let mergeFrom: Node, mergeInto: Node;
     const p0 = node0.getMergePrecedence();
     const p1 = node1.getMergePrecedence();
     if (p0 < p1) {
@@ -69,7 +60,7 @@ class MergingManager {
 
     // Prune every active node whose parent chain leads through mergeFrom.
     // (Successors of mergeFrom all come after it in the node list.)
-    let node = mergeFrom;
+    let node: Node | null = mergeFrom;
     while (node !== null) {
       if (node.isActive() && node.parent !== null
         && (!node.parent.isActive() || node.parent === mergeFrom)) {
@@ -83,21 +74,21 @@ class MergingManager {
     // Copy unary assertions [pred, mergeFrom] → [pred, mergeInto].
     for (const e of em.binaryTable.retrieve(null, [mergeFrom])) {
       const ds = e.dependencySet.union(dependencySet);
-      em.addTuple([e.tuple[0], mergeInto], ds);
+      em.addTuple([e.tuple[0], mergeInto], ds, e.isCore);
     }
 
     // Copy ternary assertions with mergeFrom in position 1.
     for (const e of em.ternaryTable.retrieve(null, [mergeFrom, null])) {
       const ds = e.dependencySet.union(dependencySet);
       const arg2 = e.tuple[2] === mergeFrom ? mergeInto : e.tuple[2];
-      em.addTuple([e.tuple[0], mergeInto, arg2], ds);
+      em.addTuple([e.tuple[0], mergeInto, arg2], ds, e.isCore);
     }
 
     // Copy ternary assertions with mergeFrom in position 2.
     for (const e of em.ternaryTable.retrieve(null, [null, mergeFrom])) {
       const ds = e.dependencySet.union(dependencySet);
       const arg1 = e.tuple[1] === mergeFrom ? mergeInto : e.tuple[1];
-      em.addTuple([e.tuple[0], arg1, mergeInto], ds);
+      em.addTuple([e.tuple[0], arg1, mergeInto], ds, e.isCore);
     }
 
     // Copy quaternary assertions (AnnotatedEquality is never stored, but be
@@ -105,17 +96,17 @@ class MergingManager {
     for (const e of em.quaternaryTable.retrieve(null, [mergeFrom, null, null])) {
       const ds = e.dependencySet.union(dependencySet);
       const t = e.tuple;
-      em.addTuple([t[0], mergeInto, t[2] === mergeFrom ? mergeInto : t[2], t[3] === mergeFrom ? mergeInto : t[3]], ds);
+      em.addTuple([t[0], mergeInto, t[2] === mergeFrom ? mergeInto : t[2], t[3] === mergeFrom ? mergeInto : t[3]], ds, e.isCore);
     }
     for (const e of em.quaternaryTable.retrieve(null, [null, mergeFrom, null])) {
       const ds = e.dependencySet.union(dependencySet);
       const t = e.tuple;
-      em.addTuple([t[0], t[1] === mergeFrom ? mergeInto : t[1], mergeInto, t[3] === mergeFrom ? mergeInto : t[3]], ds);
+      em.addTuple([t[0], t[1] === mergeFrom ? mergeInto : t[1], mergeInto, t[3] === mergeFrom ? mergeInto : t[3]], ds, e.isCore);
     }
     for (const e of em.quaternaryTable.retrieve(null, [null, null, mergeFrom])) {
       const ds = e.dependencySet.union(dependencySet);
       const t = e.tuple;
-      em.addTuple([t[0], t[1] === mergeFrom ? mergeInto : t[1], t[2] === mergeFrom ? mergeInto : t[2], mergeInto], ds);
+      em.addTuple([t[0], t[1] === mergeFrom ? mergeInto : t[1], t[2] === mergeFrom ? mergeInto : t[2], mergeInto], ds, e.isCore);
     }
 
     // Finally redirect the node itself.
@@ -125,7 +116,7 @@ class MergingManager {
 }
 
 /** True if `descendant` is at most three parent hops below `ancestor`. */
-function isDescendantOfAtMostThreeLevels(descendant, ancestor) {
+export function isDescendantOfAtMostThreeLevels(descendant: Node | null, ancestor: Node | null): boolean {
   if (descendant !== null) {
     const p1 = descendant.parent;
     if (p1 === ancestor) return true;
@@ -141,4 +132,3 @@ function isDescendantOfAtMostThreeLevels(descendant, ancestor) {
   return false;
 }
 
-module.exports = { MergingManager, isDescendantOfAtMostThreeLevels };
