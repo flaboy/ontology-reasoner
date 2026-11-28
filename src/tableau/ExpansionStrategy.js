@@ -28,7 +28,7 @@
 // clausification never produces them in this port.
 // ---------------------------------------------------------------------------
 
-const { BranchingPoint } = require('./BranchingPoint');
+const { BranchingPoint } = require('../../lib/tableau/BranchingPoint.mjs');
 const {
   AtomicConcept,
   AtomicRole,

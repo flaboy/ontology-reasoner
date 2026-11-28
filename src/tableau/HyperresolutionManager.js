@@ -56,7 +56,7 @@ const {
 const { Variable } = require('../../lib/model/Term.mjs');
 const { createAtom } = require('../../lib/model/Atom.mjs');
 const { createDLClause } = require('../../lib/model/DLClause.mjs');
-const { GroundDisjunction, getHeader } = require('./GroundDisjunction');
+const { GroundDisjunction, getHeader } = require('../../lib/tableau/GroundDisjunction.mjs');
 const { PERMANENT } = require('../../lib/tableau/DependencySet.mjs');
 
 /**

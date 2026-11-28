@@ -40,7 +40,7 @@ const { MergingManager } = require('./MergingManager');
 const { ExistentialExpansionManager } = require('./ExistentialExpansionManager');
 const { NominalIntroductionManager } = require('./NominalIntroductionManager');
 const { DatatypeManager } = require('./DatatypeManager');
-const { BranchingPoint, DisjunctionBranchingPoint } = require('./BranchingPoint');
+const { BranchingPoint, DisjunctionBranchingPoint } = require('../../lib/tableau/BranchingPoint.mjs');
 const { IndividualReuseStrategy } = require('./ExpansionStrategy');
 const { createBlockingStrategy } = require('./BlockingStrategy');
 

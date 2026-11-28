@@ -297,3 +297,26 @@ typedManager.addAssertion(internAtomicConcept('urn:a'), typedModelNode, new Set(
 typedManager.getExtensionTable(2).addTuple([internAtomicRole('urn:r'), typedModelNode, typedModelNode], dependencies.emptySet());
 // @ts-expect-error negative type oracle: clash derivations require an actual dependency set
 typedManager.setClash(new Set([1]));
+
+import {GroundDisjunction,getHeader} from '../../lib/tableau/GroundDisjunction.mjs';
+import {BranchingPoint,DisjunctionBranchingPoint} from '../../lib/tableau/BranchingPoint.mjs';
+import type {BranchingPointTableau} from '../../lib/tableau/BranchingPoint.mjs';
+declare const branchingTableau: BranchingPointTableau;
+const typedGroundHeader=getHeader([{dlPredicate:internAtomicConcept('urn:a'),arity:1}]);
+const typedGroundDisjunction=new GroundDisjunction(typedGroundHeader,[typedModelNode],dependencies.emptySet());
+// @ts-expect-error negative type oracle: inverse roles must be normalized before ground disjunction construction
+getHeader([{dlPredicate:internAtomicRole('urn:r').getInverse(),arity:2}]);
+// @ts-expect-error negative type oracle: ground arguments contain model nodes, not OWL individuals
+new GroundDisjunction(typedGroundHeader,[OWL.namedIndividual('urn:i')],dependencies.emptySet());
+// @ts-expect-error negative type oracle: ground dependencies are canonical DependencySet instances
+new GroundDisjunction(typedGroundHeader,[typedModelNode],new Set([1]));
+// @ts-expect-error negative type oracle: disjunct core flags are booleans
+new GroundDisjunction(typedGroundHeader,[typedModelNode],dependencies.emptySet(),[1]);
+// @ts-expect-error negative type oracle: rollback node anchors cannot be arbitrary node-id objects
+new BranchingPoint({...branchingTableau,lastTableauNode:{nodeID:1}});
+// @ts-expect-error negative type oracle: disjunct evaluation orders contain numeric indexes
+new DisjunctionBranchingPoint(branchingTableau,typedGroundDisjunction,['0','1']);
+// @ts-expect-error negative type oracle: next-choice clash derivations require an actual dependency set
+new BranchingPoint(branchingTableau).startNextChoice(branchingTableau,new Set([1]));
+// @ts-expect-error negative type oracle: rollback links connect ground disjunctions rather than tableau nodes
+typedGroundDisjunction.next=typedModelNode;

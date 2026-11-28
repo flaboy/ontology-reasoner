@@ -21,7 +21,7 @@
 // shared root individuals in the model.
 // ---------------------------------------------------------------------------
 
-const { BranchingPoint } = require('./BranchingPoint');
+const { BranchingPoint } = require('../../lib/tableau/BranchingPoint.mjs');
 const { PERMANENT } = require('../../lib/tableau/DependencySet.mjs');
 
 class NominalIntroductionManager {

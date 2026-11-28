@@ -288,6 +288,22 @@
     "./src/tableau/ExtensionManager.js": {
       "types": "./lib/tableau/ExtensionManager.d.mts",
       "default": "./lib/tableau/ExtensionManager.mjs"
+    },
+    "./src/tableau/GroundDisjunction": {
+      "types": "./lib/tableau/GroundDisjunction.d.mts",
+      "default": "./lib/tableau/GroundDisjunction.mjs"
+    },
+    "./src/tableau/GroundDisjunction.js": {
+      "types": "./lib/tableau/GroundDisjunction.d.mts",
+      "default": "./lib/tableau/GroundDisjunction.mjs"
+    },
+    "./src/tableau/BranchingPoint": {
+      "types": "./lib/tableau/BranchingPoint.d.mts",
+      "default": "./lib/tableau/BranchingPoint.mjs"
+    },
+    "./src/tableau/BranchingPoint.js": {
+      "types": "./lib/tableau/BranchingPoint.d.mts",
+      "default": "./lib/tableau/BranchingPoint.mjs"
     }
   },
   "scripts": {

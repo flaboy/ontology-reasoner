@@ -1,28 +1,34 @@
-'use strict';
+import { AnnotatedEquality } from '../model/DLPredicate.mjs';
+import type { Predicate, InverseRole } from '../model/DLPredicate.mjs';
+import type { Node } from './Node.mjs';
+import type { DependencySet } from './DependencySet.mjs';
+import type { DependencySetFactory } from './DependencySetFactory.mjs';
+import type { ExtensionManager } from './ExtensionManager.mjs';
 
-// ---------------------------------------------------------------------------
-// tableau/GroundDisjunction.js — a ground (variable-free) disjunction of atoms
-// the tableau must satisfy by branching.
-//
-// Mirrors org.semanticweb.HermiT.tableau.{GroundDisjunction,
-// GroundDisjunctionHeader}. When a DL-clause with n>1 head atoms matches, the
-// matched head becomes a GroundDisjunction over concrete Nodes. The calculus
-// picks one disjunct, asserts it, and records a DisjunctionBranchingPoint so it
-// can try the others on backjump.
-//
-// A header is shared between all ground disjunctions with the same shape
-// (same predicates + arities) so the disjunct layout is computed once.
-// ---------------------------------------------------------------------------
+// Role inverses are normalized to atomic roles with swapped arguments before grounding.
+export type DisjunctPredicate = Exclude<Predicate, InverseRole>;
+export interface DisjunctShape {
+  readonly dlPredicate: DisjunctPredicate;
+  readonly arity: number;
+}
+export interface GroundDisjunctionTableau {
+  readonly extensionManager: Pick<ExtensionManager, 'containsAssertion' | 'addAssertion' | 'addConceptAssertion'>;
+  readonly dependencySetFactory: DependencySetFactory;
+  addCanonicalNodeDependencySet(node: Node, dependencySet: DependencySet): DependencySet;
+}
 
-const { AnnotatedEquality, EQUALITY } = require('../../lib/model/DLPredicate.mjs');
+const _headers = new Map<string, GroundDisjunctionHeader>();
 
-const _headers = new Map();
-
-class GroundDisjunctionHeader {
+export class GroundDisjunctionHeader {
+  readonly disjuncts: readonly DisjunctShape[];
+  readonly disjunctStart: number[];
+  readonly numberOfArguments: number;
+  readonly numberOfDisjuncts: number;
+  readonly sortedDisjunctIndexes: number[];
   /**
    * @param {{dlPredicate:DLPredicate, arity:number}[]} disjuncts
    */
-  constructor(disjuncts) {
+  constructor(disjuncts: readonly DisjunctShape[]) {
     this.disjuncts = disjuncts;
     // disjunctStart[i] = offset into the flat argument array for disjunct i.
     this.disjunctStart = [];
@@ -38,21 +44,27 @@ class GroundDisjunctionHeader {
   getSortedDisjunctIndexes() { return this.sortedDisjunctIndexes; }
 }
 
-function getHeader(disjuncts) {
+export function getHeader(disjuncts: readonly DisjunctShape[]) {
   const key = disjuncts.map(d => `${d.dlPredicate.kind}:${d.dlPredicate.toString()}/${d.arity}`).join('|');
   let h = _headers.get(key);
   if (!h) { h = new GroundDisjunctionHeader(disjuncts); _headers.set(key, h); }
   return h;
 }
 
-class GroundDisjunction {
+export class GroundDisjunction {
+  readonly header: GroundDisjunctionHeader;
+  readonly arguments: readonly Node[];
+  dependencySet: DependencySet | null;
+  readonly isCoreFlags: readonly boolean[];
+  previous: GroundDisjunction | null;
+  next: GroundDisjunction | null;
   /**
    * @param {GroundDisjunctionHeader} header
    * @param {Node[]} arguments  flat argument nodes (header.numberOfArguments long)
    * @param {DependencySet} dependencySet
    * @param {boolean[]} [isCore] per-disjunct core flags (defaults to all true)
    */
-  constructor(header, args, dependencySet, isCore) {
+  constructor(header: GroundDisjunctionHeader, args: readonly Node[], dependencySet: DependencySet, isCore?: readonly boolean[]) {
     this.header = header;
     this.arguments = args;
     this.dependencySet = dependencySet;
@@ -63,11 +75,27 @@ class GroundDisjunction {
   }
 
   getNumberOfDisjuncts() { return this.header.numberOfDisjuncts; }
-  getDLPredicate(i) { return this.header.disjuncts[i].dlPredicate; }
-  getArgument(i, argIndex) { return this.arguments[this.header.disjunctStart[i] + argIndex]; }
-  getDependencySet() { return this.dependencySet; }
+  getDLPredicate(i: number): DisjunctPredicate {
+    const disjunct = this.header.disjuncts[i];
+    if (disjunct === undefined) throw new RangeError(`Invalid disjunct index ${i}`);
+    return disjunct.dlPredicate;
+  }
+  getArgument(i: number, argIndex: number): Node {
+    const start = this.header.disjunctStart[i];
+    const disjunct = this.header.disjuncts[i];
+    if (start === undefined || disjunct === undefined || !Number.isInteger(argIndex) || argIndex < 0 || argIndex >= disjunct.arity) {
+      throw new RangeError(`Invalid disjunct argument ${i}:${argIndex}`);
+    }
+    const node = this.arguments[start + argIndex];
+    if (node === undefined) throw new TypeError(`Missing disjunct argument ${i}:${argIndex}`);
+    return node;
+  }
+  getDependencySet(): DependencySet {
+    if (this.dependencySet === null) throw new Error('Ground disjunction has been destroyed');
+    return this.dependencySet;
+  }
   getHeader() { return this.header; }
-  isCore(i) { return !!this.isCoreFlags[i]; }
+  isCore(i: number) { return !!this.isCoreFlags[i]; }
 
   /**
    * Called by Tableau.backtrackTo when the disjunction is rolled back. HermiT
@@ -75,8 +103,8 @@ class GroundDisjunction {
    * interned and immutable, so this only drops the reference. The list links
    * are deliberately left intact: backtrackTo walks `next` *after* destroying.
    */
-  destroy(tableau) {
-    if (tableau && tableau.dependencySetFactory) {
+  destroy(tableau?: { readonly dependencySetFactory?: Pick<DependencySetFactory, 'removeUsage'> } | null): void {
+    if (tableau?.dependencySetFactory && this.dependencySet !== null) {
       tableau.dependencySetFactory.removeUsage(this.dependencySet);
     }
     this.dependencySet = null;
@@ -88,7 +116,7 @@ class GroundDisjunction {
   }
 
   /** True if some disjunct already holds in the current model. */
-  isSatisfied(tableau) {
+  isSatisfied(tableau: GroundDisjunctionTableau) {
     const em = tableau.extensionManager;
     for (let i = 0; i < this.getNumberOfDisjuncts(); i++) {
       const pred = this.getDLPredicate(i);
@@ -108,7 +136,7 @@ class GroundDisjunction {
   }
 
   /** Assert disjunct `i` into the tableau under `dependencySet`. */
-  addDisjunctToTableau(tableau, i, dependencySet) {
+  addDisjunctToTableau(tableau: GroundDisjunctionTableau, i: number, dependencySet: DependencySet) {
     const pred = this.getDLPredicate(i);
     const arity = pred.getArity();
     const core = this.isCore(i);
@@ -146,4 +174,4 @@ class GroundDisjunction {
   }
 }
 
-module.exports = { GroundDisjunction, GroundDisjunctionHeader, getHeader };
+

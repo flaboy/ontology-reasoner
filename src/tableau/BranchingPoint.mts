@@ -1,37 +1,26 @@
-'use strict';
+import { AtomicConcept, AnnotatedEquality, EQUALITY, INEQUALITY } from '../model/DLPredicate.mjs';
+import type { Node } from './Node.mjs';
+import type { DependencySet } from './DependencySet.mjs';
+import type { GroundDisjunction, GroundDisjunctionTableau } from './GroundDisjunction.mjs';
 
-// ---------------------------------------------------------------------------
-// tableau/BranchingPoint.js — non-deterministic choice points.
-//
-// Mirrors org.semanticweb.HermiT.tableau.{BranchingPoint,
-// DisjunctionBranchingPoint}.
-//
-// A branching point snapshots everything the Tableau must be able to restore
-// when it backjumps:
-//   • level                          — the dependency-set level assigned to it
-//   • lastTableauNode                — nodes created after this are destroyed
-//   • lastMergedOrPrunedNode         — merges/prunes after this are undone
-//   • firstGroundDisjunction         — disjunctions created after this die
-//   • firstUnprocessedGroundDisjunction — the work-list position is rewound
-//
-// DisjunctionBranchingPoint additionally remembers which disjuncts of a ground
-// disjunction have been tried; startNextChoice() negates the failed ones and
-// asserts the next candidate (last candidate ⇒ the branching point level is
-// removed from the dependency set, so a clash there backjumps past it).
-// ---------------------------------------------------------------------------
+export interface BranchingPointTableau extends GroundDisjunctionTableau {
+  currentBranchingPoint: number;
+  lastTableauNode: Node | null;
+  lastMergedOrPrunedNode: Node | null;
+  firstGroundDisjunction: GroundDisjunction | null;
+  firstUnprocessedGroundDisjunction: GroundDisjunction | null;
+}
 
-const {
-  AtomicConcept,
-  AnnotatedEquality,
-  EQUALITY,
-  INEQUALITY
-} = require('../../lib/model/DLPredicate.mjs');
-
-class BranchingPoint {
+export class BranchingPoint {
+  readonly level: number;
+  readonly lastTableauNode: Node | null;
+  readonly lastMergedOrPrunedNode: Node | null;
+  readonly firstGroundDisjunction: GroundDisjunction | null;
+  readonly firstUnprocessedGroundDisjunction: GroundDisjunction | null;
   /**
    * @param {Tableau} tableau
    */
-  constructor(tableau) {
+  constructor(tableau: BranchingPointTableau) {
     this.level = tableau.currentBranchingPoint + 1;
     this.lastTableauNode = tableau.lastTableauNode;
     this.lastMergedOrPrunedNode = tableau.lastMergedOrPrunedNode;
@@ -46,16 +35,19 @@ class BranchingPoint {
    * Base implementation does nothing (e.g. nominal-introduction points do the
    * work themselves).
    */
-  startNextChoice(tableau, clashDependencySet) { /* no-op */ }
+  startNextChoice(_tableau: BranchingPointTableau, _clashDependencySet: DependencySet): void { /* no-op */ }
 }
 
-class DisjunctionBranchingPoint extends BranchingPoint {
+export class DisjunctionBranchingPoint extends BranchingPoint {
+  readonly groundDisjunction: GroundDisjunction;
+  readonly sortedDisjunctIndexes: readonly number[];
+  currentIndex: number;
   /**
    * @param {Tableau} tableau
    * @param {GroundDisjunction} groundDisjunction
    * @param {number[]} sortedDisjunctIndexes evaluation order of the disjuncts
    */
-  constructor(tableau, groundDisjunction, sortedDisjunctIndexes) {
+  constructor(tableau: BranchingPointTableau, groundDisjunction: GroundDisjunction, sortedDisjunctIndexes: readonly number[]) {
     super(tableau);
     this.groundDisjunction = groundDisjunction;
     this.sortedDisjunctIndexes = sortedDisjunctIndexes;
@@ -64,9 +56,10 @@ class DisjunctionBranchingPoint extends BranchingPoint {
     this.currentIndex = 0;
   }
 
-  startNextChoice(tableau, clashDependencySet) {
+  override startNextChoice(tableau: BranchingPointTableau, clashDependencySet: DependencySet): void {
     this.currentIndex++;
     const currentDisjunctIndex = this.sortedDisjunctIndexes[this.currentIndex];
+    if (currentDisjunctIndex === undefined) throw new RangeError('Disjunction choices exhausted');
     let dependencySet = clashDependencySet;
     // Last choice: a clash here must backjump past this branching point.
     if (this.currentIndex + 1 === this.groundDisjunction.getNumberOfDisjuncts()) {
@@ -75,6 +68,7 @@ class DisjunctionBranchingPoint extends BranchingPoint {
     // Negate every previously tried disjunct.
     for (let previousIndex = 0; previousIndex < this.currentIndex; previousIndex++) {
       const previousDisjunctIndex = this.sortedDisjunctIndexes[previousIndex];
+      if (previousDisjunctIndex === undefined) throw new RangeError('Missing previous disjunction choice');
       const dlPredicate = this.groundDisjunction.getDLPredicate(previousDisjunctIndex);
       if (dlPredicate === EQUALITY || dlPredicate instanceof AnnotatedEquality) {
         tableau.extensionManager.addAssertion(
@@ -93,4 +87,4 @@ class DisjunctionBranchingPoint extends BranchingPoint {
   }
 }
 
-module.exports = { BranchingPoint, DisjunctionBranchingPoint };
+
