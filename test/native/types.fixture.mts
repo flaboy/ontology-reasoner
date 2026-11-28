@@ -465,3 +465,15 @@ enumerateFiniteSpace([internAtomicRole('urn:r')]);
  typedDatatypeManager._collectConstraints(createIndividual('urn:i'));
 // @ts-expect-error negative type oracle: candidate spaces contain constants rather than nodes
  typedDatatypeManager._hasConsistentAssignment([typedModelNode],[[typedModelNode]],new Map([[typedModelNode,new Set()]]));
+
+import type {Rational, NumericInterval} from '../../lib/datatypes/ExactNumeric.mjs';
+const exactTypedValue: Rational = {numerator: 3n, denominator: 2n};
+// @ts-expect-error negative type oracle: exact numeric numerator must be BigInt
+const roundedTypedValue: Rational = {numerator: 3, denominator: 2n};
+// @ts-expect-error negative type oracle: exact rational values are immutable
+exactTypedValue.denominator = 3n;
+// @ts-expect-error negative type oracle: numeric interval strata use finite discriminants
+const untypedStratum: NumericInterval = {stratum: 'decimal', lower: null, upper: null};
+// @ts-expect-error negative type oracle: interval endpoints retain explicit inclusion polarity
+const untypedEndpoint: NumericInterval = {stratum: 1, lower: {value: exactTypedValue, inclusive: 1}, upper: null};
+void roundedTypedValue; void untypedStratum; void untypedEndpoint;

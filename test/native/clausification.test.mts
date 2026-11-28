@@ -25,8 +25,9 @@ test('datatype conversion retains typed literals, definitions, facets and explic
   const warnings: string[] = [], unknown = new Set<P.DatatypeRestriction>();
   const converter = new DataRangeConverter({definedDatatypeIRIs: new Set(['urn:cl:defined']), allUnknownDatatypeRestrictions: unknown, warningMonitor: message => warnings.push(message), ignoreUnsupportedDatatypes: true});
   assert.equal(converter.convertDataRange(E.datatype('urn:cl:defined')), P.internInternalDatatype('urn:cl:defined'));
-  const range = converter.convertDataRange(E.datatypeRestriction(E.datatype(E.XSD_NS + 'integer'), [{facet: E.XSD_NS + 'minInclusive', value: E.literal(2)}]));
+  const range = converter.convertDataRange(E.datatypeRestriction(E.datatype(E.XSD_NS + 'integer'), [{facet: E.XSD_NS + 'minInclusive', value: E.literal(2, E.XSD_NS + 'integer')}]));
   assert.equal(range.kind, P.PREDICATE_KIND.DATATYPE_RESTRICTION);
+  assert.throws(()=>converter.convertDataRange(E.datatypeRestriction(E.datatype(E.XSD_NS+'integer'),[{facet:E.XSD_NS+'minInclusive',value:E.literal('2')}])), /requires an integer, decimal or rational/);
   assert.equal(converter.convertDataRange(E.literal('text')).lexicalValue, 'text');
   assert.equal(converter.convertLiteral(E.literal('bonjour', null, 'fr')).lexicalValue, 'bonjour@fr');
   converter.convertDataRange(E.datatype('urn:cl:unknown'));

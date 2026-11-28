@@ -19,7 +19,7 @@ what their fixed rule sets allow. They cannot answer the questions that need a
 
 | Capability | Current implementation and validation boundary |
 |---|---|
-| Ontology consistency | Hypertableau implementation; full OWL 2 DL correctness is not established. Known source-test failures include datatype handling and unsupported owl:rational. |
+| Ontology consistency | Hypertableau implementation; full OWL 2 DL correctness is not established. Remaining source-test failures include string, binary, temporal and IEEE interval semantics. |
 | Class-expression satisfiability and general subsumption | Implemented APIs for supported model expressions; HermiT source coverage remains incomplete. |
 | Non-Horn classification | Implemented tableau/classification path; completeness remains an acceptance requirement. |
 | Realisation | Per-query type and instance reasoning; HermiT's complete instance-management implementation is not ported. |
@@ -28,7 +28,7 @@ what their fixed rule sets allow. They cannot answer the questions that need a
 | Conjunctive queries | Horn-mode joins over finite ground terms with a separate role-chain query program; no existential witness construction. Real-ontology smoke cases require the optional parser and sample resources. |
 | CLI | Async ESM entry; file loading uses the optional parser. Windows drive paths are recognized separately from URI schemes. |
 
-The source-derived suite covers 408 of 841 HermiT test methods and 732 configuration/parameter executions. Node/Bun agree on 633 passes, 79 assertion failures, 18 unsupported cases and 2 timeouts. Pending methods and unexpanded factories do not pass. These results do not establish complete HermiT replacement.
+The source-derived suite covers 408 of 841 HermiT test methods and 732 configuration/parameter executions. Node/Bun agree on 669 passes, 61 assertion failures, zero unsupported cases and 2 timeouts. Pending methods and unexpanded factories do not pass. These results do not establish complete HermiT replacement.
 
 It consumes **protege-js-shaped objects** directly, so you can parse an ontology
 with protege-js and reason over it with this package.
@@ -955,18 +955,13 @@ value-space algebra remains unfinished.
 - Opaque membership is three-valued. Positive filtering retains undecidable
   candidates; negative filtering excludes only definite members. Opposite opaque
   restrictions generate dependency-bearing, non-core inequalities from DELTA_OLD.
-- Value-space algebra, owl:rational, precise interval/facet arithmetic, safe
-  integer enumeration, fractional/exclusive bounds and intersection ordering
-  remain incomplete. Number-based enumeration can fail to terminate outside the
-  safe integer range. Constant equality does not establish correct float/double
-  membership or subsumption across all range operations.
-- String length facet typing, Unicode/pattern rules, date/time timezone and
-  lexical validation, binary/opaque value identity, fallback negative filtering
-  and mixed finite/infinite inequality graphs require further verification.
+- Integer/decimal/rational/real values and ordered facets use reduced BigInt fractions and stratified interval intersection/difference. Integer enumeration uses exact steps, respects derived bounds and projects fractional/open endpoints correctly. Large or dense spaces exceeding the finite candidate budget remain explicit unknown spaces.
+- Literal loading validates exact numeric lexical forms and facet types; IEEE float/double remain separate value spaces. Negative ranges filter finite candidates; unknown/infinite vertices do not hide a finite subgraph clash.
+- Full IEEE interval/lexical behavior, string Unicode/pattern rules, date/time/binary semantics and complete large/unknown-domain graph handling remain under validation.
 
-The 17 native datatype regressions pass on Node and Bun. Original HermiT
+The 30 native datatype regressions pass on Node and Bun. Original HermiT
 `testDecimalPlusInteger`, `testDifferentOneOfs` and `testFloatZeros` assertions
-also pass without changing their expectations. These results do not establish
+also pass without changing their expectations. All 45 original `NumericsTest` methods pass on both runtimes. These results do not establish
 complete datatype consistency checking or HermiT equivalence.
 
 ---
@@ -1199,4 +1194,4 @@ npm run check:typescript-native    # exits nonzero while legacy files/boundaries
 npm run inventory:typescript-native # inventory only; does not certify completion
 ```
 
-The native suite has 187 passing cases on Node and Bun and 154 negative compile-time type oracles. All 363 inherited unit tests pass on both runtimes (550 total tests). The source gate reports no handwritten JavaScript or violations. All 64 inherited package-root runtime export names remain available; public and deep entry points use implementation-generated declarations. HermiT source coverage and reasoning failures remain independently reported.
+The native suite has 199 passing cases on Node and Bun and 158 negative compile-time type oracles. All 363 inherited unit tests pass on both runtimes (562 total tests). The source gate reports no handwritten JavaScript or violations. All 64 inherited package-root runtime export names remain available; public and deep entry points use implementation-generated declarations. HermiT source coverage and reasoning failures remain independently reported.

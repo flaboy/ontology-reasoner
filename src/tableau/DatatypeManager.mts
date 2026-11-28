@@ -1,3 +1,4 @@
+import {numericConjunction,enumerateNumeric} from '../datatypes/ExactNumeric.mjs';
 import { LiteralDataRange, AtomicNegationDataRange, DatatypeRestriction, InternalDatatype, ConstantEnumeration, INEQUALITY, internAtomicNegationDataRange } from '../model/DLPredicate.mjs';
 import type { Predicate, DataRange, PositiveDataRange } from '../model/DLPredicate.mjs';
 import type { Constant } from '../model/Term.mjs';
@@ -194,18 +195,19 @@ export class DatatypeManager {
       }
       if (component.length < 2) continue;
 
-      // Finite value space per node?
-      const spaces: Constant[][] = [];
-      let allFinite = true;
-      for (const node of component) {
-        const space = this._finiteSpace(constraintsByNode.get(node) || []);
-        if (space === null) { allFinite = false; break; }
-        spaces.push(space);
+      // Only finite vertices can exhaust a known finite palette. Unknown or
+      // infinite vertices must not suppress a clash in the induced finite graph.
+      const finiteNodes:Node[]=[],spaces:Constant[][]=[];
+      for(const node of component){
+        const space=this._finiteSpace(constraintsByNode.get(node)??[]);
+        if(space!==null){finiteNodes.push(node);spaces.push(space);}
       }
-      if (!allFinite) continue;
+      if(finiteNodes.length===0)continue;
+      const finiteSet=new Set(finiteNodes);
+      const finiteGraph=new Map(finiteNodes.map(node=>[node,new Set([...neighbors(node)].filter(other=>finiteSet.has(other)))]));
 
       // Respect actual inequality edges; optimize fully connected components by matching.
-      if (!this._hasConsistentAssignment(component, spaces, adj)) {
+      if (!this._hasConsistentAssignment(finiteNodes, spaces, finiteGraph)) {
         // Clash: union of all constraint dependency sets + the inequalities.
         let ds = PERMANENT;
         for (const node of component) {
@@ -249,8 +251,10 @@ export class DatatypeManager {
         others.every(p => constantSatisfies(c, p))
         && negatives.every(p => !constantDefinitelySatisfies(c, p)));
     }
-    // Bounded integer space.
-    return enumerateFiniteSpace(positives);
+    const negatives=constraints.filter(c=>!c.positive).map(c=>c.predicate);
+    const numeric=numericConjunction(positives,negatives);
+    const space=numeric===null?enumerateFiniteSpace(positives):enumerateNumeric(numeric);
+    return space===null?null:space.filter(value=>positives.every(p=>constantSatisfies(value,p))&&negatives.every(p=>!constantDefinitelySatisfies(value,p)));
   }
 
   /** Assign finite values subject only to actual inequality edges. */
@@ -298,6 +302,8 @@ function hasMatching(rows: readonly (readonly number[])[]): boolean {
   const assign = (index: number, seen: Set<number>): boolean => {
     const row = rows[index];
     if (row === undefined) throw new Error('Missing matching candidate row');
+    // Use a free candidate before searching an alternating path through holders.
+    for(const value of row)if(!seen.has(value)&&!match.has(value)){match.set(value,index);return true;}
     for (const value of row) {
       if (seen.has(value)) continue;
       seen.add(value);

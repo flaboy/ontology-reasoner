@@ -19,6 +19,7 @@ export type DatatypeGroup = typeof GROUP[keyof typeof GROUP];
 export const IRI_ANONYMOUS_CONSTANTS = 'internal:anonymous-constants';
 
 const NUMERIC_TYPES = new Set([
+  'http://www.w3.org/2002/07/owl#real', 'http://www.w3.org/2002/07/owl#rational',
   XSD + 'integer', XSD + 'decimal', XSD + 'double', XSD + 'float',
   XSD + 'int', XSD + 'long', XSD + 'short', XSD + 'byte',
   XSD + 'nonNegativeInteger', XSD + 'positiveInteger',

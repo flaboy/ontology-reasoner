@@ -1,3 +1,4 @@
+import {parseExact,exactRank,OWL_REAL} from '../datatypes/ExactNumeric.mjs';
 
 // ---------------------------------------------------------------------------
 // structural/OWLClausification.mts
@@ -260,6 +261,10 @@ export class DataRangeConverter {
         datatypeIRI: value.datatypeIRI
       };
     });
+    if(exactRank(datatypeURI)!==null)for(const facet of facetDescriptors){
+      if(!['minInclusive','minExclusive','maxInclusive','maxExclusive'].some(name=>facet.facetIRI===P.XSD+name))throw new TypeError('Unsupported exact numeric facet: '+facet.facetIRI);
+      if(parseExact(facet.lexicalValue,facet.datatypeIRI??'')===null)throw new TypeError('Exact numeric facet requires an integer, decimal or rational bound');
+    }
     const datatype = P.internDatatypeRestriction(datatypeURI, facetDescriptors);
     if (!this._isSupportedDatatype(datatypeURI)) {
       if (!this.ignoreUnsupportedDatatypes) throw new UnsupportedDatatypeException(datatypeURI);
@@ -282,6 +287,7 @@ export class DataRangeConverter {
         return createConstant(`${lit.lexicalValue}@${lit.lang || ''}`, E.IRI_RDF_PLAIN_LITERAL);
       }
       if (!this._isSupportedDatatype(dtIri)) throw new UnsupportedDatatypeException(dtIri);
+      if(exactRank(dtIri)!==null&&(dtIri===OWL_REAL||parseExact(lit.lexicalValue,dtIri)===null))throw new TypeError('Malformed numeric literal: '+lit.lexicalValue+'^^'+dtIri);
       return createConstant(lit.lexicalValue, dtIri);
     } catch (err) {
       if (err instanceof UnsupportedDatatypeException && this.ignoreUnsupportedDatatypes) {

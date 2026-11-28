@@ -47,3 +47,29 @@ test('finite identity does not merge unimplemented binary or submillisecond temp
     const {em,manager,node}=fixture(),a=node(),b=node();em.addDataRangeAssertion(P.internConstantEnumeration([createConstant(leftLex,P.XSD+leftType)]),a,getDependencySet([1]));em.addDataRangeAssertion(P.internConstantEnumeration([createConstant(rightLex,P.XSD+rightType)]),b,getDependencySet([2]));em.addAssertion(P.INEQUALITY,a,b,getDependencySet([3]));assert.equal(manager.checkDatatypeConstraints(),false);
   }
 });
+
+test('negative restrictions filter bounded candidates before inequality assignment',()=>{
+ const {em,manager,node}=fixture(),a=node(),b=node();
+ const range=P.internDatatypeRestriction(P.XSD+'integer',[
+  {facetIRI:P.XSD+'minInclusive',lexicalValue:'0',datatypeIRI:P.XSD+'integer'},
+  {facetIRI:P.XSD+'maxInclusive',lexicalValue:'1',datatypeIRI:P.XSD+'integer'}]);
+ const forbidden=P.internAtomicNegationDataRange(P.internConstantEnumeration([createConstant('1',P.XSD+'integer')]));
+ for(const n of [a,b]){em.addDataRangeAssertion(range,n,getDependencySet([1]));em.addDataRangeAssertion(forbidden,n,getDependencySet([2]));}
+ em.addAssertion(P.INEQUALITY,a,b,getDependencySet([3]));
+ assert.equal(manager.checkDatatypeConstraints(),true);assert.deepEqual(em.getClashDependencySet()?.levels,[1,2,3]);
+});
+test('an infinite-domain neighbor cannot hide a finite unsatisfiable inequality subgraph',()=>{
+ const {em,manager,node}=fixture(),a=node(),b=node(),c=node(),unbounded=node();
+ for(const n of [a,b,c])em.addDataRangeAssertion(values,n,getDependencySet([1]));
+ em.addDataRangeAssertion(P.internLiteralDataRange(P.XSD+'integer'),unbounded,getDependencySet([4]));
+ for(const [left,right] of [[a,b],[b,c],[c,a],[c,unbounded]] as const)em.addAssertion(P.INEQUALITY,left,right,getDependencySet([2]));
+ assert.equal(manager.checkDatatypeConstraints(),true);
+});
+test('negative interval subtraction exposes finite spaces inside unbounded positive domains',()=>{
+ const {em,manager,node}=fixture(),nodes=[node(),node(),node()];
+ const lower=P.internAtomicNegationDataRange(P.internDatatypeRestriction(P.XSD+'integer',[{facetIRI:P.XSD+'maxInclusive',lexicalValue:'0',datatypeIRI:P.XSD+'integer'}]));
+ const upper=P.internAtomicNegationDataRange(P.internDatatypeRestriction(P.XSD+'integer',[{facetIRI:P.XSD+'minInclusive',lexicalValue:'3',datatypeIRI:P.XSD+'integer'}]));
+ for(const n of nodes){em.addDataRangeAssertion(P.internLiteralDataRange(P.XSD+'integer'),n,getDependencySet([1]));em.addDataRangeAssertion(lower,n,getDependencySet([2]));em.addDataRangeAssertion(upper,n,getDependencySet([3]));}
+ for(let i=0;i<nodes.length;i++)for(let j=i+1;j<nodes.length;j++){const a=nodes[i],b=nodes[j];assert(a&&b);em.addAssertion(P.INEQUALITY,a,b,getDependencySet([4]));}
+ assert.equal(manager.checkDatatypeConstraints(),true);
+});

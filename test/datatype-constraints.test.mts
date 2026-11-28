@@ -401,10 +401,10 @@ const XBYTE = XSD + 'byte';
 const XNNI = XSD + 'nonNegativeInteger';
 const XPOSI = XSD + 'positiveInteger';
 
-test('DEFECT 6: numericSubsumes ranks the integer tower against decimal/double', () => {
+test('numericSubsumes preserves the exact numeric tower and IEEE separation', () => {
   assert.equal(numericSubsumes(XDEC, XINT), true);   // integer ⊆ decimal
   assert.equal(numericSubsumes(XINT, XDEC), false);
-  assert.equal(numericSubsumes(XDBL, XINT), true);  // integer ⊆ double
+  assert.equal(numericSubsumes(XDBL, XINT), false); // OWL 2 §4.2: IEEE double and exact numeric spaces are disjoint
   assert.equal(numericSubsumes(XINT, XDBL), false);
   assert.equal(numericSubsumes(XSTR, XINT), false); // disjoint groups
 });
@@ -439,7 +439,7 @@ test('DEFECT 6: isIntegerType recognises the whole integer family', () => {
   assert.equal(isIntegerType(XSTR), false);
 });
 
-test('DEFECT 6: inIntegerBounds is three-valued and refuses unsafe integers', () => {
+test('inIntegerBounds keeps malformed and foreign datatype inputs undecidable', () => {
   assert.equal(inIntegerBounds(new Constant('25', XINT), XINT_T), true);
   assert.equal(inIntegerBounds(new Constant('300', XINT), XBYTE), false);
   assert.equal(inIntegerBounds(new Constant('2.5', XDEC), XINT_T), false); // non-integer

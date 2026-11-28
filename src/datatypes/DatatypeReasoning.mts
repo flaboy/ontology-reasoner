@@ -1,10 +1,11 @@
+import {parseExact, compareExact, exactMembership, exactRank, boundsOf, numericConjunction, enumerateNumeric, numericPredicate} from './ExactNumeric.mjs';
 import { LiteralDataRange, AtomicNegationDataRange, DatatypeRestriction, ConstantEnumeration, InternalDatatype, IRI_LITERAL, XSD } from '../model/DLPredicate.mjs';
 import type { DataRange, PositiveDataRange } from '../model/DLPredicate.mjs';
 import { Constant } from '../model/Term.mjs';
 import { GROUP, groupOf, IRI_ANONYMOUS_CONSTANTS } from './datatype-groups.mjs';
 export { GROUP, groupOf, IRI_ANONYMOUS_CONSTANTS };
 export type ParsedDatatypeValue = string | number | boolean;
-export type IntegerBounds = readonly [number | null, number | null];
+export type IntegerBounds = import('./ExactNumeric.mjs').ExactBounds;
 export interface DataConstraint { readonly predicate: PositiveDataRange; readonly positive: boolean }
 export interface ConstraintResult { readonly satisfiable: boolean; readonly explanation: string | null }
 // Preserve the current parser's ECMAScript comparison behavior while keeping
@@ -16,90 +17,23 @@ function lessEqual(left: ParsedDatatypeValue, right: ParsedDatatypeValue): boole
   return typeof left === 'string' && typeof right === 'string' ? left <= right : Number(left) <= Number(right);
 }
 
-/**
- * The value-space bounds of the XSD datatypes derived from `xsd:integer` by
- * facet enumeration, keyed by local name. `null` means unbounded in that
- * direction. These are exactly the `minInclusive`/`maxInclusive` facets the
- * XSD 1.1 specification gives for each type, so this table adds no new
- * semantics — it makes explicit what the datatype definitions already say.
- *
- * HermiT gets the same knowledge from its `datatypes/integer` handler family
- * (`IntegerByteValueSpace`, `IntegerShortValueSpace`, …), each of which is a
- * bounded subrange of `IntegerValueSpace`. This port does not carry those
- * handlers, so without the table a concrete `"25"^^xsd:integer` is judged to
- * lie OUTSIDE `xsd:int` — `numericSubsumes` cannot rank a type it does not
- * know — and every rule or restriction whose data range names a derived
- * integer type silently fails to fire.
- *
- * `xsd:long`'s and `xsd:unsignedLong`'s extremes exceed
- * `Number.MAX_SAFE_INTEGER`; they are stored as the nearest doubles, which is
- * harmless because `inIntegerBounds` refuses to decide any value that is not
- * itself a safe integer (see below), and every safe integer is far inside both
- * ranges.
- */
-const INTEGER_BOUNDS = new Map<string, IntegerBounds>([
-  ['long', [-9223372036854775808, 9223372036854775807]],
-  ['int', [-2147483648, 2147483647]],
-  ['short', [-32768, 32767]],
-  ['byte', [-128, 127]],
-  ['nonNegativeInteger', [0, null]],
-  ['positiveInteger', [1, null]],
-  ['nonPositiveInteger', [null, 0]],
-  ['negativeInteger', [null, -1]],
-  ['unsignedLong', [0, 18446744073709551615]],
-  ['unsignedInt', [0, 4294967295]],
-  ['unsignedShort', [0, 65535]],
-  ['unsignedByte', [0, 255]]
-]);
-
-/** The local name of an `xsd:` datatype IRI, or `null` for anything else. */
-function xsdLocalName(datatypeIRI: string | null | undefined): string | null {
-  return typeof datatypeIRI === 'string' && datatypeIRI.startsWith(XSD)
-    ? datatypeIRI.substring(XSD.length)
-    : null;
+/** Exact membership in an integer-derived datatype; malformed/foreign values remain undecidable. */
+export function inIntegerBounds(c:Constant,datatypeIRI:string):boolean|null {
+  if(boundsOf(datatypeIRI)===null)return null;
+  const value=parseExact(c.lexicalValue,c.datatypeIRI??'');
+  return value===null?null:exactMembership(value,datatypeIRI);
 }
-
-/**
- * Is the concrete numeric constant `c` inside the value space of the
- * integer-derived datatype `datatypeIRI`?
- *
- * Returns `null` — undecidable, so every caller keeps the candidate — when the
- * datatype has no entry in {@link INTEGER_BOUNDS}, when the lexical form does
- * not parse as a finite number, or when the value is an integer too large for
- * `Number` to represent exactly. A finite NON-integer is definitely outside
- * every integer-derived datatype, so that case returns `false`.
- *
- * @returns {boolean|null}
- */
-export function inIntegerBounds(c: Constant, datatypeIRI: string): boolean | null {
-  const local = xsdLocalName(datatypeIRI);
-  const bounds = local === null ? undefined : INTEGER_BOUNDS.get(local);
-  if (bounds === undefined) return null;
-  const v = Number(c.lexicalValue);
-  if (!Number.isFinite(v)) return null;
-  if (!Number.isInteger(v)) return false;
-  if (!Number.isSafeInteger(v)) return null;
-  const lo = bounds[0], hi = bounds[1];
-  if (lo !== null && v < lo) return false;
-  if (hi !== null && v > hi) return false;
-  return true;
-}
-
-/**
- * Is `datatypeIRI` an integer-valued datatype — `xsd:integer` itself or one of
- * the twelve facet-derived subtypes in {@link INTEGER_BOUNDS}? These are the
- * types whose value space can be enumerated one integer at a time.
- */
-export function isIntegerType(datatypeIRI: string): boolean {
-  const local = xsdLocalName(datatypeIRI);
-  return datatypeIRI === XSD + 'integer' || (local !== null && INTEGER_BOUNDS.has(local));
-}
+export function isIntegerType(datatypeIRI:string):boolean {return boundsOf(datatypeIRI)!==null;}
 
 /** Two named datatypes are disjoint iff they are in different known groups. */
 export function datatypesDisjoint(iri1: string, iri2: string): boolean {
   if (iri1 === iri2) return false;
   if (iri1 === IRI_LITERAL || iri2 === IRI_LITERAL) return false;
   const g1 = groupOf(iri1), g2 = groupOf(iri2);
+  if(g1===GROUP.NUMERIC&&g2===GROUP.NUMERIC){
+    const family=(iri:string)=>exactRank(iri)!==null?'exact':iri;
+    return family(iri1)!==family(iri2);
+  }
   // Anonymous constants are disjoint from every real datatype (and from each
   // other unless the lexical forms match, which `iri1 === iri2` cannot express
   // — callers compare full constants via `constantsEqual`).
@@ -132,21 +66,6 @@ export function parseValue(constant: Constant): ParsedDatatypeValue {
  * Are two constants the same value? (Cross-datatype numeric equality:
  * "5"^^xsd:integer ≡ "5.0"^^xsd:decimal.)
  */
-// HermiT's Numbers.parseDecimal strips decimal trailing zeros and preserves
-// arbitrary precision. Canonicalize lexically instead of rounding through Number.
-function decimalValueKey(constant: Constant): string | null {
-  const lexical = constant.lexicalValue.trim();
-  if (constant.datatypeIRI !== null && isIntegerType(constant.datatypeIRI)) {
-    if (!/^[+-]?\d+$/.test(lexical)) return null;
-  } else if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(lexical)) return null;
-  const unsigned = lexical.replace(/^[+-]/, '');
-  const [whole = '', fraction = ''] = unsigned.split('.');
-  const integer = whole.replace(/^0+/, '') || '0';
-  const decimal = fraction.replace(/0+$/, '');
-  const negative = lexical.startsWith('-') && (integer !== '0' || decimal !== '');
-  return `${negative ? '-' : ''}${integer}${decimal === '' ? '' : '.' + decimal}`;
-}
-
 function floatingValue(constant: Constant): number {
   const lexical = constant.lexicalValue.trim();
   const value = lexical === 'INF' || lexical === '+INF' ? Infinity : lexical === '-INF' ? -Infinity : Number(lexical);
@@ -159,13 +78,14 @@ export function constantsEqual(c1: Constant, c2: Constant): boolean {
   const g1 = groupOf(c1.datatypeIRI), g2 = groupOf(c2.datatypeIRI);
   if (g1 !== g2) return false;
   if (g1 === GROUP.NUMERIC) {
+    const exact1=parseExact(c1.lexicalValue,c1.datatypeIRI??''),exact2=parseExact(c2.lexicalValue,c2.datatypeIRI??'');
+    if(exact1!==null&&exact2!==null)return compareExact(exact1,exact2)===0;
     const floating1 = c1.datatypeIRI === XSD + 'float' || c1.datatypeIRI === XSD + 'double';
     const floating2 = c2.datatypeIRI === XSD + 'float' || c2.datatypeIRI === XSD + 'double';
     // Separate HermiT datatype handlers have disjoint value spaces. Java's
     // Float/Double.equals distinguishes signed zero and canonicalizes NaN.
     if (floating1 || floating2) return c1.datatypeIRI === c2.datatypeIRI && Object.is(floatingValue(c1), floatingValue(c2));
-    const value1 = decimalValueKey(c1), value2 = decimalValueKey(c2);
-    return value1 !== null && value2 !== null && value1 === value2;
+    return false;
   }
   return parseValue(c1) === parseValue(c2);
 }
@@ -182,7 +102,9 @@ export function constantsEqual(c1: Constant, c2: Constant): boolean {
  * positive test but UNSOUND for a negative one, where it would exclude a
  * candidate that might well lie outside the range and so manufacture a clash.
  */
-function checkFacetValue(value: string, facetIRI: string, facetLex: string, datatypeIRI: string): boolean | null {
+function checkFacetValue(value: string, facetIRI: string, facetLex: string, datatypeIRI: string, facetDatatypeIRI?: string | null): boolean | null {
+  const exact=parseExact(value,datatypeIRI),bound=parseExact(facetLex,facetDatatypeIRI??XSD+'decimal');
+  if(exact!==null&&bound!==null){const cmp=compareExact(exact,bound);switch(facetIRI){case XSD+'minInclusive':return cmp>=0;case XSD+'minExclusive':return cmp>0;case XSD+'maxInclusive':return cmp<=0;case XSD+'maxExclusive':return cmp<0;}}
   const XSF = XSD;
   const fv = parseValue(new Constant(facetLex, guessFacetDatatype(datatypeIRI)));
   const v = parseValue(new Constant(String(value), datatypeIRI));
@@ -246,7 +168,9 @@ export function constantMembership(c: Constant, p: DataRange): boolean | null {
     if (p.isAlwaysTrue()) return true;
     if (!c.datatypeIRI) return p.iri === IRI_LITERAL;
     if (p.iri === c.datatypeIRI) return true;
-    // numeric subsumption: integer ⊆ decimal ⊆ double
+    const exact=parseExact(c.lexicalValue,c.datatypeIRI);
+    if(exact!==null&&exactRank(p.iri)!==null)return exactMembership(exact,p.iri);
+    // Numeric membership uses exact values; IEEE value spaces are separate.
     if (groupOf(p.iri) === GROUP.NUMERIC && groupOf(c.datatypeIRI) === GROUP.NUMERIC) {
       if (numericSubsumes(p.iri, c.datatypeIRI)) return true;
       // `numericSubsumes` is a TYPE-lattice question and stays conservative: it
@@ -278,7 +202,7 @@ export function constantMembership(c: Constant, p: DataRange): boolean | null {
     // with no facets is just its base datatype, hence `true`.
     let undecided = false;
     for (const f of p.facets) {
-      const v = checkFacetValue(c.lexicalValue, f.facetIRI, f.lexicalValue, p.datatypeIRI);
+      const v = checkFacetValue(c.lexicalValue, f.facetIRI, f.lexicalValue, c.datatypeIRI??p.datatypeIRI, f.datatypeIRI);
       if (v === false) return false;
       if (v === null) undecided = true;
     }
@@ -313,57 +237,14 @@ export function constantDefinitelySatisfies(c: Constant, p: DataRange): boolean 
   return constantMembership(c, p) === true;
 }
 
-/**
- * Is every value of `sub` also a value of `sup`? (numeric tower only)
- *
- * The tower is `xsd:integer ⊆ xsd:decimal ⊆ xsd:float ⊆ xsd:double`, and the
- * twelve integer-derived datatypes of {@link INTEGER_BOUNDS} all sit at the
- * bottom rung. Two types on the SAME rung are ordered by their bounds, so
- * `xsd:short ⊆ xsd:int` holds while `xsd:int ⊆ xsd:short` does not, and
- * `xsd:positiveInteger ⊆ xsd:nonNegativeInteger` holds but not conversely.
- *
- * Anything that cannot be ranked returns `false`: this is a TYPE-lattice
- * question, so an unrankable pair is reported as non-subsuming rather than
- * guessed. Callers that hold a CONCRETE value can still decide membership by
- * magnitude — see {@link inIntegerBounds}.
- */
-export function numericSubsumes(sup: string, sub: string): boolean {
-  if (sup === sub) return true;
-  const rank = (iri: string): number => {
-    const local = xsdLocalName(iri);
-    if (iri === XSD + 'integer' || (local !== null && INTEGER_BOUNDS.has(local))) return 0;
-    if (iri === XSD + 'decimal') return 1;
-    if (iri === XSD + 'float') return 2;
-    if (iri === XSD + 'double') return 3;
-    return -1;
-  };
-  const rs = rank(sup), rb = rank(sub);
-  if (rs < 0 || rb < 0) return false;
-  if (rb < rs) return true;   // strictly lower in the tower ⇒ a subset
-  if (rb > rs) return false;
-  // Same rung: both are integer-family types, so compare their bounds.
-  return boundsContain(_boundsOf(sup), _boundsOf(sub));
-}
-
-/**
- * The `[min, max]` value-space bounds of an integer-family datatype IRI
- * (`null` for an unbounded side), or `null` when the type is not one.
- * `xsd:integer` itself is unbounded on both sides.
- */
-function _boundsOf(datatypeIRI: string): IntegerBounds | null {
-  if (datatypeIRI === XSD + 'integer') return [null, null];
-  const local = xsdLocalName(datatypeIRI);
-  return local === null ? null : (INTEGER_BOUNDS.get(local) || null);
-}
-
-/** Are `inner`'s bounds contained in `outer`'s? `null` bounds mean "unknown". */
-function boundsContain(outer: IntegerBounds | null, inner: IntegerBounds | null): boolean {
-  if (outer === null || inner === null) return false;
-  // inner's lower bound must be at least outer's (outer unbounded ⇒ no constraint)
-  if (outer[0] !== null && (inner[0] === null || inner[0] < outer[0])) return false;
-  // inner's upper bound must be at most outer's
-  if (outer[1] !== null && (inner[1] === null || inner[1] > outer[1])) return false;
-  return true;
+/** Exact real/rational/decimal/integer subset lattice; IEEE float/double are disjoint spaces. */
+export function numericSubsumes(sup:string,sub:string):boolean {
+  if(sup===sub)return true;
+  const upper=exactRank(sup),lower=exactRank(sub);
+  if(upper===null||lower===null)return false;
+  if(upper!==lower)return upper>lower;
+  const outer=boundsOf(sup),inner=boundsOf(sub);
+  return outer===null||inner!==null&&(outer[0]===null||inner[0]!==null&&inner[0]>=outer[0])&&(outer[1]===null||inner[1]!==null&&inner[1]<=outer[1]);
 }
 
 // ---- the satisfiability check ----------------------------------------------
@@ -447,6 +328,9 @@ export function checkConstraintsSatisfiable(constraints: readonly DataConstraint
       }
     }
   }
+
+  const exactSpace=numericConjunction(positives,negatives);
+  if(exactSpace!==null&&exactSpace.length===0)return {satisfiable:false,explanation:'empty exact numeric value space'};
 
   // 3. Positive enumeration: try each candidate against everything else.
   const enums = positives.filter(p => p instanceof ConstantEnumeration);
@@ -541,6 +425,7 @@ export function checkConstraintsSatisfiable(constraints: readonly DataConstraint
 }
 
 function isEmptyFacetRange(p: DatatypeRestriction): boolean {
+  if(exactRank(p.datatypeIRI)!==null){const space=numericPredicate(p);return space!==null&&space.length===0;}
   let min: number | null = null, minEx = false, max: number | null = null, maxEx = false;
   for (const f of p.facets) {
     const v = Number(f.lexicalValue);
@@ -557,6 +442,7 @@ function isEmptyFacetRange(p: DatatypeRestriction): boolean {
 }
 
 function isEmptyIntersection(ps: readonly DatatypeRestriction[]): boolean {
+  if(ps.every(p=>exactRank(p.datatypeIRI)!==null)){const space=numericConjunction(ps);return space!==null&&space.length===0;}
   let min = -Infinity, minEx = false, max = Infinity, maxEx = false;
   for (const p of ps) {
     for (const f of p.facets) {
@@ -604,44 +490,7 @@ export function enumerateFiniteSpace(positives: readonly PositiveDataRange[]): C
     return ['false', 'true'].map(lexical => new Constant(lexical, XSD + 'boolean'))
       .filter(value => positives.every(predicate => constantSatisfies(value, predicate)));
   }
-  let min: number | null = null, max: number | null = null, isInt = false;
-  let baseType: string | null = null;
-  for (const p of positives) {
-    if (p instanceof InternalDatatype) continue; // opaque: cannot widen the space
-    if (p instanceof LiteralDataRange) {
-      if (p.isAlwaysTrue()) continue;
-      if (groupOf(p.iri) !== GROUP.NUMERIC) return null;
-      baseType = p.iri;
-      isInt = isIntegerType(p.iri);
-    } else if (p instanceof DatatypeRestriction) {
-      if (groupOf(p.datatypeIRI) !== GROUP.NUMERIC) return null;
-      baseType = p.datatypeIRI;
-      isInt = isIntegerType(p.datatypeIRI);
-      for (const f of p.facets) {
-        const v = Number(f.lexicalValue);
-        if (Number.isNaN(v)) continue;
-        if (f.facetIRI === XSD + 'minInclusive') min = min === null ? v : Math.max(min, v);
-        if (f.facetIRI === XSD + 'minExclusive') min = min === null ? v + 1 : Math.max(min, v + 1);
-        if (f.facetIRI === XSD + 'maxInclusive') max = max === null ? v : Math.min(max, v);
-        if (f.facetIRI === XSD + 'maxExclusive') max = max === null ? v - 1 : Math.min(max, v - 1);
-      }
-    } else {
-      return null; // unknown positive → don't enumerate
-    }
-  }
-  if (!baseType || min === null || max === null) return null;
-  if (!isInt) return null;
-  // The base datatype's own value space narrows the facet bounds: `xsd:byte[0..300]`
-  // is really `0..127`, and enumerating 128..300 would offer candidates that no
-  // value of the space can be.
-  const bounds = _boundsOf(baseType);
-  if (bounds !== null) {
-    if (bounds[0] !== null) min = Math.max(min, bounds[0]);
-    if (bounds[1] !== null) max = Math.min(max, bounds[1]);
-    if (min > max) return [];
-  }
-  if (max - min > 1024) return null;
-  const out: Constant[] = [];
-  for (let v = min; v <= max; v++) out.push(new Constant(String(v), XSD + 'integer'));
-  return out;
+  const exactSpace=numericConjunction(positives);
+  if(exactSpace!==null)return enumerateNumeric(exactSpace)?.filter(value=>positives.every(predicate=>constantSatisfies(value,predicate)))??null;
+  return null;
 }

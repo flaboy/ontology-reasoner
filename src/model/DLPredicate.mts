@@ -400,7 +400,7 @@ export const internAtomicNegationDataRange = makeInterner(
 );
 
 export const internDatatypeRestriction = makeInterner(
-  (iri: string, facets?: readonly FacetRestriction[] | null) => iri + '|' + (facets || []).map(f => `${f.facetIRI}:${f.lexicalValue}`).join(','),
+  (iri: string, facets?: readonly FacetRestriction[] | null) => JSON.stringify([iri,(facets??[]).map(f=>[f.facetIRI,f.datatypeIRI??null,f.lexicalValue])]),
   (iri: string, facets?: readonly FacetRestriction[] | null) => new DatatypeRestriction(iri, facets)
 );
 
