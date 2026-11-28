@@ -152,6 +152,14 @@
     "./src/structural/OWLNormalization.js": {
       "types": "./lib/structural/OWLNormalization.d.mts",
       "default": "./lib/structural/OWLNormalization.mjs"
+    },
+    "./src/structural/ObjectPropertyInclusionManager": {
+      "types": "./lib/structural/ObjectPropertyInclusionManager.d.mts",
+      "default": "./lib/structural/ObjectPropertyInclusionManager.mjs"
+    },
+    "./src/structural/ObjectPropertyInclusionManager.js": {
+      "types": "./lib/structural/ObjectPropertyInclusionManager.d.mts",
+      "default": "./lib/structural/ObjectPropertyInclusionManager.mjs"
     }
   },
   "scripts": {

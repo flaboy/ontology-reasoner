@@ -1,7 +1,6 @@
-'use strict';
 
 // ---------------------------------------------------------------------------
-// structural/ObjectPropertyInclusionManager.js
+// structural/ObjectPropertyInclusionManager.mts
 //
 // Analogue of org.semanticweb.HermiT.structural.ObjectPropertyInclusionManager,
 // with one deliberate architectural difference.
@@ -19,33 +18,38 @@
 // == What this port does ==
 // It does NOT build automata. Instead:
 //
-//   1. Role simplicity is computed directly from the OWL 2 definition (see
-//      `computeComplexObjectPropertyExpressions`), which is exactly the set
-//      HermiT's `findSimpleProperties` recovers from the dependency graph.
+//   1. Explicit role hierarchy closure determines simplicity via
+//      `computeComplexKeys`. Built-in role treatment and full automaton
+//      behavior still require acceptance against HermiT.
 //   2. Every complex inclusion `R1∘…∘Rn ⊑ S` is turned into a DL-clause by
 //      `OWLClausification`:
 //          R1(X,Y1) ∧ R2(Y1,Y2) ∧ … ∧ Rn(Yn-1,Yn) → S(X,Yn)
 //      so complex roles ARE materialised as edges, and `∀S.C` needs no
 //      rewriting at all — the S-edge is derived and the ordinary ∀-rule fires.
 //
-// The two designs are equivalent in expressive power for OWL 2 DL. The
-// automaton version produces a smaller tableau (no chain edges) at the cost of
-// ~700 lines of NFA construction, mirroring, ε-connection and disjoint union
-// — the most bug-prone code in HermiT, as its own comments admit
-// ("This part of the code seemed to have a bug in an ontology given by
-// Birte…"). The clause version is a few dozen lines and reuses the
-// hyperresolution engine that already exists.
+// Materialised chain clauses remain a distinct backend. Their interaction
+// with blocking and cyclic models is not proven equivalent to HermiT's
+// automaton expansion; complete HermiT replacement still requires that work.
 //
-// What is ported verbatim (none of it needs automata):
+// Automaton-free helper responsibilities:
 //   - findEquivalentProperties
 //   - findSymmetricProperties
 //   - buildInversePropertiesMap
 //   - buildPropertyOrdering
-//   - checkForRegularity          (same error messages as HermiT)
+//   - checkForRegularity          (HermiT-style diagnostics)
 //   - the simplicity checks in rewriteAxioms
 // ---------------------------------------------------------------------------
 
-const E = require('../../lib/owl/OWLExpressions.mjs');
+import * as E from '../owl/OWLExpressions.mjs';
+import type {ObjectPropertyExpression} from '../owl/OWLExpressions.mjs';
+import type {OWLAxioms, ComplexObjectPropertyInclusion} from './OWLAxioms.mjs';
+import {hasExpressionType} from './expression-kind.mjs';
+type SimpleInclusions = readonly (readonly [ObjectPropertyExpression, ObjectPropertyExpression])[];
+type ComplexInclusions = readonly ComplexObjectPropertyInclusion[];
+type PropertyKeyMap = Map<string, Set<string>>;
+interface PropertyNode {expr: ObjectPropertyExpression; successors: Set<string>}
+export interface InversePropertiesMap extends PropertyKeyMap {exprOf: Map<string, ObjectPropertyExpression>}
+
 
 // ===========================================================================
 // A tiny directed graph over property expressions.
@@ -56,16 +60,16 @@ const E = require('../../lib/owl/OWLExpressions.mjs');
 // the way HermiT's checkForRegularity does.
 // ===========================================================================
 
-const keyOf = (p) => E.structuralKey(p);
-const invKeyOf = (p) => E.structuralKey(E.inversePropertyOf(p));
+const keyOf = (p: ObjectPropertyExpression) => E.structuralKey(p);
+const invKeyOf = (p: ObjectPropertyExpression) => E.structuralKey(E.inversePropertyOf(p));
 
-class Graph {
+export class Graph {
+  readonly nodes = new Map<string, PropertyNode>();
   constructor() {
     /** @type {Map<string, {expr: object, successors: Set<string>}>} */
-    this.nodes = new Map();
   }
 
-  _node(p) {
+  _node(p: ObjectPropertyExpression): PropertyNode {
     const k = keyOf(p);
     let n = this.nodes.get(k);
     if (!n) {
@@ -75,7 +79,7 @@ class Graph {
     return n;
   }
 
-  addEdge(from, to) {
+  addEdge(from: ObjectPropertyExpression, to: ObjectPropertyExpression): this {
     this._node(from).successors.add(keyOf(to));
     this._node(to); // ensure the target exists as a node
     return this;
@@ -86,17 +90,17 @@ class Graph {
     return [...this.nodes.values()].map(n => n.expr);
   }
 
-  hasElement(p) { return this.nodes.has(keyOf(p)); }
+  hasElement(p: ObjectPropertyExpression) { return this.nodes.has(keyOf(p)); }
 
   /** The live successor set (possibly empty, never null). */
-  getSuccessors(p) {
+  getSuccessors(p: ObjectPropertyExpression): Set<string> {
     const n = this.nodes.get(keyOf(p));
     return n ? n.successors : EMPTY_SET;
   }
 
   /** Successors as property expressions. */
-  getSuccessorElements(p) {
-    const out = [];
+  getSuccessorElements(p: ObjectPropertyExpression): ObjectPropertyExpression[] {
+    const out: ObjectPropertyExpression[] = [];
     for (const k of this.getSuccessors(p)) {
       const n = this.nodes.get(k);
       if (n) out.push(n.expr);
@@ -125,16 +129,16 @@ class Graph {
     return g;
   }
 
-  /** Reflexive-transitive closure of the edge relation (in place). */
+  /** Transitive closure of the edge relation (in place). */
   transitivelyClose() {
     // Warshall over the node keys; node counts here are tiny (one per role).
     const keys = [...this.nodes.keys()];
     const index = new Map(keys.map((k, i) => [k, i]));
     const n = keys.length;
-    const reach = new Array(n);
+    const reach: Uint8Array[] = new Array(n);
     for (let i = 0; i < n; i++) {
       const row = new Uint8Array(n);
-      for (const s of this.nodes.get(keys[i]).successors) {
+      for (const s of this.nodes.get(keys[i]!)!.successors) {
         const j = index.get(s);
         if (j !== undefined) row[j] = 1;
       }
@@ -142,21 +146,21 @@ class Graph {
     }
     for (let k = 0; k < n; k++) {
       for (let i = 0; i < n; i++) {
-        if (!reach[i][k]) continue;
-        const rowI = reach[i];
-        const rowK = reach[k];
+        if (!reach[i]![k]) continue;
+        const rowI = reach[i]!;
+        const rowK = reach[k]!;
         for (let j = 0; j < n; j++) if (rowK[j]) rowI[j] = 1;
       }
     }
     for (let i = 0; i < n; i++) {
-      const succ = this.nodes.get(keys[i]).successors;
-      for (let j = 0; j < n; j++) if (reach[i][j]) succ.add(keys[j]);
+      const succ = this.nodes.get(keys[i]!)!.successors;
+      for (let j = 0; j < n; j++) if (reach[i]![j]) succ.add(keys[j]!);
     }
     return this;
   }
 
-  removeElements(elements) {
-    const doomed = new Set();
+  removeElements(elements: Iterable<ObjectPropertyExpression>): this {
+    const doomed = new Set<string>();
     for (const p of elements) doomed.add(keyOf(p));
     for (const k of doomed) this.nodes.delete(k);
     for (const [, n] of this.nodes) {
@@ -168,18 +172,24 @@ class Graph {
   get size() { return this.nodes.size; }
 }
 
-const EMPTY_SET = new Set();
+const EMPTY_SET = new Set<string>();
 
 // ===========================================================================
 // The manager
 // ===========================================================================
 
-class ObjectPropertyInclusionManager {
+export class ObjectPropertyInclusionManager {
+  readonly axioms: OWLAxioms;
+  readonly equivalentPropertiesMap: PropertyKeyMap;
+  readonly symmetricObjectProperties: Set<string>;
+  readonly inversePropertiesMap: InversePropertiesMap;
+  readonly propertyDependencyGraph: Graph;
+  readonly complexKeys: Set<string>;
   /**
    * Computes everything the clausifier needs about the role hierarchy.
    * @param {import('./OWLAxioms').OWLAxioms} axioms
    */
-  constructor(axioms) {
+  constructor(axioms: OWLAxioms) {
     this.axioms = axioms;
 
     const simple = axioms.simpleObjectPropertyInclusions;
@@ -203,13 +213,13 @@ class ObjectPropertyInclusionManager {
      */
     this.complexKeys = computeComplexKeys(simple, complex);
 
-    // Publish into the axiom set, exactly as HermiT's createAutomata does.
+    // Publish the computed non-simple expressions into the axiom set.
     for (const p of this._complexExpressions()) axioms.complexObjectPropertyExpressions.add(p);
   }
 
   /** Materialise the complex property expressions (R and R⁻ for each). */
-  *_complexExpressions() {
-    const seen = new Set();
+  *_complexExpressions(): Generator<ObjectPropertyExpression> {
+    const seen = new Set<string>();
     const all = this._allPropertyExpressions();
     for (const p of all) {
       const k = keyOf(p);
@@ -227,8 +237,8 @@ class ObjectPropertyInclusionManager {
   }
 
   /** Every property expression mentioned anywhere in the role axioms. */
-  _allPropertyExpressions() {
-    const out = [];
+  _allPropertyExpressions(): ObjectPropertyExpression[] {
+    const out: ObjectPropertyExpression[] = [];
     const a = this.axioms;
     for (const [sub, sup] of a.simpleObjectPropertyInclusions) { out.push(sub, sup); }
     for (const inc of a.complexObjectPropertyInclusions) {
@@ -244,7 +254,7 @@ class ObjectPropertyInclusionManager {
   }
 
   /** Whether a property expression is non-simple. */
-  isComplex(propertyExpression) {
+  isComplex(propertyExpression: ObjectPropertyExpression): boolean {
     return this.complexKeys.has(keyOf(propertyExpression));
   }
 
@@ -257,7 +267,7 @@ class ObjectPropertyInclusionManager {
    *
    * Kept for pipeline fidelity; returns the replacement index unchanged.
    */
-  rewriteNegativeObjectPropertyAssertions(_factory, axioms, replacementIndex) {
+  rewriteNegativeObjectPropertyAssertions(_factory: null, axioms: OWLAxioms, replacementIndex: number): number {
     void axioms;
     return replacementIndex;
   }
@@ -271,9 +281,9 @@ class ObjectPropertyInclusionManager {
    *
    * @returns {number} the (unchanged) replacement index
    */
-  rewriteAxioms(_factory, axioms, firstReplacementIndex) {
+  rewriteAxioms(_factory: null, axioms: OWLAxioms, firstReplacementIndex: number): number {
     const complex = axioms.complexObjectPropertyExpressions;
-    const isComplex = (p) => complex.has(p) || this.isComplex(p);
+    const isComplex = (p: ObjectPropertyExpression) => complex.has(p) || this.isComplex(p);
 
     for (const p of axioms.asymmetricObjectProperties) {
       if (isComplex(p)) {
@@ -300,15 +310,12 @@ class ObjectPropertyInclusionManager {
     const T = E.ClassExpressionType;
     for (const inclusion of axioms.conceptInclusions) {
       for (const classExpression of inclusion) {
-        const t = E.exprType(classExpression);
-        if (t === T.OBJECT_MIN_CARDINALITY
-          || t === T.OBJECT_MAX_CARDINALITY
-          || t === T.OBJECT_EXACT_CARDINALITY) {
+        if (hasExpressionType(classExpression, T.OBJECT_MIN_CARDINALITY, T.OBJECT_MAX_CARDINALITY, T.OBJECT_EXACT_CARDINALITY)) {
           if (isComplex(classExpression.property)) {
             throw new IllegalArgumentException(
               `Non-simple property '${classExpression.property}' or its inverse appears in the cardinality restriction '${classExpression}'.`);
           }
-        } else if (t === T.OBJECT_HAS_SELF) {
+        } else if (hasExpressionType(classExpression, T.OBJECT_HAS_SELF)) {
           if (isComplex(classExpression.property)) {
             throw new IllegalArgumentException(
               `Non-simple property '${classExpression.property}' or its inverse appears in the Self restriction '${classExpression}'.`);
@@ -322,22 +329,22 @@ class ObjectPropertyInclusionManager {
 }
 
 /** Error type matching HermiT's IllegalArgumentException. */
-class IllegalArgumentException extends Error {
-  constructor(message) {
+export class IllegalArgumentException extends Error {
+  constructor(message: string) {
     super(message);
     this.name = 'IllegalArgumentException';
   }
 }
 
 // ===========================================================================
-// Verbatim ports of the automaton-free helpers
+// Automaton-free hierarchy helpers
 // ===========================================================================
 
 /**
  * R ↦ { S : R ⊑ S and S ⊑ R (possibly via inverses) }.
  * Port of HermiT's findEquivalentProperties.
  */
-function findEquivalentProperties(simpleObjectPropertyInclusions) {
+export function findEquivalentProperties(simpleObjectPropertyInclusions: SimpleInclusions) {
   const g = new Graph();
   for (const inclusion of simpleObjectPropertyInclusions) {
     const [sub, sup] = inclusion;
@@ -347,8 +354,8 @@ function findEquivalentProperties(simpleObjectPropertyInclusions) {
   }
   g.transitivelyClose();
 
-  const result = new Map(); // structuralKey -> Set<structuralKey>
-  const exprOf = new Map(); // structuralKey -> expression
+  const result: PropertyKeyMap = new Map(); // structuralKey -> Set<structuralKey>
+  const exprOf = new Map<string, ObjectPropertyExpression>(); // structuralKey -> expression
   for (const n of g.nodes.values()) exprOf.set(keyOf(n.expr), n.expr);
 
   for (const p of g.getElements()) {
@@ -356,7 +363,7 @@ function findEquivalentProperties(simpleObjectPropertyInclusions) {
     const pik = invKeyOf(p);
     const succ = g.getSuccessors(p);
     if (succ.has(pk) || succ.has(pik)) {
-      const equiv = new Set();
+      const equiv = new Set<string>();
       for (const sk of succ) {
         if (sk === pk) continue;
         const s = exprOf.get(sk);
@@ -374,8 +381,8 @@ function findEquivalentProperties(simpleObjectPropertyInclusions) {
  * Properties declared symmetric, i.e. with an inclusion `R ⊑ R⁻` or `R⁻ ⊑ R`.
  * Port of HermiT's findSymmetricProperties.
  */
-function findSymmetricProperties(simpleObjectPropertyInclusions) {
-  const symmetric = new Set(); // structural keys
+export function findSymmetricProperties(simpleObjectPropertyInclusions: SimpleInclusions) {
+  const symmetric = new Set<string>(); // structural keys
   for (const inclusion of simpleObjectPropertyInclusions) {
     const [sub, sup] = inclusion;
     // HermiT: inclusion[1].getInverseProperty().equals(inclusion[0])
@@ -392,10 +399,10 @@ function findSymmetricProperties(simpleObjectPropertyInclusions) {
  * R ↦ { S : `InverseObjectProperties(R,S)` was asserted }, in both directions.
  * Port of HermiT's buildInversePropertiesMap.
  */
-function buildInversePropertiesMap(simpleObjectPropertyInclusions) {
-  const map = new Map(); // structuralKey -> Set<structuralKey>
-  const exprOf = new Map();
-  const add = (a, b) => {
+export function buildInversePropertiesMap(simpleObjectPropertyInclusions: SimpleInclusions) {
+  const map = Object.assign(new Map<string, Set<string>>(), {exprOf: new Map<string, ObjectPropertyExpression>()}); // structuralKey -> Set<structuralKey>
+  const exprOf = new Map<string, ObjectPropertyExpression>();
+  const add = (a: ObjectPropertyExpression, b: ObjectPropertyExpression) => {
     const ka = keyOf(a);
     let set = map.get(ka);
     if (!set) { set = new Set(); map.set(ka, set); }
@@ -423,7 +430,7 @@ function buildInversePropertiesMap(simpleObjectPropertyInclusions) {
  * regularity side-conditions on chain axioms.
  * Port of HermiT's buildPropertyOrdering.
  */
-function buildPropertyOrdering(simpleObjectPropertyInclusions, complexObjectPropertyInclusions, equivalentPropertiesMap) {
+export function buildPropertyOrdering(simpleObjectPropertyInclusions: SimpleInclusions, complexObjectPropertyInclusions: ComplexInclusions, equivalentPropertiesMap: ReadonlyMap<string, ReadonlySet<string>>) {
   const g = new Graph();
 
   for (const inclusion of simpleObjectPropertyInclusions) {
@@ -446,7 +453,7 @@ function buildPropertyOrdering(simpleObjectPropertyInclusions, complexObjectProp
     }
 
     for (let i = 0; i < subs.length; i++) {
-      const sub = subs[i];
+      const sub = subs[i]!;
       const isInterior = subs.length !== 2 && i > 0 && i < subs.length - 1;
       if (isInterior && (E.exprEquals(sub, sup) || (supEquiv && supEquiv.has(keyOf(sub))))) {
         throw new IllegalArgumentException('The given property hierarchy is not regular.');
@@ -465,7 +472,7 @@ function buildPropertyOrdering(simpleObjectPropertyInclusions, complexObjectProp
  * contract edges between equivalent properties, then close transitively and
  * look for a node that reaches itself or its own inverse.
  */
-function checkForRegularity(propertyDependencyGraph, equivalentPropertiesMap) {
+export function checkForRegularity(propertyDependencyGraph: Graph, equivalentPropertiesMap: ReadonlyMap<string, ReadonlySet<string>>) {
   let regularityCheckGraph = propertyDependencyGraph.clone();
 
   let trimmed = false;
@@ -509,23 +516,23 @@ function checkForRegularity(propertyDependencyGraph, equivalentPropertiesMap) {
  * OWL 2 Structural Specification, "Simple Role": a property expression PE is
  * NOT simple iff
  *   (a) PE is a super-property (reflexively) of a property declared transitive,
- *       or of a property occurring as the SUPER of a chain axiom with n ≥ 2; or
- *   (b) PE is a super-property of any property occurring INSIDE such a chain.
+ *       or of the SUPER of a chain axiom with n ≥ 2. A chain member remains
+ *       simple unless it independently has a composite subproperty.
  * Inverses inherit non-simplicity in both directions.
  *
- * This is precisely the set HermiT's `findSimpleProperties` recovers from the
- * dependency graph combined with the individual automata.
+ * Built-in role treatment and the automaton backend remain separate acceptance
+ * requirements. This computes the hierarchy closure for explicit role axioms.
  *
- * @returns {Set<string>} structural keys of non-simple expressions
+ * @returns Structural keys of non-simple expressions
  */
-function computeComplexKeys(simpleObjectPropertyInclusions, complexObjectPropertyInclusions) {
+export function computeComplexKeys(simpleObjectPropertyInclusions: SimpleInclusions, complexObjectPropertyInclusions: ComplexInclusions) {
   // ---- 1. the "has sub-property" relation, closed under inverses ----
   // Edges point super → sub, so that the fixpoint below reads naturally:
   //   R is non-simple  ⇔  R is seeded  ∨  R has a non-simple sub-property.
-  const edges = new Map(); // key -> Set<key>
-  const exprByKey = new Map();
-  const note = (p) => { const k = keyOf(p); if (!exprByKey.has(k)) exprByKey.set(k, p); return k; };
-  const addEdge = (superP, subP) => {
+  const edges: PropertyKeyMap = new Map(); // key -> Set<key>
+  const exprByKey = new Map<string, ObjectPropertyExpression>();
+  const note = (p: ObjectPropertyExpression) => { const k = keyOf(p); if (!exprByKey.has(k)) exprByKey.set(k, p); return k; };
+  const addEdge = (superP: ObjectPropertyExpression, subP: ObjectPropertyExpression) => {
     const ks = note(superP);
     const kb = note(subP);
     let s = edges.get(ks);
@@ -544,8 +551,8 @@ function computeComplexKeys(simpleObjectPropertyInclusions, complexObjectPropert
   for (const p of [...exprByKey.values()]) note(E.inversePropertyOf(p));
 
   // ---- 2. seed the non-simple set ----
-  const seeds = new Set();
-  const seed = (p) => {
+  const seeds = new Set<string>();
+  const seed = (p: ObjectPropertyExpression) => {
     // Non-simplicity is inherited by the inverse in both directions.
     seeds.add(note(p));
     seeds.add(note(E.inversePropertyOf(p)));
@@ -562,17 +569,15 @@ function computeComplexKeys(simpleObjectPropertyInclusions, complexObjectPropert
     if (subs.length < 2) continue;
     // (a) the super of a chain is non-simple
     seed(sup);
-    // (b) every member of the chain is non-simple
-    for (const p of subs) seed(p);
   }
 
   // ---- 3. propagate upwards through the sub-property relation ----
   // R non-simple  ∧  R ⊑ S   ⇒   S non-simple.
   // Memoised DFS over `edges` (super → sub).
-  const complex = new Set();
-  const visiting = new Set();
+  const complex = new Set<string>();
+  const visiting = new Set<string>();
 
-  const visit = (k) => {
+  const visit = (k: string): boolean => {
     if (complex.has(k)) return true;
     if (visiting.has(k)) return false; // cycle guard (regularity is checked separately)
     visiting.add(k);
@@ -596,14 +601,3 @@ function computeComplexKeys(simpleObjectPropertyInclusions, complexObjectPropert
   return complex;
 }
 
-module.exports = {
-  ObjectPropertyInclusionManager,
-  IllegalArgumentException,
-  Graph,
-  findEquivalentProperties,
-  findSymmetricProperties,
-  buildInversePropertiesMap,
-  buildPropertyOrdering,
-  checkForRegularity,
-  computeComplexKeys,
-};

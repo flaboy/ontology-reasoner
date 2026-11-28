@@ -20,11 +20,12 @@ export type Fact = Axiom<'ClassAssertion' | 'ObjectPropertyAssertion' | 'Negativ
 /** `R1∘…∘Rn ⊑ S`. The single-argument form is the transitivity axiom R∘R ⊑ R. */
 export class ComplexObjectPropertyInclusion {
   readonly subObjectProperties: ObjectPropertyExpression[];
-  readonly superObjectProperty: ObjectPropertyExpression | undefined;
+  readonly superObjectProperty: ObjectPropertyExpression;
   constructor(subObjectProperties: readonly ObjectPropertyExpression[], superObjectProperty: ObjectPropertyExpression);
   constructor(subObjectProperties: ObjectPropertyExpression);
   constructor(subObjectProperties: readonly ObjectPropertyExpression[] | ObjectPropertyExpression, superObjectProperty?: ObjectPropertyExpression) {
     if (isPropertyArray(subObjectProperties)) {
+      if (superObjectProperty === undefined) throw new TypeError('A property chain requires a superproperty');
       this.subObjectProperties = subObjectProperties.slice();
       this.superObjectProperty = superObjectProperty;
     } else {

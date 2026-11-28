@@ -119,3 +119,16 @@ const typedNormalization = new TypedNormalization(normalized);
  typedNormalization.processAxioms([{axiomType: 'SubClassOf', subClass: OWL.literal(1), superClass: owlClass}]);
 // @ts-expect-error negative type oracle: class and data worklists cannot be swapped
  typedNormalization.normalizeInclusions([[OWL.datatype(OWL.XSD_NS + 'integer')]], []);
+
+import {ObjectPropertyInclusionManager as TypedInclusionManager, Graph as TypedPropertyGraph} from '../../lib/structural/ObjectPropertyInclusionManager.mjs';
+const typedInclusions = new TypedInclusionManager(normalized);
+// @ts-expect-error negative type oracle: data properties cannot enter the object property hierarchy
+ typedInclusions.isComplex(OWL.dataProperty('urn:invalid:data-role'));
+// @ts-expect-error negative type oracle: property graph endpoints cannot be class expressions
+ new TypedPropertyGraph().addEdge(owlClass, OWL.objectProperty('urn:valid:role'));
+// @ts-expect-error negative type oracle: replacement indices must be numbers
+ typedInclusions.rewriteAxioms(null, normalized, 'invalid-index');
+
+import {ComplexObjectPropertyInclusion as TypedComplexInclusion} from '../../lib/structural/OWLAxioms.mjs';
+const concreteChainSuperproperty: OWL.ObjectPropertyExpression = new TypedComplexInclusion([OWL.objectProperty('urn:chain:sub')], OWL.objectProperty('urn:chain:super')).superObjectProperty;
+typedInclusions.isComplex(concreteChainSuperproperty);
