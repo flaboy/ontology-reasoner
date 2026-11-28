@@ -23,7 +23,7 @@
 // ---------------------------------------------------------------------------
 
 const E = require('../../lib/owl/OWLExpressions.mjs');
-const EM = require('./ExpressionManager');
+const EM = require('../../lib/structural/ExpressionManager.mjs');
 const { RuleNormalizer, Rule2FactConverter } = require('./RuleNormalizer');
 
 const T = E.ClassExpressionType;

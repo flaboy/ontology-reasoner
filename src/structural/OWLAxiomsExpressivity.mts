@@ -1,7 +1,5 @@
-'use strict';
-
 // ---------------------------------------------------------------------------
-// structural/OWLAxiomsExpressivity.js
+// structural/OWLAxiomsExpressivity.mts
 //
 // Port of org.semanticweb.HermiT.structural.OWLAxiomsExpressivity.
 //
@@ -22,16 +20,23 @@
 //                             must emit disjunctive rule clauses.
 //
 // Everything is duck-typed: the scan works on protege-js objects as well as on
-// the interned expressions from `src/owl/OWLExpressions.js`.
+// the interned expressions from `src/owl/OWLExpressions.mts`.
 // ---------------------------------------------------------------------------
 
-const E = require('../../lib/owl/OWLExpressions.mjs');
+import * as E from '../owl/OWLExpressions.mjs';
+import type {ClassExpression, DataRange, ObjectPropertyExpression, OWLDataProperty} from '../owl/OWLExpressions.mjs';
+import type {OWLAxioms, Fact} from './OWLAxioms.mjs';
+import {expressionWithType} from './expression-kind.mjs';
 
 const T = E.ClassExpressionType;
 
-class OWLAxiomsExpressivity {
-  /** @param {import('./OWLAxioms').OWLAxioms} axioms */
-  constructor(axioms) {
+export class OWLAxiomsExpressivity {
+  hasAtMostRestrictions: boolean;
+  hasInverseRoles: boolean;
+  hasNominals: boolean;
+  hasDatatypes: boolean;
+  hasSWRLRules: boolean;
+  constructor(axioms?: OWLAxioms | null) {
     /** ≤n / =n object or data cardinality restrictions occur. */
     this.hasAtMostRestrictions = false;
     /** An inverse role R⁻ occurs. */
@@ -50,7 +55,7 @@ class OWLAxiomsExpressivity {
    * Scan a normalized axiom set. Safe to call repeatedly (e.g. after
    * `ObjectPropertyInclusionManager.rewriteAxioms` has added clauses).
    */
-  scan(axioms) {
+  scan(axioms: OWLAxioms): this {
     // ---- concept inclusions: each entry is a disjunction (clause head) ----
     for (const disjunction of axioms.conceptInclusions) {
       for (const description of disjunction) this.visitDescription(description);
@@ -106,64 +111,73 @@ class OWLAxiomsExpressivity {
   }
 
   /** An anonymous property expression means an inverse role is in play. */
-  visitProperty(propertyExpression) {
+  visitProperty(propertyExpression: ObjectPropertyExpression | OWLDataProperty | undefined): void {
     if (E.isAnonymousProperty(propertyExpression)) this.hasInverseRoles = true;
   }
 
-  visitDescription(description) {
+  visitDescription(description: ClassExpression | DataRange): void {
     switch (E.exprType(description)) {
       case T.OWL_CLASS:
       case T.DATATYPE:
         return;
 
       case T.OBJECT_COMPLEMENT_OF:
-      case T.DATA_COMPLEMENT_OF:
-        this.visitDescription(E.operandOf(description));
+      case T.DATA_COMPLEMENT_OF: {
+        const expression = expressionWithType(description, T.OBJECT_COMPLEMENT_OF, T.DATA_COMPLEMENT_OF);
+        this.visitDescription(E.operandOf(expression));
         return;
-
+      }
       case T.OBJECT_INTERSECTION_OF:
       case T.OBJECT_UNION_OF:
       case T.DATA_INTERSECTION_OF:
-      case T.DATA_UNION_OF:
-        for (const operand of E.operandsOf(description)) this.visitDescription(operand);
+      case T.DATA_UNION_OF: {
+        const expression = expressionWithType(description, T.OBJECT_INTERSECTION_OF, T.OBJECT_UNION_OF, T.DATA_INTERSECTION_OF, T.DATA_UNION_OF);
+        for (const operand of E.operandsOf(expression)) this.visitDescription(operand);
         return;
-
+      }
       case T.OBJECT_ONE_OF:
         this.hasNominals = true;
         return;
 
-      case T.OBJECT_SOME_VALUES_FROM:
-        this.visitProperty(description.property);
-        this.visitDescription(description.filler);
+      case T.OBJECT_SOME_VALUES_FROM: {
+        const expression = expressionWithType(description, T.OBJECT_SOME_VALUES_FROM);
+        this.visitProperty(expression.property);
+        this.visitDescription(expression.filler);
         return;
-
-      case T.OBJECT_HAS_VALUE:
+      }
+      case T.OBJECT_HAS_VALUE: {
+        const expression = expressionWithType(description, T.OBJECT_HAS_VALUE);
         this.hasNominals = true;
-        this.visitProperty(description.property);
+        this.visitProperty(expression.property);
         return;
-
-      case T.OBJECT_HAS_SELF:
-        this.visitProperty(description.property);
+      }
+      case T.OBJECT_HAS_SELF: {
+        const expression = expressionWithType(description, T.OBJECT_HAS_SELF);
+        this.visitProperty(expression.property);
         return;
-
-      case T.OBJECT_ALL_VALUES_FROM:
-        this.visitProperty(description.property);
-        this.visitDescription(description.filler);
+      }
+      case T.OBJECT_ALL_VALUES_FROM: {
+        const expression = expressionWithType(description, T.OBJECT_ALL_VALUES_FROM);
+        this.visitProperty(expression.property);
+        this.visitDescription(expression.filler);
         return;
-
-      case T.OBJECT_MIN_CARDINALITY:
-        this.visitProperty(description.property);
-        this.visitDescription(E.cardinalityFiller(description, false));
+      }
+      case T.OBJECT_MIN_CARDINALITY: {
+        const expression = expressionWithType(description, T.OBJECT_MIN_CARDINALITY);
+        this.visitProperty(expression.property);
+        this.visitDescription(E.cardinalityFiller(expression, false));
         return;
-
+      }
       case T.OBJECT_MAX_CARDINALITY:
-      case T.OBJECT_EXACT_CARDINALITY:
+      case T.OBJECT_EXACT_CARDINALITY: {
+        const expression = expressionWithType(description, T.OBJECT_MAX_CARDINALITY, T.OBJECT_EXACT_CARDINALITY);
         this.hasAtMostRestrictions = true;
-        this.visitProperty(description.property);
-        this.visitDescription(E.cardinalityFiller(description, false));
+        this.visitProperty(expression.property);
+        this.visitDescription(E.cardinalityFiller(expression, false));
         return;
 
       // ---- concrete domain ----
+      }
       case T.DATA_SOME_VALUES_FROM:
       case T.DATA_ALL_VALUES_FROM:
       case T.DATA_HAS_VALUE:
@@ -187,7 +201,7 @@ class OWLAxiomsExpressivity {
     }
   }
 
-  visitFact(fact) {
+  visitFact(fact: Fact): void {
     switch (fact.axiomType) {
       case E.AxiomType.CLASS_ASSERTION:
         this.visitDescription(fact.classExpression);
@@ -216,5 +230,3 @@ class OWLAxiomsExpressivity {
     return `Expressivity{${flags.join(',')}}`;
   }
 }
-
-module.exports = { OWLAxiomsExpressivity };

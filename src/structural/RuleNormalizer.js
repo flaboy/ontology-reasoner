@@ -20,8 +20,8 @@
 // ---------------------------------------------------------------------------
 
 const E = require('../../lib/owl/OWLExpressions.mjs');
-const EM = require('./ExpressionManager');
-const { DisjunctiveRule } = require('./OWLAxioms');
+const EM = require('../../lib/structural/ExpressionManager.mjs');
+const { DisjunctiveRule } = require('../../lib/structural/OWLAxioms.mjs');
 
 const SWRLAtomType = Object.freeze({
   CLASS: 'ClassAtom',

@@ -5,7 +5,7 @@ import {ClassExpressionType as T, EntityType, OWLLiteral, IRI_THING, IRI_NOTHING
 import type {IRIInput, NativeExpression, OWLClass, OWLDataProperty,
   OWLDatatype, OWLObjectInverseOf, ObjectPropertyExpression, ObjectPropertyReference, OWLObjectCardinalityRestriction,
   OWLDataCardinalityRestriction, ClassExpression, DataRange, OWLObjectIntersectionOf, OWLObjectUnionOf,
-  OWLDataIntersectionOf, OWLDataUnionOf, OWLObjectOneOf, OWLDataOneOf, Individual, Axiom} from './OWLExpressions.mjs';
+  OWLDataIntersectionOf, OWLDataUnionOf, OWLObjectOneOf, OWLDataOneOf, Individual, Axiom, OWLObjectComplementOf, OWLDataComplementOf} from './OWLExpressions.mjs';
 
 function read(value: unknown, key: string): unknown {
   return value !== null && (typeof value === 'object' || typeof value === 'function') ? Reflect.get(value, key) : undefined;
@@ -59,6 +59,8 @@ export function isObjectInverseOf(value: ObjectPropertyExpression): value is OWL
 export function isObjectInverseOf(value: unknown): boolean;
 export function isObjectInverseOf(value: unknown): boolean { return exprType(value) === T.OBJECT_INVERSE_OF; }
 function entityIRI(value: unknown): string | null { return iriString(read(value, 'iri') || call(value, 'getIRI')); }
+/** Preserve the field-before-getter priority used by normalized property scans. */
+export function propertyIdentityIRI(value: ObjectPropertyReference): string | null { return entityIRI(value); }
 export function isOWLThing(value: unknown): boolean { return isNamedClass(value) && entityIRI(value) === IRI_THING; }
 export function isOWLNothing(value: unknown): boolean { return isNamedClass(value) && entityIRI(value) === IRI_NOTHING; }
 export function isTopDatatype(value: unknown): boolean { return isDatatype(value) && entityIRI(value) === IRI_RDFS_LITERAL; }
@@ -68,6 +70,10 @@ export function isBottomObjectProperty(value: unknown): boolean { return isObjec
 export function isTopDataProperty(value: unknown): boolean { return isDataProperty(value) && entityIRI(value) === IRI_TOP_DATA_PROPERTY; }
 export function isBottomDataProperty(value: unknown): boolean { return isDataProperty(value) && entityIRI(value) === IRI_BOTTOM_DATA_PROPERTY; }
 
+export function operandOf(value: OWLObjectComplementOf): ClassExpression;
+export function operandOf(value: OWLDataComplementOf): DataRange;
+export function operandOf(value: OWLObjectComplementOf | OWLDataComplementOf): ClassExpression | DataRange;
+export function operandOf(value: unknown): unknown;
 export function operandOf(value: unknown): unknown {
   const operand = read(value, 'operand'); return operand !== undefined ? operand : read(value, 'dataRange');
 }
@@ -75,6 +81,7 @@ export function operandsOf(value: OWLObjectIntersectionOf | OWLObjectUnionOf): r
 export function operandsOf(value: OWLDataIntersectionOf | OWLDataUnionOf): readonly DataRange[];
 export function operandsOf(value: OWLObjectOneOf): readonly Individual[];
 export function operandsOf(value: OWLDataOneOf): readonly OWLLiteral[];
+export function operandsOf(value: OWLObjectIntersectionOf | OWLObjectUnionOf | OWLDataIntersectionOf | OWLDataUnionOf): readonly (ClassExpression | DataRange)[];
 export function operandsOf(value: unknown): readonly unknown[];
 export function operandsOf(value: unknown): readonly unknown[] {
   for (const key of ['operands', 'individuals', 'values', 'classExpressions']) {

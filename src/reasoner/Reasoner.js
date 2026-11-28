@@ -79,9 +79,9 @@ const {
   INCREMENTAL_CLASS_EXPRESSION_TYPES
 } = require('../structural/ReducedABoxOnlyClausification');
 const { OWLNormalization } = require('../structural/OWLNormalization');
-const { OWLAxioms } = require('../structural/OWLAxioms');
-const { OWLAxiomsExpressivity } = require('../structural/OWLAxiomsExpressivity');
-const { BuiltInPropertyManager } = require('../structural/BuiltInPropertyManager');
+const { OWLAxioms } = require('../../lib/structural/OWLAxioms.mjs');
+const { OWLAxiomsExpressivity } = require('../../lib/structural/OWLAxiomsExpressivity.mjs');
+const { BuiltInPropertyManager } = require('../../lib/structural/BuiltInPropertyManager.mjs');
 const { DatalogEngine } = require('../datalog/DatalogEngine');
 const { ConjunctiveQuery, CollectingQueryResultCollector } = require('../datalog/ConjunctiveQuery');
 const { buildQuerySpec } = require('../datalog/QuerySpec');

@@ -29,11 +29,11 @@
 
 const E = require('../../lib/owl/OWLExpressions.mjs');
 
-const { OWLAxioms } = require('./OWLAxioms');
+const { OWLAxioms } = require('../../lib/structural/OWLAxioms.mjs');
 const { OWLNormalization, ontologyIRIOf } = require('./OWLNormalization');
-const { BuiltInPropertyManager } = require('./BuiltInPropertyManager');
+const { BuiltInPropertyManager } = require('../../lib/structural/BuiltInPropertyManager.mjs');
 const { ObjectPropertyInclusionManager } = require('./ObjectPropertyInclusionManager');
-const { OWLAxiomsExpressivity } = require('./OWLAxiomsExpressivity');
+const { OWLAxiomsExpressivity } = require('../../lib/structural/OWLAxiomsExpressivity.mjs');
 const { SWRLAtomType, isVariable, variableName, individualOf, literalOf } = require('./RuleNormalizer');
 
 const { createAtom } = require('../../lib/model/Atom.mjs');

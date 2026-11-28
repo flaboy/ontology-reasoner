@@ -104,6 +104,38 @@
     "./src/owl/OWLExpressions.js": {
       "types": "./lib/owl/OWLExpressions.d.mts",
       "default": "./lib/owl/OWLExpressions.mjs"
+    },
+    "./src/structural/ExpressionManager": {
+      "types": "./lib/structural/ExpressionManager.d.mts",
+      "default": "./lib/structural/ExpressionManager.mjs"
+    },
+    "./src/structural/ExpressionManager.js": {
+      "types": "./lib/structural/ExpressionManager.d.mts",
+      "default": "./lib/structural/ExpressionManager.mjs"
+    },
+    "./src/structural/OWLAxioms": {
+      "types": "./lib/structural/OWLAxioms.d.mts",
+      "default": "./lib/structural/OWLAxioms.mjs"
+    },
+    "./src/structural/OWLAxioms.js": {
+      "types": "./lib/structural/OWLAxioms.d.mts",
+      "default": "./lib/structural/OWLAxioms.mjs"
+    },
+    "./src/structural/OWLAxiomsExpressivity": {
+      "types": "./lib/structural/OWLAxiomsExpressivity.d.mts",
+      "default": "./lib/structural/OWLAxiomsExpressivity.mjs"
+    },
+    "./src/structural/OWLAxiomsExpressivity.js": {
+      "types": "./lib/structural/OWLAxiomsExpressivity.d.mts",
+      "default": "./lib/structural/OWLAxiomsExpressivity.mjs"
+    },
+    "./src/structural/BuiltInPropertyManager": {
+      "types": "./lib/structural/BuiltInPropertyManager.d.mts",
+      "default": "./lib/structural/BuiltInPropertyManager.mjs"
+    },
+    "./src/structural/BuiltInPropertyManager.js": {
+      "types": "./lib/structural/BuiltInPropertyManager.d.mts",
+      "default": "./lib/structural/BuiltInPropertyManager.mjs"
     }
   },
   "scripts": {

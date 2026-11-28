@@ -74,3 +74,27 @@ if (OWL.isNamedClass(unknownExternalExpression)) {
 }
 const knownExpression = OWL.objectIntersectionOf([owlClass, OWL.owlClass('urn:other-class')]);
 if (OWL.isNamedClass(knownExpression)) void knownExpression.getIRI();
+
+import * as Normalization from '../../lib/structural/ExpressionManager.mjs';
+import {OWLAxioms as NormalizedAxioms, DisjunctiveRule as TypedRule} from '../../lib/structural/OWLAxioms.mjs';
+const normalized = new NormalizedAxioms();
+// @ts-expect-error negative type oracle: class normalization rejects data ranges
+Normalization.getNNF(OWL.datatype(OWL.XSD_NS + 'integer'));
+// @ts-expect-error negative type oracle: data normalization rejects class expressions
+Normalization.getDataRangeNNF(owlClass);
+// @ts-expect-error negative type oracle: concept inclusions contain class expressions
+normalized.addConceptInclusion([OWL.datatype(OWL.XSD_NS + 'integer')]);
+// @ts-expect-error negative type oracle: data property inclusions cannot contain object roles
+normalized.addDataPropertyInclusion(objectRole, dataRole);
+// @ts-expect-error negative type oracle: property inclusions contain exactly two endpoints
+normalized.simpleObjectPropertyInclusions.push([objectRole]);
+// @ts-expect-error negative type oracle: SWRL class atoms require individual arguments
+new TypedRule([{type: 'ClassAtom', classExpression: owlClass, arg: OWL.literal(1)}], []);
+
+import {BuiltInPropertyManager as TypedBuiltins} from '../../lib/structural/BuiltInPropertyManager.mjs';
+// @ts-expect-error negative type oracle: built-in property skip options are booleans
+new TypedBuiltins().axiomatizeBuiltInPropertiesAsNeeded(normalized, {skipTopObjectProperty: 'yes'});
+
+import {expressionWithType as typedExpressionVisitor} from '../../lib/structural/expression-kind.mjs';
+// @ts-expect-error negative type oracle: a known class cannot be visited as a datatype
+ typedExpressionVisitor(owlClass, OWL.ClassExpressionType.DATATYPE);
