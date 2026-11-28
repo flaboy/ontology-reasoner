@@ -336,6 +336,22 @@
     "./src/tableau/ExistentialExpansionManager.js": {
       "types": "./lib/tableau/ExistentialExpansionManager.d.mts",
       "default": "./lib/tableau/ExistentialExpansionManager.mjs"
+    },
+    "./src/ConfigurationOptions": {
+      "types": "./lib/ConfigurationOptions.d.mts",
+      "default": "./lib/ConfigurationOptions.mjs"
+    },
+    "./src/ConfigurationOptions.js": {
+      "types": "./lib/ConfigurationOptions.d.mts",
+      "default": "./lib/ConfigurationOptions.mjs"
+    },
+    "./src/tableau/BlockingStrategy": {
+      "types": "./lib/tableau/BlockingStrategy.d.mts",
+      "default": "./lib/tableau/BlockingStrategy.mjs"
+    },
+    "./src/tableau/BlockingStrategy.js": {
+      "types": "./lib/tableau/BlockingStrategy.d.mts",
+      "default": "./lib/tableau/BlockingStrategy.mjs"
     }
   },
   "scripts": {

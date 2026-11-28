@@ -394,3 +394,30 @@ typedExpansion.auxiliaryNodes.push({nodeID:1});
 typedExpansion.expandedExistentials.push({existentialConcept:typedObjectRestriction,forNode:OWL.namedIndividual('urn:i')});
 // @ts-expect-error negative type oracle: node creation propagates a real DependencySet
 existentialTableau.createNewTreeNode(new Set([1]),typedModelNode);
+
+import {createBlockingStrategy,BlockingStrategy,DirectBlockingChecker,SingleDirectBlockingChecker,PairWiseDirectBlockingChecker} from '../../lib/tableau/BlockingStrategy.mjs';
+import type {BlockingTableau} from '../../lib/tableau/BlockingStrategy.mjs';
+import {DIRECT_BLOCKING_TYPE} from '../../lib/ConfigurationOptions.mjs';
+declare const blockingTableau: BlockingTableau;
+const typedSingleChecker=new SingleDirectBlockingChecker();typedSingleChecker.initialize(blockingTableau);
+// @ts-expect-error negative type oracle: direct blocking uses the exported finite selection values
+createBlockingStrategy({directBlockingType:'invalid'},false);
+// @ts-expect-error negative type oracle: cache selection cannot be a boolean
+createBlockingStrategy({blockingSignatureCacheType:true},false);
+// @ts-expect-error negative type oracle: warnings have a string message rather than numeric input
+createBlockingStrategy({warningMonitor:(_message:number)=>{}},false);
+// @ts-expect-error negative type oracle: checker nodes are actual model nodes
+typedSingleChecker.getAtomicConceptsLabel(OWL.namedIndividual('urn:i'));
+// @ts-expect-error negative type oracle: directed edge-label lookup requires model nodes
+new PairWiseDirectBlockingChecker().fetchEdgeLabel(typedModelNode,OWL.namedIndividual('urn:i'));
+// @ts-expect-error negative type oracle: concept notification inputs cannot be role predicates
+createBlockingStrategy({},false).assertionAddedConcept(internAtomicRole('urn:r'),typedModelNode);
+// @ts-expect-error negative type oracle: configuration enum objects are frozen read-only contracts
+DIRECT_BLOCKING_TYPE.SINGLE='PAIR_WISE';
+// @ts-expect-error negative type oracle: actual blocker labels cannot contain strings
+typedSingleChecker._setFactory.getSet(['urn:a']);
+
+// @ts-expect-error negative type oracle: a direct checker requires an implemented concrete algorithm
+new DirectBlockingChecker();
+// @ts-expect-error negative type oracle: a blocking strategy requires an implemented candidate policy
+new BlockingStrategy(new SingleDirectBlockingChecker());

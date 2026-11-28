@@ -42,7 +42,7 @@ const { NominalIntroductionManager } = require('../../lib/tableau/NominalIntrodu
 const { DatatypeManager } = require('./DatatypeManager');
 const { BranchingPoint, DisjunctionBranchingPoint } = require('../../lib/tableau/BranchingPoint.mjs');
 const { IndividualReuseStrategy } = require('./ExpansionStrategy');
-const { createBlockingStrategy } = require('./BlockingStrategy');
+const { createBlockingStrategy } = require('../../lib/tableau/BlockingStrategy.mjs');
 
 const {
   AtomicConcept,

@@ -11,7 +11,7 @@ const {
 const { createIndividual, X, Y } = require('../lib/model/Term.mjs');
 const { Tableau } = require('../src/tableau/Tableau');
 const { CreationOrderStrategy } = require('../src/tableau/ExpansionStrategy');
-const { createBlockingStrategy } = require('../src/tableau/BlockingStrategy');
+const { createBlockingStrategy } = require('../lib/tableau/BlockingStrategy.mjs');
 
 const A = internAtomicConcept('http://ex.org/A');
 const B = internAtomicConcept('http://ex.org/B');

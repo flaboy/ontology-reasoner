@@ -1,100 +1,71 @@
-// ---------------------------------------------------------------------------
-// blocking/SetFactory.mts — canonicalisation for blocking label sets.
-//
-// Mirrors org.semanticweb.HermiT.blocking.SetFactory.
-//
-// Blocking labels are immutable sets of DLPredicates. Two nodes with the SAME
-// label must compare equal, and the BlockingSignatureCache compares labels by
-// IDENTITY (`==` in Java), so every distinct label must exist exactly once.
-// This factory interns each distinct label: `getSet(elements)` returns the
-// same LabelSet instance for the same set of elements, no matter how many
-// times it is asked.
-//
-// Reference counting: a node holds a reference to its current label while the
-// label is cached. When the node's label changes the reference is released;
-// when the count reaches zero and the label is not `permanent`, the entry is
-// recycled. The BlockingSignatureCache calls `makePermanent` so a signature's
-// label survives the nodes it was taken from (HermiT does the same).
-//
-// Simplification vs HermiT: Java's `SetFactory.Entry` subclasses `AbstractSet`
-// and reuses pooled entry objects. Here a LabelSet is a plain frozen-ish
-// object; correctness comes from interning + canonical keying, not pooling.
-// ---------------------------------------------------------------------------
-
-/**
- * Compute the element multiset key. Two element arrays that contain the same
- * predicates (in any order) produce the same key, because DLPredicates are
- * interned and have a stable `iri`/identity string via `toString()`.
- *
- */
-function setKey<T>(elements: readonly T[]): string {
-  const parts = new Array<string>(elements.length);
-  for (let i = 0; i < elements.length; i++) parts[i] = String(elements[i]);
-  parts.sort();
-  return parts.length + ':' + parts.join('');
+// HermiT SetFactory uses hash buckets and set membership equality. A hash is
+// never sufficient to decide whether two blocking labels are equal.
+const objectIdentities = new WeakMap<object, number>();
+let nextObjectIdentity = 1;
+function elementHash<T>(element: T): string {
+  if ((typeof element === 'object' && element !== null) || typeof element === 'function') {
+    let identity = objectIdentities.get(element);
+    if (identity === undefined) { identity = nextObjectIdentity++; objectIdentities.set(element, identity); }
+    return `object:${identity}`;
+  }
+  return `${typeof element}:${String(element)}`;
 }
-
+function setHash<T>(elements: readonly T[]): string {
+  const parts = elements.map(elementHash).sort();
+  return parts.map(part => `${part.length}:${part}`).join('|');
+}
 export class LabelSet<T> {
   readonly elements: readonly T[];
+  /** Hash bucket key; actual set membership determines equality. */
   readonly key: string;
-  referenceCount: number;
-  permanent: boolean;
+  referenceCount = 0;
+  permanent = false;
   constructor(elements: readonly T[]) {
-    this.elements = elements;          // the canonical, sorted element array
-    this.key = setKey(elements);       // the interning key
-    this.referenceCount = 0;
-    this.permanent = false;
+    const unique = [...new Set(elements)];
+    this.key = setHash(unique);
+    this.elements = Object.freeze(unique.sort((a, b) => {
+      const left = elementHash(a), right = elementHash(b);
+      return left < right ? -1 : left > right ? 1 : 0;
+    }));
   }
-  contains(o: T) { return this.elements.indexOf(o) !== -1; }
-  size() { return this.elements.length; }
-  isEmpty() { return this.elements.length === 0; }
+  contains(element: T): boolean { return this.elements.includes(element); }
+  size(): number { return this.elements.length; }
+  isEmpty(): boolean { return this.elements.length === 0; }
 }
-
 export class SetFactory<T> {
-  readonly _entries = new Map<string, LabelSet<T>>();
-
-  /**
-   * Return THE interned label for `elements`. `elements` may be in any order;
-   * it is sorted before keying. Callers should NOT mutate the returned
-   * `elements` array afterwards (it becomes the canonical store).
-   */
+  readonly _entries = new Map<string, LabelSet<T>[]>();
+  private numberOfEntries = 0;
   getSet(elements: readonly T[]): LabelSet<T> {
-    const sorted = elements.slice().sort((a, b) => {
-      const sa = String(a); const sb = String(b);
-      return sa < sb ? -1 : sa > sb ? 1 : 0;
-    });
-    const key = setKey(sorted);
-    let entry = this._entries.get(key);
-    if (entry === undefined) {
-      entry = new LabelSet(sorted);
-      this._entries.set(key, entry);
+    const unique = [...new Set(elements)], key = setHash(unique);
+    let bucket = this._entries.get(key);
+    if (bucket === undefined) { bucket = []; this._entries.set(key, bucket); }
+    for (const entry of bucket) {
+      if (entry.size() === unique.length && unique.every(element => entry.contains(element))) return entry;
     }
+    const entry = new LabelSet(unique);
+    bucket.push(entry);this.numberOfEntries++;
     return entry;
   }
-
-  /** Record that a node now references `set`. */
   addReference(set: LabelSet<T>): void { set.referenceCount++; }
-
-  /**
-   * Release a reference. When the count reaches zero and the set is not
-   * permanent, it is uninterned (so a future identical label gets a fresh
-   * entry — matching HermiT's `clearNonpermanent`/`removeReference`).
-   */
   removeReference(set: LabelSet<T>): void {
     set.referenceCount--;
-    if (set.referenceCount === 0 && !set.permanent) this._entries.delete(set.key);
-  }
-
-  /** Keep `set` alive even when its reference count drops to zero. */
-  makePermanent(set: LabelSet<T>): void { set.permanent = true; }
-
-  /** Drop every non-permanent label (HermiT `clearNonpermanent`). */
-  clearNonpermanent() {
-    for (const [key, entry] of this._entries) {
-      if (!entry.permanent) this._entries.delete(key);
+    if (set.referenceCount === 0 && !set.permanent) {
+      const bucket = this._entries.get(set.key);
+      if (bucket === undefined) return;
+      const index = bucket.indexOf(set);
+      if (index < 0) return;
+      bucket.splice(index, 1);this.numberOfEntries--;
+      if (bucket.length === 0) this._entries.delete(set.key);
     }
   }
-
-  /** Approximate memory footprint — kept for API parity with HermiT. */
-  sizeInMemory() { return this._entries.size; }
+  makePermanent(set: LabelSet<T>): void { set.permanent = true; }
+  clearNonpermanent(): void {
+    for (const [key, bucket] of this._entries) {
+      const permanent = bucket.filter(entry => entry.permanent);
+      this.numberOfEntries -= bucket.length - permanent.length;
+      if (permanent.length === 0) this._entries.delete(key);
+      else this._entries.set(key, permanent);
+    }
+  }
+  sizeInMemory(): number { return this.numberOfEntries; }
 }

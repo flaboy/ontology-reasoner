@@ -1,69 +1,58 @@
-'use strict';
+// Native blocking/checker implementation. Core/validated strategies remain
+// an explicit fallback; full blocking equivalence is a separate acceptance gate.
+import { NODE_TYPE, Node } from './Node.mjs';
+import type { ExistentialRestriction } from './Node.mjs';
+import { AtomicConcept, AtomicRole } from '../model/DLPredicate.mjs';
+import type { LiteralConcept, DataRange } from '../model/DLPredicate.mjs';
+import { DIRECT_BLOCKING_TYPE, BLOCKING_STRATEGY_TYPE, BLOCKING_SIGNATURE_CACHE_TYPE } from '../ConfigurationOptions.mjs';
+import type { DirectBlockingType, BlockingStrategyType, BlockingSignatureCacheType } from '../ConfigurationOptions.mjs';
+import { SetFactory } from '../blocking/SetFactory.mjs';
+import { BlockingSignatureCache } from '../blocking/BlockingSignatureCache.mjs';
+import { SingleBlockingSignature, PairWiseBlockingSignature } from '../blocking/BlockingSignature.mjs';
+import type { BlockingLabel, BlockingLabelElement, BlockingSignature, BlockingSignatureChecker } from '../blocking/BlockingSignature.mjs';
+import type { ExtensionManager } from './ExtensionManager.mjs';
+import type { HyperresolutionManager } from './HyperresolutionManager.mjs';
+import type { DLOntology } from '../model/DLOntology.mjs';
 
-// ---------------------------------------------------------------------------
-// tableau/BlockingStrategy.js — termination: block repeating tree patterns.
-//
-// Mirrors org.semanticweb.HermiT.blocking.{AnywhereBlocking, AncestorBlocking,
-// SingleDirectBlockingChecker, PairWiseDirectBlockingChecker} plus the three
-// selection switches in HermiT's `Reasoner.createTableau`.
-//
-// A tree node is *blocked* when an earlier node repeats its blocking label;
-// blocked nodes are not expanded, which makes the (otherwise infinite) model
-// construction terminate. Two label granularities:
-//
-//   single  — the node's set of atomic concepts. Sound for ontologies WITHOUT
-//             inverse roles.
-//   pairwise — node concepts + parent concepts + role labels of the edges to
-//             the parent (both directions). Required with inverse roles.
-//
-// Two candidate-blocker policies, both EXACT (they never block a node that
-// could still lead to a model, so reasoning results are identical — only the
-// size of the constructed model differs):
-//
-//   anywhere — a blocker may be any earlier unblocked tree node. HermiT's
-//              default; strictly more pruning, usually smaller models.
-//   ancestor — a blocker must be one of the node's own ancestors. Bigger
-//              models, but the candidate search walks one parent chain instead
-//              of scanning every earlier node, so it can be faster.
-//
-// Simplification vs HermiT: labels are fetched from the extension tables on
-// demand and cached per computeBlocking() sweep (no incremental SetFactory
-// bookkeeping). computeBlocking() is called once per expansion sweep, so the
-// labels are always current when blocking decisions are made.
-//
-// The approximate "core" strategies (SIMPLE_CORE / COMPLEX_CORE) use the
-// existing exact-strategy fallback and report it through warningMonitor.
-// Signature caching is implemented and is gated by the permanent-ontology
-// context and nominal restrictions below.
-// ---------------------------------------------------------------------------
-
-const { NODE_TYPE, Node } = require('../../lib/tableau/Node.mjs');
-const { AtomicConcept, AtomicRole } = require('../../lib/model/DLPredicate.mjs');
-const {
-  DIRECT_BLOCKING_TYPE,
-  BLOCKING_STRATEGY_TYPE,
-  BLOCKING_SIGNATURE_CACHE_TYPE
-} = require('../Configuration');
-const { SetFactory } = require('../../lib/blocking/SetFactory.mjs');
-const { BlockingSignatureCache } = require('../../lib/blocking/BlockingSignatureCache.mjs');
-const {
-  SingleBlockingSignature,
-  PairWiseBlockingSignature
-} = require('../../lib/blocking/BlockingSignature.mjs');
+export interface BlockingTableau {
+  readonly extensionManager: ExtensionManager;
+  readonly firstTableauNode: Node | null;
+  getAdditionalHyperresolutionManager(): HyperresolutionManager | null;
+}
+export interface BlockingConfiguration {
+  readonly directBlockingType?: DirectBlockingType;
+  readonly blockingStrategyType?: BlockingStrategyType;
+  readonly blockingSignatureCacheType?: BlockingSignatureCacheType;
+  readonly warningMonitor?: ((message: string) => void) | null;
+}
+function parentOf(node: Node): Node {
+  if (node.parent === null) throw new TypeError('Pairwise label access requires a parent node');
+  return node.parent;
+}
 
 // ---- direct blocking checkers ----------------------------------------------
 
-class DirectBlockingChecker {
+export abstract class DirectBlockingChecker implements BlockingSignatureChecker {
+  readonly _setFactory: SetFactory<BlockingLabelElement>;
+  tableau: BlockingTableau | null = null;
+  _labelCache = new Map<Node, BlockingLabel>();
+  protected requireTableau(): BlockingTableau {
+    if (this.tableau === null) throw new Error('Blocking checker must be initialized');
+    return this.tableau;
+  }
+  abstract isBlockedBy(blocker: Node, blocked: Node): boolean;
+  abstract canBeBlocker(node: Node): boolean;
+  abstract canBeBlocked(node: Node): boolean;
   constructor() {
     // Labels are SetFactory-interned so equal labels are identical objects —
     // the BlockingSignatureCache compares them with `===`, exactly as HermiT
     // compares its SetFactory-interned sets with `==`.
-    this._setFactory = new SetFactory();
+    this._setFactory = new SetFactory<BlockingLabelElement>();
   }
-  initialize(tableau) { this.tableau = tableau; }
-  clear() { this._labelCache = new Map(); }
+  initialize(tableau: BlockingTableau): void { this.tableau = tableau; this.clear(); }
+  clear() { this._labelCache = new Map<Node, BlockingLabel>(); this._setFactory.clearNonpermanent(); }
   /** Fetch (and cache) the INTERNED atomic-concept label of a node. */
-  getAtomicConceptsLabel(node) {
+  getAtomicConceptsLabel(node: Node) {
     let label = this._labelCache.get(node);
     if (label === undefined) {
       label = this.fetchAtomicConceptsLabel(node);
@@ -71,15 +60,15 @@ class DirectBlockingChecker {
     }
     return label;
   }
-  fetchAtomicConceptsLabel(node) {
-    const entries = this.tableau.extensionManager.binaryTable.retrieve(null, [node]);
-    const concepts = [];
+  fetchAtomicConceptsLabel(node: Node): BlockingLabel {
+    const entries = this.requireTableau().extensionManager.binaryTable.retrieve(null, [node]);
+    const concepts: AtomicConcept[] = [];
     for (const e of entries) {
       if (e.tuple[0] instanceof AtomicConcept) concepts.push(e.tuple[0]);
     }
     return this._setFactory.getSet(concepts);
   }
-  labelsEqual(l1, l2) { return l1 === l2; } // interned ⇒ identity comparison
+  labelsEqual(l1: BlockingLabel, l2: BlockingLabel): boolean { return l1 === l2; } // interned ⇒ identity comparison
 
   /**
    * Bucket hash for the BlockingSignatureCache (HermiT `blockingHashCode`).
@@ -87,72 +76,70 @@ class DirectBlockingChecker {
    * equal labels. Overridden by the pairwise checker to fold in the extra
    * labels.
    */
-  blockingHashCode(node) {
+  blockingHashCode(node: Node): number {
     return SingleBlockingSignature.labelHash(this.getAtomicConceptsLabel(node));
   }
 
   /** @returns {BlockingSignature} a signature capturing this node's shape. */
-  getBlockingSignatureFor(node) {
-    throw new Error('getBlockingSignatureFor must be implemented by subclass');
-  }
+  abstract getBlockingSignatureFor(node: Node): BlockingSignature;
 }
 
-class SingleDirectBlockingChecker extends DirectBlockingChecker {
-  isBlockedBy(blocker, blocked) {
+export class SingleDirectBlockingChecker extends DirectBlockingChecker {
+  override isBlockedBy(blocker: Node, blocked: Node): boolean {
     return !blocker.isBlocked()
       && blocker.nodeType === NODE_TYPE.TREE_NODE
       && blocked.nodeType === NODE_TYPE.TREE_NODE
       && this.labelsEqual(this.getAtomicConceptsLabel(blocker), this.getAtomicConceptsLabel(blocked));
   }
-  canBeBlocker(node) { return node.nodeType === NODE_TYPE.TREE_NODE; }
-  canBeBlocked(node) { return node.nodeType === NODE_TYPE.TREE_NODE; }
-  getBlockingSignatureFor(node) {
+  override canBeBlocker(node: Node): boolean { return node.nodeType === NODE_TYPE.TREE_NODE; }
+  override canBeBlocked(node: Node): boolean { return node.nodeType === NODE_TYPE.TREE_NODE; }
+  override getBlockingSignatureFor(node: Node): BlockingSignature {
     return new SingleBlockingSignature(this._setFactory, this.getAtomicConceptsLabel(node));
   }
 }
 
-class PairWiseDirectBlockingChecker extends DirectBlockingChecker {
-  isBlockedBy(blocker, blocked) {
-    if (blocker.isBlocked()) return false;
+export class PairWiseDirectBlockingChecker extends DirectBlockingChecker {
+  override isBlockedBy(blocker: Node, blocked: Node): boolean {
+    if (blocker.isBlocked() || blocker.parent === null || blocked.parent === null) return false;
     if (blocker.nodeType !== NODE_TYPE.TREE_NODE || blocked.nodeType !== NODE_TYPE.TREE_NODE) return false;
     if (!this.labelsEqual(this.getAtomicConceptsLabel(blocker), this.getAtomicConceptsLabel(blocked))) return false;
-    if (!this.labelsEqual(this.getAtomicConceptsLabel(blocker.parent), this.getAtomicConceptsLabel(blocked.parent))) return false;
+    if (!this.labelsEqual(this.getAtomicConceptsLabel(parentOf(blocker)), this.getAtomicConceptsLabel(parentOf(blocked)))) return false;
     if (!this.roleLabelsEqual(this.getFromParentLabel(blocker), this.getFromParentLabel(blocked))) return false;
     if (!this.roleLabelsEqual(this.getToParentLabel(blocker), this.getToParentLabel(blocked))) return false;
     return true;
   }
-  canBeBlocker(node) {
+  override canBeBlocker(node: Node): boolean {
     return node.nodeType === NODE_TYPE.TREE_NODE && node.parent !== null
       && node.parent.nodeType === NODE_TYPE.TREE_NODE;
   }
-  canBeBlocked(node) { return this.canBeBlocker(node); }
+  override canBeBlocked(node: Node): boolean { return this.canBeBlocker(node); }
 
   // Edge labels are interned too, so a pairwise signature can hold them.
-  getFromParentLabel(node) { return this.fetchEdgeLabel(node.parent, node); }
-  getToParentLabel(node) { return this.fetchEdgeLabel(node, node.parent); }
-  fetchEdgeLabel(nodeFrom, nodeTo) {
-    const entries = this.tableau.extensionManager.ternaryTable.retrieve(null, [nodeFrom, nodeTo]);
-    const roles = [];
+  getFromParentLabel(node: Node): BlockingLabel { return this.fetchEdgeLabel(parentOf(node), node); }
+  getToParentLabel(node: Node): BlockingLabel { return this.fetchEdgeLabel(node, parentOf(node)); }
+  fetchEdgeLabel(nodeFrom: Node, nodeTo: Node): BlockingLabel {
+    const entries = this.requireTableau().extensionManager.ternaryTable.retrieve(null, [nodeFrom, nodeTo]);
+    const roles: AtomicRole[] = [];
     for (const e of entries) {
       if (e.tuple[0] instanceof AtomicRole) roles.push(e.tuple[0]);
     }
     return this._setFactory.getSet(roles);
   }
-  roleLabelsEqual(l1, l2) { return this.labelsEqual(l1, l2); }
+  roleLabelsEqual(l1: BlockingLabel, l2: BlockingLabel): boolean { return this.labelsEqual(l1, l2); }
 
-  blockingHashCode(node) {
+  override blockingHashCode(node: Node): number {
     return PairWiseBlockingSignature.labelHash(
       this.getAtomicConceptsLabel(node),
-      this.getAtomicConceptsLabel(node.parent),
+      this.getAtomicConceptsLabel(parentOf(node)),
       this.getFromParentLabel(node),
       this.getToParentLabel(node)
     );
   }
-  getBlockingSignatureFor(node) {
+  override getBlockingSignatureFor(node: Node): BlockingSignature {
     return new PairWiseBlockingSignature(
       this._setFactory,
       this.getAtomicConceptsLabel(node),
-      this.getAtomicConceptsLabel(node.parent),
+      this.getAtomicConceptsLabel(parentOf(node)),
       this.getFromParentLabel(node),
       this.getToParentLabel(node)
     );
@@ -170,12 +157,21 @@ class PairWiseDirectBlockingChecker extends DirectBlockingChecker {
  * extension tables at the start of the next `computeBlocking()`. They differ
  * only in *which* nodes are eligible to act as a blocker.
  */
-class BlockingStrategy {
+export abstract class BlockingStrategy {
+  readonly checker: DirectBlockingChecker;
+  readonly blockingSignatureCache: BlockingSignatureCache | null;
+  tableau: BlockingTableau | null;
+  _useBlockingSignatureCache: boolean;
+  protected requireTableau(): BlockingTableau {
+    if (this.tableau === null) throw new Error('Blocking strategy must be initialized');
+    return this.tableau;
+  }
+  abstract computeBlocking(finalChance: boolean): void;
   /**
    * @param {DirectBlockingChecker} directBlockingChecker
    * @param {BlockingSignatureCache|null} blockingSignatureCache
    */
-  constructor(directBlockingChecker, blockingSignatureCache = null) {
+  constructor(directBlockingChecker: DirectBlockingChecker, blockingSignatureCache: BlockingSignatureCache | null = null) {
     this.checker = directBlockingChecker;
     this.blockingSignatureCache = blockingSignatureCache;
     this.tableau = null;
@@ -183,13 +179,13 @@ class BlockingStrategy {
     this._useBlockingSignatureCache = false;
   }
 
-  initialize(tableau) {
+  initialize(tableau: BlockingTableau): void {
     this.tableau = tableau;
     this.checker.initialize(tableau);
     this.updateBlockingSignatureCacheUsage();
   }
 
-  additionalDLOntologySet(_additionalDLOntology) { this.updateBlockingSignatureCacheUsage(); }
+  additionalDLOntologySet(_additionalDLOntology: DLOntology) { this.updateBlockingSignatureCacheUsage(); }
   additionalDLOntologyCleared() { this.updateBlockingSignatureCacheUsage(); }
 
   updateBlockingSignatureCacheUsage() {
@@ -205,7 +201,7 @@ class BlockingStrategy {
    * strategies. (Only the approximate core-blocking strategies return false
    * here, because they may retract a block during validation.)
    */
-  isPermanentAssertion(conceptOrRange, node) { return true; }
+  isPermanentAssertion(_conceptOrRange: LiteralConcept | DataRange, _node: Node) { return true; }
 
   /** Both ported strategies are exact: blocking never loses a model. */
   isExact() { return true; }
@@ -217,7 +213,7 @@ class BlockingStrategy {
    */
   modelFound() {
     if (this._useBlockingSignatureCache && this.blockingSignatureCache !== null) {
-      let node = this.tableau.firstTableauNode;
+      let node = this.requireTableau().firstTableauNode;
       while (node !== null) {
         if (node.isActive() && !node.isBlocked() && this.checker.canBeBlocker(node)) {
           this.blockingSignatureCache.addNode(node);
@@ -228,15 +224,15 @@ class BlockingStrategy {
   }
 
   // Notification hooks (labels are recomputed per sweep; nothing to maintain).
-  assertionAddedConcept(concept, node) {}
-  assertionRemovedConcept(concept, node) {}
-  assertionAddedRole(role, from, to) {}
-  assertionRemovedRole(role, from, to) {}
-  nodesMerged(mergeFrom, mergeInto) {}
-  nodesUnmerged(mergeFrom, mergeInto) {}
-  nodeStatusChanged(node) {}
-  nodeInitialized(node) {}
-  nodeDestroyed(node) {}
+  assertionAddedConcept(_concept: LiteralConcept | ExistentialRestriction, _node: Node) {}
+  assertionRemovedConcept(_concept: LiteralConcept | ExistentialRestriction, _node: Node) {}
+  assertionAddedRole(_role: AtomicRole, _from: Node, _to: Node) {}
+  assertionRemovedRole(_role: AtomicRole, _from: Node, _to: Node) {}
+  nodesMerged(_mergeFrom: Node, _mergeInto: Node) {}
+  nodesUnmerged(_mergeFrom: Node, _mergeInto: Node) {}
+  nodeStatusChanged(_node: Node) {}
+  nodeInitialized(_node: Node) {}
+  nodeDestroyed(_node: Node) {}
 }
 
 /**
@@ -245,14 +241,15 @@ class BlockingStrategy {
  * A blocker may be ANY earlier unblocked tree node, not merely an ancestor.
  * This prunes strictly more than ancestor blocking while remaining exact.
  */
-class AnywhereBlocking extends BlockingStrategy {
-  constructor(directBlockingChecker, blockingSignatureCache = null) {
+export class AnywhereBlocking extends BlockingStrategy {
+  readonly blockers: Node[];
+  constructor(directBlockingChecker: DirectBlockingChecker, blockingSignatureCache: BlockingSignatureCache | null = null) {
     super(directBlockingChecker, blockingSignatureCache);
     /** candidate blockers in creation order */
     this.blockers = [];
   }
 
-  clear() {
+  override clear() {
     super.clear();
     this.blockers.length = 0;
   }
@@ -262,12 +259,12 @@ class AnywhereBlocking extends BlockingStrategy {
    * incrementally from the first changed node; a full sweep per expansion
    * round is simpler and equally correct).
    */
-  computeBlocking(finalChance) {
+  override computeBlocking(_finalChance: boolean): void {
     this.checker.clear();
     this.blockers.length = 0;
     const checkSignatureCache = this._useBlockingSignatureCache
       && this.blockingSignatureCache !== null && !this.blockingSignatureCache.isEmpty();
-    let node = this.tableau.firstTableauNode;
+    let node = this.requireTableau().firstTableauNode;
     while (node !== null) {
       if (node.isActive()) {
         const parent = node.parent;
@@ -279,7 +276,7 @@ class AnywhereBlocking extends BlockingStrategy {
         } else if (this.checker.canBeBlocked(node)) {
           // A remembered signature can block this node even when no live
           // blocker exists yet (HermiT's BlockingSignatureCache path).
-          if (checkSignatureCache && this.blockingSignatureCache.containsSignature(node)) {
+          if (checkSignatureCache && this.blockingSignatureCache !== null && this.blockingSignatureCache.containsSignature(node)) {
             node.setBlocked(Node.SIGNATURE_CACHE_BLOCKER, true);
           } else {
             const blocker = this.getBlocker(node);
@@ -297,7 +294,7 @@ class AnywhereBlocking extends BlockingStrategy {
   }
 
   /** First earlier unblocked node whose label covers `node`'s. */
-  getBlocker(node) {
+  getBlocker(node: Node): Node | null {
     for (const candidate of this.blockers) {
       if (candidate.nodeID >= node.nodeID) break; // creation order
       if (this.checker.isBlockedBy(candidate, node)) return candidate;
@@ -317,10 +314,10 @@ class AnywhereBlocking extends BlockingStrategy {
  * because deciding a node's status may require its not-yet-created ancestors.
  * This port only has eager strategies, so that is not a live restriction.
  */
-class AncestorBlocking extends BlockingStrategy {
-  computeBlocking(finalChance) {
+export class AncestorBlocking extends BlockingStrategy {
+  override computeBlocking(_finalChance: boolean): void {
     this.checker.clear();
-    let node = this.tableau.firstTableauNode;
+    let node = this.requireTableau().firstTableauNode;
     while (node !== null) {
       if (node.isActive()) {
         const parent = node.parent;
@@ -338,7 +335,7 @@ class AncestorBlocking extends BlockingStrategy {
   }
 
   /** Nearest ancestor whose label covers `node`'s, or leave it unblocked. */
-  checkParentBlocking(node) {
+  checkParentBlocking(node: Node): void {
     if (this._useBlockingSignatureCache
         && this.blockingSignatureCache !== null
         && this.blockingSignatureCache.containsSignature(node)) {
@@ -361,7 +358,7 @@ class AncestorBlocking extends BlockingStrategy {
    * Ancestor blocking needs the whole parent chain to exist before it can
    * decide, which a lazy (one-node-at-a-time) expansion strategy cannot offer.
    */
-  computeIsBlocked(node) {
+  computeIsBlocked(_node: Node): never {
     throw new Error(
       'Unsupported operation: ancestor blocking cannot be used with a lazy expansion strategy.');
   }
@@ -374,7 +371,7 @@ class AncestorBlocking extends BlockingStrategy {
  * blocking strategies, which need the unported `AnywhereValidatedBlocking` /
  * `BlockingValidator` stack.
  */
-function isCoreBlockingStrategy(blockingStrategyType) {
+export function isCoreBlockingStrategy(blockingStrategyType: BlockingStrategyType) {
   return blockingStrategyType === BLOCKING_STRATEGY_TYPE.SIMPLE_CORE
     || blockingStrategyType === BLOCKING_STRATEGY_TYPE.COMPLEX_CORE;
 }
@@ -386,16 +383,9 @@ function isCoreBlockingStrategy(blockingStrategyType) {
  * (`Reasoner.java:1968-2025`), which pick a direct blocking checker, then a
  * signature cache, then the strategy that combines them.
  *
- * Two of HermiT's options cannot be honoured and degrade, each with a warning
- * through `configuration.warningMonitor` so the caller is never silently given
- * something other than what they asked for:
- *
- *   - `SIMPLE_CORE` / `COMPLEX_CORE` fall back to `ANYWHERE`. Both ported
- *     strategies are EXACT, so the answers are identical; core blocking only
- *     produces smaller models at the cost of a validation pass.
- *   - `BLOCKING_SIGNATURE_CACHE_TYPE.CACHED` falls back to no cache. It is a
- *     pure speed/memory optimisation: it lets later nodes be blocked by a
- *     signature remembered from an earlier model instead of by a live node.
+ * Core strategies currently fall back to ANYWHERE with a warning. Signature
+ * caching is implemented and is disabled for ontologies containing nominals.
+ * Full core/validated strategy fidelity remains unfinished.
  *
  * `hasNominals` is only consulted for the cache decision, exactly as in
  * HermiT: caching is unsound with nominals, so HermiT skips it there.
@@ -405,7 +395,7 @@ function isCoreBlockingStrategy(blockingStrategyType) {
  * @param {boolean} [hasNominals]    whether either DLOntology has nominals
  * @returns {BlockingStrategy}
  */
-function createBlockingStrategy(configuration, hasInverseRoles, hasNominals = false) {
+export function createBlockingStrategy(configuration: BlockingConfiguration | null | undefined, hasInverseRoles: boolean, hasNominals = false): BlockingStrategy {
   const config = configuration || {};
   const directBlockingType = config.directBlockingType || DIRECT_BLOCKING_TYPE.OPTIMAL;
   const blockingStrategyType = config.blockingStrategyType || BLOCKING_STRATEGY_TYPE.OPTIMAL;
@@ -430,7 +420,7 @@ function createBlockingStrategy(configuration, hasInverseRoles, hasNominals = fa
   // HermiT substitutes the *Validated* checkers under a core strategy; those
   // are not ported, and the core strategies degrade above, so the plain
   // checkers are always the right choice here.
-  let checker;
+  let checker: DirectBlockingChecker;
   switch (directBlockingType) {
     case DIRECT_BLOCKING_TYPE.OPTIMAL:
       checker = hasInverseRoles
@@ -481,14 +471,3 @@ function createBlockingStrategy(configuration, hasInverseRoles, hasNominals = fa
       throw new Error(`Unknown blocking strategy type: ${effectiveStrategyType}`);
   }
 }
-
-module.exports = {
-  BlockingStrategy,
-  AnywhereBlocking,
-  AncestorBlocking,
-  DirectBlockingChecker,
-  SingleDirectBlockingChecker,
-  PairWiseDirectBlockingChecker,
-  isCoreBlockingStrategy,
-  createBlockingStrategy
-};

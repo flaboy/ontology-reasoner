@@ -129,7 +129,7 @@ test('a node not eligible for blocking is never looked up', () => {
 
 test('tree nodes only are blockers (NODE_TYPE guard)', () => {
   // Sanity check the real checker contract the cache relies on.
-  const { SingleDirectBlockingChecker } = require('../src/tableau/BlockingStrategy');
+  const { SingleDirectBlockingChecker } = require('../lib/tableau/BlockingStrategy.mjs');
   const checker = new SingleDirectBlockingChecker();
   const fakeTree = { nodeType: NODE_TYPE.TREE_NODE };
   const fakeRoot = { nodeType: NODE_TYPE.ROOT };

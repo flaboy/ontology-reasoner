@@ -52,7 +52,7 @@ const {
 } = require('../Configuration');
 const { Prefixes } = require('../../lib/Prefixes.mjs');
 const { Tableau, InterruptFlag } = require('../tableau/Tableau');
-const { createBlockingStrategy } = require('../tableau/BlockingStrategy');
+const { createBlockingStrategy } = require('../../lib/tableau/BlockingStrategy.mjs');
 const { CreationOrderStrategy, IndividualReuseStrategy } = require('../tableau/ExpansionStrategy');
 const { CountingMonitor } = require('../monitor/CountingMonitor');
 const { Timer } = require('../monitor/Timer');

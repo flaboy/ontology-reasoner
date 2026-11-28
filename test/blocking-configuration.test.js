@@ -22,7 +22,7 @@ const {
   SingleDirectBlockingChecker,
   PairWiseDirectBlockingChecker,
   isCoreBlockingStrategy
-} = require('../src/tableau/BlockingStrategy');
+} = require('../lib/tableau/BlockingStrategy.mjs');
 const {
   DIRECT_BLOCKING_TYPE,
   BLOCKING_STRATEGY_TYPE,
