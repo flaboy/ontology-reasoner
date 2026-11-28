@@ -24,7 +24,7 @@ const {
   AtLeastConcept,
   INEQUALITY,
   internInverseRole
-} = require('../model/DLPredicate');
+} = require('../../lib/model/DLPredicate.mjs');
 
 class ExistentialExpansionManager {
   /**

@@ -52,10 +52,10 @@ const {
   THING,
   INTERNAL_NAMED,
   RDFS_LITERAL
-} = require('../model/DLPredicate');
-const { Variable } = require('../model/Term');
-const { createAtom } = require('../model/Atom');
-const { createDLClause } = require('../model/DLClause');
+} = require('../../lib/model/DLPredicate.mjs');
+const { Variable } = require('../../lib/model/Term.mjs');
+const { createAtom } = require('../../lib/model/Atom.mjs');
+const { createDLClause } = require('../../lib/model/DLClause.mjs');
 const { GroundDisjunction, getHeader } = require('./GroundDisjunction');
 const { PERMANENT } = require('../../lib/tableau/DependencySet.mjs');
 

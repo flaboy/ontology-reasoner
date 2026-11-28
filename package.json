@@ -48,6 +48,54 @@
     "./src/tableau/DependencySet.js": {
       "types": "./lib/tableau/DependencySet.d.mts",
       "default": "./lib/tableau/DependencySet.mjs"
+    },
+    "./src/Prefixes": {
+      "types": "./lib/Prefixes.d.mts",
+      "default": "./lib/Prefixes.mjs"
+    },
+    "./src/Prefixes.js": {
+      "types": "./lib/Prefixes.d.mts",
+      "default": "./lib/Prefixes.mjs"
+    },
+    "./src/model/Atom": {
+      "types": "./lib/model/Atom.d.mts",
+      "default": "./lib/model/Atom.mjs"
+    },
+    "./src/model/Atom.js": {
+      "types": "./lib/model/Atom.d.mts",
+      "default": "./lib/model/Atom.mjs"
+    },
+    "./src/model/DLClause": {
+      "types": "./lib/model/DLClause.d.mts",
+      "default": "./lib/model/DLClause.mjs"
+    },
+    "./src/model/DLClause.js": {
+      "types": "./lib/model/DLClause.d.mts",
+      "default": "./lib/model/DLClause.mjs"
+    },
+    "./src/model/DLOntology": {
+      "types": "./lib/model/DLOntology.d.mts",
+      "default": "./lib/model/DLOntology.mjs"
+    },
+    "./src/model/DLOntology.js": {
+      "types": "./lib/model/DLOntology.d.mts",
+      "default": "./lib/model/DLOntology.mjs"
+    },
+    "./src/model/DLPredicate": {
+      "types": "./lib/model/DLPredicate.d.mts",
+      "default": "./lib/model/DLPredicate.mjs"
+    },
+    "./src/model/DLPredicate.js": {
+      "types": "./lib/model/DLPredicate.d.mts",
+      "default": "./lib/model/DLPredicate.mjs"
+    },
+    "./src/model/Term": {
+      "types": "./lib/model/Term.d.mts",
+      "default": "./lib/model/Term.mjs"
+    },
+    "./src/model/Term.js": {
+      "types": "./lib/model/Term.d.mts",
+      "default": "./lib/model/Term.mjs"
     }
   },
   "scripts": {

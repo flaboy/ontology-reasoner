@@ -1,4 +1,3 @@
-'use strict';
 /**
  * IRI abbreviation / expansion.
  *
@@ -9,7 +8,7 @@
  * HermiT, so that `abbreviateIRI` can concatenate without inserting one.
  *
  * The RDF namespace here deliberately uses the CORRECT W3C value
- * `1999/02/22-rdf-syntax-ns#`, matching `src/model/DLPredicate.js` and
+ * `1999/02/22-rdf-syntax-ns#`, matching `src/model/DLPredicate.mts` and
  * protege-js, so that abbreviated IRIs round-trip against the rest of the
  * codebase.
  *
@@ -20,10 +19,10 @@
  * make every `rdf:`-prefixed IRI fail to round-trip.
  */
 
-const { RDF, RDFS, OWL, XSD } = require('./model/DLPredicate');
+import {RDF, RDFS, OWL, XSD} from './model/DLPredicate.mjs';
 
 /** The well-known Semantic Web prefixes, keyed by prefix name (colon included). */
-const SEMANTIC_WEB_PREFIXES = Object.freeze({
+export const SEMANTIC_WEB_PREFIXES = Object.freeze({
   'rdf:': RDF,
   'rdfs:': RDFS,
   'owl:': OWL,
@@ -42,17 +41,20 @@ const LOCAL_NAME_CHECKER = new RegExp(
   `^([${PN_CHARS_BASE}]|_|[0-9])((([${PN_CHARS}]|[.])*([${PN_CHARS}]))?)$`);
 
 /** Escape a literal string for use inside a RegExp. */
-function quoteRegExp(s) {
+function quoteRegExp(s: string): string {
   return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-class Prefixes {
+export class Prefixes {
+  static readonly SEMANTIC_WEB_PREFIXES = SEMANTIC_WEB_PREFIXES;
+  readonly prefixIRIsByPrefixName: Map<string, string>;
+  readonly prefixNamesByPrefixIRI: Map<string, string>;
+  prefixIRIMatchingPattern: RegExp | null;
   constructor() {
     /** prefix name (with colon) → prefix IRI */
     this.prefixIRIsByPrefixName = new Map();
     /** prefix IRI → prefix name (with colon) */
     this.prefixNamesByPrefixIRI = new Map();
-    /** @type {?RegExp} longest-prefix-first matcher, rebuilt on every declare */
     this.prefixIRIMatchingPattern = null;
   }
 
@@ -68,11 +70,7 @@ class Prefixes {
       `^(${iris.map(quoteRegExp).join('|')})`);
   }
 
-  /**
-   * @param {string} iri
-   * @returns {string} `prefix:local` when possible, otherwise `<iri>`
-   */
-  abbreviateIRI(iri) {
+  abbreviateIRI(iri: string) {
     if (this.prefixIRIMatchingPattern !== null) {
       const m = this.prefixIRIMatchingPattern.exec(iri);
       if (m) {
@@ -87,10 +85,8 @@ class Prefixes {
 
   /**
    * Inverse of {@link abbreviateIRI}.
-   * @param {string} abbreviation `<iri>` or `prefix:local`
-   * @returns {string}
    */
-  expandAbbreviatedIRI(abbreviation) {
+  expandAbbreviatedIRI(abbreviation: string) {
     if (abbreviation.length > 0 && abbreviation.charAt(0) === '<') {
       if (abbreviation.charAt(abbreviation.length - 1) !== '>') {
         throw new Error(`The string '${abbreviation}' is not a valid abbreviation: IRIs must be enclosed in '<' and '>'.`);
@@ -112,25 +108,20 @@ class Prefixes {
     return prefixIRI + abbreviation.substring(pos + 1);
   }
 
-  canBeExpanded(iri) {
+  canBeExpanded(iri: string) {
     if (iri.length > 0 && iri.charAt(0) === '<') return false;
     const pos = iri.indexOf(':');
     if (pos === -1) return false;
     return this.prefixIRIsByPrefixName.has(iri.substring(0, pos + 1));
   }
 
-  /**
-   * @param {string} prefixName must end with ':'
-   * @param {string} prefixIRI
-   * @returns {boolean} true iff the prefix name was NOT already registered
-   */
-  declarePrefix(prefixName, prefixIRI) {
+  declarePrefix(prefixName: string, prefixIRI: string) {
     const isNew = this._declarePrefixRaw(prefixName, prefixIRI);
     this._buildPrefixIRIMatchingPattern();
     return isNew;
   }
 
-  _declarePrefixRaw(prefixName, prefixIRI) {
+  _declarePrefixRaw(prefixName: string, prefixIRI: string) {
     if (!prefixName.endsWith(':')) {
       throw new Error(`Prefix name '${prefixName}' should end with a colon character.`);
     }
@@ -144,7 +135,7 @@ class Prefixes {
     return previous === undefined;
   }
 
-  declareDefaultPrefix(defaultPrefixIRI) {
+  declareDefaultPrefix(defaultPrefixIRI: string) {
     return this.declarePrefix(':', defaultPrefixIRI);
   }
 
@@ -152,11 +143,11 @@ class Prefixes {
     return new Map(this.prefixIRIsByPrefixName);
   }
 
-  getPrefixIRI(prefixName) {
+  getPrefixIRI(prefixName: string) {
     return this.prefixIRIsByPrefixName.get(prefixName);
   }
 
-  getPrefixName(prefixIRI) {
+  getPrefixName(prefixIRI: string) {
     return this.prefixNamesByPrefixIRI.get(prefixIRI);
   }
 
@@ -164,13 +155,10 @@ class Prefixes {
    * Register HermiT's internal prefixes, plus one `nom<i>:` prefix per named
    * individual IRI and one `anon<i>:` prefix per anonymous individual IRI.
    *
-   * @param {Iterable<string>} individualIRIs
-   * @param {Iterable<string>} anonIndividualIRIs
-   * @returns {boolean} true iff any of these prefix names was already present
    */
-  declareInternalPrefixes(individualIRIs, anonIndividualIRIs) {
+  declareInternalPrefixes(individualIRIs?: Iterable<string> | null, anonIndividualIRIs?: Iterable<string> | null) {
     let containsPrefix = false;
-    const declare = (name, iri) => {
+    const declare = (name: string, iri: string) => {
       if (this._declarePrefixRaw(name, iri)) containsPrefix = true;
     };
     declare('def:', 'internal:def#');
@@ -197,7 +185,6 @@ class Prefixes {
     return containsPrefix;
   }
 
-  /** @returns {boolean} true iff any well-known prefix name was already present */
   declareSemanticWebPrefixes() {
     let containsPrefix = false;
     for (const [name, iri] of Object.entries(SEMANTIC_WEB_PREFIXES)) {
@@ -207,8 +194,7 @@ class Prefixes {
     return containsPrefix;
   }
 
-  /** @param {Prefixes|Map<string,string>} prefixes */
-  addPrefixes(prefixes) {
+  addPrefixes(prefixes: Prefixes | Map<string, string> | Readonly<Record<string, string>>) {
     let containsPrefix = false;
     const entries = prefixes instanceof Prefixes
       ? prefixes.prefixIRIsByPrefixName.entries()
@@ -227,23 +213,18 @@ class Prefixes {
   }
 
   /** True for every IRI HermiT mints itself (starts with `internal:`). */
-  static isInternalIRI(iri) {
+  static isInternalIRI(iri: string) {
     return typeof iri === 'string' && iri.startsWith('internal:');
   }
 
-  static isValidLocalName(localName) {
+  static isValidLocalName(localName: string) {
     return LOCAL_NAME_CHECKER.test(localName);
   }
 }
 
 /** A Prefixes instance holding only the well-known Semantic Web prefixes. */
-function getStandardPrefixes() {
+export function getStandardPrefixes(): Prefixes {
   const p = new Prefixes();
   p.declareSemanticWebPrefixes();
   return p;
 }
-
-Prefixes.SEMANTIC_WEB_PREFIXES = SEMANTIC_WEB_PREFIXES;
-Prefixes.isInternalIRI = Prefixes.isInternalIRI;
-
-module.exports = { Prefixes, SEMANTIC_WEB_PREFIXES, getStandardPrefixes };

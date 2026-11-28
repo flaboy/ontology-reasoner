@@ -37,7 +37,7 @@
 // ---------------------------------------------------------------------------
 
 const { PERMANENT } = require('../../lib/tableau/DependencySet.mjs');
-const { THING, RDFS_LITERAL } = require('../model/DLPredicate');
+const { THING, RDFS_LITERAL } = require('../../lib/model/DLPredicate.mjs');
 
 /** Stable identity key for an interned predicate. */
 function predicateKey(p) {

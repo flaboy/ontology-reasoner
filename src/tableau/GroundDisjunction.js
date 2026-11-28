@@ -14,7 +14,7 @@
 // (same predicates + arities) so the disjunct layout is computed once.
 // ---------------------------------------------------------------------------
 
-const { AnnotatedEquality, EQUALITY } = require('../model/DLPredicate');
+const { AnnotatedEquality, EQUALITY } = require('../../lib/model/DLPredicate.mjs');
 
 const _headers = new Map();
 

@@ -13,3 +13,40 @@ const labels=new SetFactory<string>();
 const dependencies=new DependencySetFactory();
 // @ts-expect-error negative type oracle: branching levels are numbers
  dependencies.addBranchingPoint(dependencies.emptySet(),'invalid');
+
+import {createVariable, createIndividual, createConstant} from '../../lib/model/Term.mjs';
+import {internAtomicConcept, internAtLeastConcept, internAtomicRole} from '../../lib/model/DLPredicate.mjs';
+import {createAtom} from '../../lib/model/Atom.mjs';
+import {DLOntology} from '../../lib/model/DLOntology.mjs';
+// @ts-expect-error negative type oracle: variables require string names
+createVariable(123);
+// @ts-expect-error negative type oracle: literal input must be a supported primitive
+createConstant({lexicalValue: '1'}, null);
+// @ts-expect-error negative type oracle: existential role must be a role rather than a class
+internAtLeastConcept(1, internAtomicConcept('urn:bad-role'), internAtomicConcept('urn:C'));
+// @ts-expect-error negative type oracle: atom arguments must be model terms
+createAtom(internAtomicConcept('urn:C'), 'urn:a');
+// @ts-expect-error negative type oracle: ontology concepts cannot contain individuals
+new DLOntology({atomicConcepts: new Set([createIndividual('urn:a')])});
+const typedRole = internAtomicRole('urn:r');
+// @ts-expect-error negative type oracle: predicate discriminants are read-only
+ typedRole.kind = 'AtomicConcept';
+
+import type {ModelTerm} from '../../lib/model/Term.mjs';
+import type {Predicate} from '../../lib/model/DLPredicate.mjs';
+function termIdentity(term: ModelTerm): string {
+  switch (term.kind) {
+    case 'Variable': return term.name;
+    case 'Individual': return term.iri;
+    case 'Constant': return term.lexicalValue;
+    default: return term satisfies never;
+  }
+}
+function positiveConceptIRI(predicate: Predicate): string | null {
+  return predicate.kind === 'AtomicConcept' ? predicate.iri : null;
+}
+void termIdentity(createIndividual('urn:typed-individual'));
+void positiveConceptIRI(internAtomicConcept('urn:typed-concept'));
+const modelAtom = createAtom(internAtomicConcept('urn:C'), createIndividual('urn:a'));
+// @ts-expect-error negative type oracle: interned atom argument arrays cannot be mutated
+modelAtom.arguments.push(createIndividual('urn:b'));

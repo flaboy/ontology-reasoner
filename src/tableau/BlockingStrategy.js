@@ -37,7 +37,7 @@
 // ---------------------------------------------------------------------------
 
 const { NODE_TYPE, Node } = require('./Node');
-const { AtomicConcept, AtomicRole } = require('../model/DLPredicate');
+const { AtomicConcept, AtomicRole } = require('../../lib/model/DLPredicate.mjs');
 const {
   DIRECT_BLOCKING_TYPE,
   BLOCKING_STRATEGY_TYPE,

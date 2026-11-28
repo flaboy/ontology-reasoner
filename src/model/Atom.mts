@@ -1,21 +1,19 @@
-'use strict';
-
 // ---------------------------------------------------------------------------
-// model/Atom.js — predicate applied to terms.
+// model/Atom.mts — predicate applied to terms.
 //
 // Mirrors org.semanticweb.HermiT.model.Atom. An Atom is interned: identical
 // predicate + argument tuples are the same object, so extension tables can use
 // object identity for deduplication.
 // ---------------------------------------------------------------------------
 
-const { Variable } = require('./Term');
+import {Variable} from './Term.mjs';
+import type {ModelTerm} from './Term.mjs';
+import type {Predicate} from './DLPredicate.mjs';
 
-class Atom {
-  /**
-   * @param {DLPredicate} dlPredicate
-   * @param {Term[]} arguments
-   */
-  constructor(dlPredicate, args) {
+export class Atom {
+  readonly dlPredicate: Predicate;
+  readonly arguments: readonly ModelTerm[];
+  constructor(dlPredicate: Predicate, args: readonly ModelTerm[]) {
     this.dlPredicate = dlPredicate;
     this.arguments = args;
     if (args.length !== dlPredicate.getArity()) {
@@ -26,9 +24,9 @@ class Atom {
   }
 
   getArity() { return this.arguments.length; }
-  getArgument(index) { return this.arguments[index]; }
+  getArgument(index: number) { return this.arguments[index]; }
   /** The argument at index if it is a Variable, else null. */
-  getArgumentVariable(index) {
+  getArgumentVariable(index: number) {
     const t = this.arguments[index];
     return t instanceof Variable ? t : null;
   }
@@ -41,14 +39,12 @@ class Atom {
 
 // ---- interning --------------------------------------------------------------
 
-const _atoms = new Map();
+const _atoms = new Map<string, Atom>();
 
 /**
  * Interned Atom factory (mirrors Atom.create).
- * @param {DLPredicate} predicate
- * @param {...Term} args
  */
-function createAtom(predicate, ...args) {
+export function createAtom(predicate: Predicate, ...args: ModelTerm[]): Atom {
   const key = `${predKey(predicate)}(${args.map(termKey).join(',')})`;
   let a = _atoms.get(key);
   if (!a) {
@@ -58,13 +54,11 @@ function createAtom(predicate, ...args) {
   return a;
 }
 
-function predKey(p) {
+function predKey(p: Predicate): string {
   // Predicates are interned themselves; their toString() is a canonical key.
   return `${p.kind}:${p.toString()}`;
 }
 
-function termKey(t) {
+function termKey(t: ModelTerm): string {
   return `${t.kind}:${t.toString()}`;
 }
-
-module.exports = { Atom, createAtom };

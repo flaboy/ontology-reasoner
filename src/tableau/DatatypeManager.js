@@ -31,7 +31,7 @@ const {
   InternalDatatype,
   ConstantEnumeration,
   INEQUALITY
-} = require('../model/DLPredicate');
+} = require('../../lib/model/DLPredicate.mjs');
 const {
   GROUP,
   groupOf,
@@ -90,7 +90,7 @@ class DatatypeManager {
       const node1 = e.tuple[1];
       if (pred instanceof DatatypeRestriction && this.unknownDatatypeRestrictions.has(pred)) {
         if (this._generateInequalitiesFor(pred, node1, e.dependencySet,
-          require('../model/DLPredicate').internAtomicNegationDataRange(pred))) changed = true;
+          require('../../lib/model/DLPredicate.mjs').internAtomicNegationDataRange(pred))) changed = true;
       } else if (pred instanceof AtomicNegationDataRange
         && pred.dataRange instanceof DatatypeRestriction
         && this.unknownDatatypeRestrictions.has(pred.dataRange)) {

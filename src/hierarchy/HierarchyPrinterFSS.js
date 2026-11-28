@@ -17,7 +17,7 @@
  * reproducible.
  */
 
-const { Prefixes } = require('../Prefixes');
+const { Prefixes } = require('../../lib/Prefixes.mjs');
 const {
   AtomicRole,
   InverseRole,
@@ -27,7 +27,7 @@ const {
   BOTTOM_OBJECT_ROLE,
   TOP_DATA_ROLE,
   BOTTOM_DATA_ROLE
-} = require('../model/DLPredicate');
+} = require('../../lib/model/DLPredicate.mjs');
 
 const OWL_PREFIX_IRI = Prefixes.SEMANTIC_WEB_PREFIXES['owl:'];
 

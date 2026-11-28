@@ -50,7 +50,7 @@ const {
   EQUALITY,
   INEQUALITY,
   internAtomicNegationDataRange
-} = require('../model/DLPredicate');
+} = require('../../lib/model/DLPredicate.mjs');
 
 /**
  * ¬rdfs:Literal — asserting it on a concrete node is a clash. HermiT negates
@@ -278,7 +278,7 @@ class ExtensionManager {
       || predicate instanceof NegatedAtomicRole) {
       let searchPredicate;
       if (predicate instanceof AtomicRole) {
-        searchPredicate = require('../model/DLPredicate').internNegatedAtomicRole(predicate);
+        searchPredicate = require('../../lib/model/DLPredicate.mjs').internNegatedAtomicRole(predicate);
       } else {
         searchPredicate = predicate.atomicRole;
       }

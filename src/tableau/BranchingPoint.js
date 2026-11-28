@@ -25,7 +25,7 @@ const {
   AnnotatedEquality,
   EQUALITY,
   INEQUALITY
-} = require('../model/DLPredicate');
+} = require('../../lib/model/DLPredicate.mjs');
 
 class BranchingPoint {
   /**

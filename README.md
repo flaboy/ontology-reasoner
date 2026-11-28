@@ -2,11 +2,11 @@
 
 Maintained fork of [skaterqiang/dl-js-reasoner](https://github.com/skaterqiang/dl-js-reasoner), npm package identity `@flaboy/ontology-reasoner`. Original author attribution and LGPL-3.0-or-later license are retained. The inherited CLI executable remains `dl-js-reasoner`.
 
-This integration preserves the upstream algorithms. Known parsing, datatype precision, completeness and portability limitations are not resolved by the package rename. The engine requires strict TypeScript implementation and implementation-generated declarations. Graph, dependency sets and blocking label sets are implemented in TypeScript; 58 engine modules and 33 test/script/entry files still contain handwritten JavaScript. The native-source gate fails until this remainder and the legacy declaration/CommonJS bridges are removed. This fork is not yet a validated complete replacement for HermiT.
+This integration preserves the upstream algorithms. Known parsing, datatype precision, completeness and portability limitations are not resolved by the package rename. The engine requires strict TypeScript implementation and implementation-generated declarations. Graph, dependency sets, blocking labels, terms, predicates, atoms, clauses, ontology signatures and prefixes are implemented in TypeScript; 52 engine modules and 33 test/script/entry files still contain handwritten JavaScript. The native-source gate fails until this remainder and the legacy declaration/CommonJS bridges are removed. This fork is not yet a validated complete replacement for HermiT.
 
 # DL-JS-REASONER
 
-A **hypertableau OWL 2 DL reasoner in pure JavaScript**, modelled closely on
+A **hypertableau OWL reasoner for Node.js and Bun**, modelled closely on
 [HermiT](http://www.hermit-reasoner.com/) (Shearer, Motik & Horrocks, OWLED 2008).
 
 It exists to fill a specific gap: [`protege-js`](../protege-js) ships excellent
@@ -15,17 +15,18 @@ OWL 2 parsers, a model layer and three **forward-chaining** reasoners
 what their fixed rule sets allow. They cannot answer the questions that need a
 **tableau calculus**:
 
-| Question | protege-js RL/QL/EL | DL-JS-REASONER |
-|---|---|---|
-| Is this ontology consistent? | only for RL-detectable clashes | **yes, full OWL 2 DL** |
-| Is this *arbitrary* class expression satisfiable? | no | **yes** |
-| Is `C ⊑ D` for general `C`, `D` (negation, unions, nominals)? | no | **yes** |
-| Complete classification of non-Horn ontologies | no | **yes** |
-| Realisation (most specific types) | no | **yes** |
-| `owl:DisjointUnionOf`, `HasKey`, cardinality restrictions | no | **yes** |
-| Anonymous-individual (graph) entailment | no | **yes** |
-| Conjunctive query answering (multi-atom joins over the ABox) | no query API — only a materialised triple store | **yes** (Horn ontologies) |
-| A command-line reasoner (`-k`, `-c`, `-U`, `-E`, …) | no CLI at all | **yes** — see [Command line](#command-line) |
+| Capability | Current implementation and validation boundary |
+|---|---|
+| Ontology consistency | Hypertableau implementation; full OWL 2 DL correctness is not established. Known source-test failures include datatype handling and unsupported owl:rational. |
+| Class-expression satisfiability and general subsumption | Implemented APIs for supported model expressions; HermiT source coverage remains incomplete. |
+| Non-Horn classification | Implemented tableau/classification path; completeness remains an acceptance requirement. |
+| Realisation | Per-query type and instance reasoning; HermiT's complete instance-management implementation is not ported. |
+| Disjoint unions, keys and cardinality restrictions | Implemented constructors and reasoning paths; current source-test failures and pending cases remain visible. |
+| Anonymous-individual entailment | Implemented graph/tableau path; not a certification of arbitrary OWL 2 DL entailment. |
+| Conjunctive queries | Horn-mode multi-atom joins over the ABox; real-ontology smoke cases require the optional parser and sample resources. |
+| CLI | Implemented; a Windows-drive-path case fails on macOS. |
+
+The source-derived suite covers 408 of 841 HermiT test methods and 732 configuration/parameter executions. Node/Bun agree on 627 passes, 82 assertion failures, 18 unsupported cases, 3 API mismatches and 2 timeouts. Pending methods and unexpanded factories do not pass. These results do not establish complete HermiT replacement.
 
 It consumes **protege-js-shaped objects** directly, so you can parse an ontology
 with protege-js and reason over it with this package.
@@ -1192,7 +1193,7 @@ GPL-3.0 it incorporates by reference) is in [`LICENSE`](LICENSE).
 
 ## TypeScript application contract
 
-The package root exports declarations from `types/index.d.ts` for the application-facing reasoner, configuration, result containers and OWL factories. They support strict NodeNext and Bundler consumers without ambient module shims or `skipLibCheck`. Advanced tableau internals and deep imports are not covered by this contract. The graph, dependency-set and blocking-label deep exports use declarations generated from their real TypeScript implementations. The remaining engine and root declaration facade are not yet fully migrated; this contract does not constitute full-chain type safety or HermiT equivalence.
+The package root exports declarations from `types/index.d.ts` for the application-facing reasoner, configuration, result containers and OWL factories. They support strict NodeNext and Bundler consumers without ambient module shims or `skipLibCheck`. Advanced tableau internals and deep imports are not covered by this contract. The graph, dependency-set, blocking-label, domain-model and prefix deep exports use declarations generated from their real TypeScript implementations. The remaining engine and root declaration facade are not yet fully migrated; this contract does not constitute full-chain type safety or HermiT equivalence.
 
 
 ## Strict TypeScript implementation

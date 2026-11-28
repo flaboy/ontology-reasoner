@@ -1,7 +1,5 @@
-'use strict';
-
 // ---------------------------------------------------------------------------
-// model/Term.js — the terms that atoms are built from.
+// model/Term.mts — the terms that atoms are built from.
 //
 // Mirrors org.semanticweb.HermiT.model.{Term,Variable,Individual,Constant}.
 // A Term is one of:
@@ -13,37 +11,42 @@
 // is the same performance trick HermiT uses throughout model/.
 // ---------------------------------------------------------------------------
 
-const TERM_KIND = Object.freeze({
+export const TERM_KIND = Object.freeze({
   VARIABLE: 'Variable',
   INDIVIDUAL: 'Individual',
   CONSTANT: 'Constant'
-});
+} as const);
+export type TermKind = typeof TERM_KIND[keyof typeof TERM_KIND];
+export type LiteralLexicalValue = string | number | boolean | bigint;
+export type ModelTerm = Variable | Individual | Constant;
 
 /** Abstract base. */
-class Term {
-  constructor(kind) {
+export abstract class Term<K extends TermKind = TermKind> {
+  readonly kind: K;
+  constructor(kind: K) {
     this.kind = kind;
   }
-  isVariable() { return this.kind === TERM_KIND.VARIABLE; }
-  isIndividual() { return this.kind === TERM_KIND.INDIVIDUAL; }
-  isConstant() { return this.kind === TERM_KIND.CONSTANT; }
+  isVariable(): this is this & Variable { return this.kind === TERM_KIND.VARIABLE; }
+  isIndividual(): this is this & Individual { return this.kind === TERM_KIND.INDIVIDUAL; }
+  isConstant(): this is this & Constant { return this.kind === TERM_KIND.CONSTANT; }
   /** The argument as a Variable, or null. Mirrors Atom.getArgumentVariable. */
-  getArgumentVariable() { return this.isVariable() ? this : null; }
+  getArgumentVariable(): Variable | null { return this.isVariable() ? this : null; }
 }
 
 // ---- Variable ---------------------------------------------------------------
 
-class Variable extends Term {
-  constructor(name) {
+export class Variable extends Term<typeof TERM_KIND.VARIABLE> {
+  readonly name: string;
+  constructor(name: string) {
     super(TERM_KIND.VARIABLE);
     this.name = name;
   }
-  toString() { return this.name; }
+  override toString() { return this.name; }
 }
 
-const _variables = new Map();
+const _variables = new Map<string, Variable>();
 /** Interned Variable factory (mirrors Variable.create). */
-function createVariable(name) {
+export function createVariable(name: string): Variable {
   let v = _variables.get(name);
   if (!v) {
     v = new Variable(name);
@@ -53,14 +56,15 @@ function createVariable(name) {
 }
 
 // Standard variables used by the clausifier.
-const X = createVariable('X');
-const Y = createVariable('Y');
-const Z = createVariable('Z');
+export const X = createVariable('X');
+export const Y = createVariable('Y');
+export const Z = createVariable('Z');
 
 // ---- Individual -------------------------------------------------------------
 
-class Individual extends Term {
-  constructor(iri) {
+export class Individual extends Term<typeof TERM_KIND.INDIVIDUAL> {
+  readonly iri: string;
+  constructor(iri: string) {
     super(TERM_KIND.INDIVIDUAL);
     this.iri = iri; // string IRI (or internal node id for anonymous individuals)
   }
@@ -70,14 +74,14 @@ class Individual extends Term {
    * Mirrors Individual.isAnonymous.
    */
   isAnonymous() { return this.iri.startsWith(ANONYMOUS_INDIVIDUAL_PREFIX); }
-  toString() { return `<${this.iri}>`; }
+  override toString() { return `<${this.iri}>`; }
 }
 
-const ANONYMOUS_INDIVIDUAL_PREFIX = 'internal:anonymous#';
-const ANONYMOUS_CONSTANT_DATATYPE = 'internal:anonymous-constants';
+export const ANONYMOUS_INDIVIDUAL_PREFIX = 'internal:anonymous#';
+export const ANONYMOUS_CONSTANT_DATATYPE = 'internal:anonymous-constants';
 
-const _individuals = new Map();
-function createIndividual(iri) {
+const _individuals = new Map<string, Individual>();
+export function createIndividual(iri: string): Individual {
   let i = _individuals.get(iri);
   if (!i) {
     i = new Individual(iri);
@@ -87,18 +91,16 @@ function createIndividual(iri) {
 }
 
 /** Interned anonymous individual (mirrors Individual.createAnonymous). */
-function createAnonymousIndividual(id) {
+export function createAnonymousIndividual(id: string | number): Individual {
   return createIndividual(ANONYMOUS_INDIVIDUAL_PREFIX + id);
 }
 
 // ---- Constant ---------------------------------------------------------------
 
-class Constant extends Term {
-  /**
-   * @param {string} lexicalValue
-   * @param {string} datatypeIRI  e.g. 'http://www.w3.org/2001/XMLSchema#integer'
-   */
-  constructor(lexicalValue, datatypeIRI) {
+export class Constant extends Term<typeof TERM_KIND.CONSTANT> {
+  readonly lexicalValue: string;
+  readonly datatypeIRI: string | null;
+  constructor(lexicalValue: LiteralLexicalValue, datatypeIRI?: string | null) {
     super(TERM_KIND.CONSTANT);
     this.lexicalValue = String(lexicalValue);
     this.datatypeIRI = datatypeIRI || null;
@@ -109,15 +111,15 @@ class Constant extends Term {
    * given a ConstantEnumeration assertion.
    */
   isAnonymous() { return this.datatypeIRI === ANONYMOUS_CONSTANT_DATATYPE; }
-  toString() {
+  override toString() {
     return this.datatypeIRI
       ? `"${this.lexicalValue}"^^<${this.datatypeIRI}>`
       : `"${this.lexicalValue}"`;
   }
 }
 
-const _constants = new Map();
-function createConstant(lexicalValue, datatypeIRI) {
+const _constants = new Map<string, Constant>();
+export function createConstant(lexicalValue: LiteralLexicalValue, datatypeIRI?: string | null): Constant {
   const key = `${lexicalValue}\u0000${datatypeIRI || ''}`;
   let c = _constants.get(key);
   if (!c) {
@@ -128,24 +130,6 @@ function createConstant(lexicalValue, datatypeIRI) {
 }
 
 /** Interned anonymous constant (mirrors Constant.createAnonymous). */
-function createAnonymousConstant(id) {
+export function createAnonymousConstant(id: string | number): Constant {
   return createConstant(id, ANONYMOUS_CONSTANT_DATATYPE);
 }
-
-module.exports = {
-  TERM_KIND,
-  Term,
-  Variable,
-  Individual,
-  Constant,
-  createVariable,
-  createIndividual,
-  createAnonymousIndividual,
-  createConstant,
-  createAnonymousConstant,
-  ANONYMOUS_INDIVIDUAL_PREFIX,
-  ANONYMOUS_CONSTANT_DATATYPE,
-  X,
-  Y,
-  Z
-};

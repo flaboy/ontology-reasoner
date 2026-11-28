@@ -34,7 +34,7 @@ const {
   EquivalentsAction, EntailsAction, DumpClausesAction, DumpPrefixesAction
 } = require('../src/cli/CommandLine');
 const { StringWriter } = require('../src/cli/Writer');
-const { Prefixes } = require('../src/Prefixes');
+const { Prefixes } = require('../lib/Prefixes.mjs');
 const {
   DIRECT_BLOCKING_TYPE, BLOCKING_STRATEGY_TYPE, BLOCKING_SIGNATURE_CACHE_TYPE,
   EXISTENTIAL_STRATEGY_TYPE

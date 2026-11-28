@@ -56,8 +56,8 @@ const {
   internConstantEnumeration,
   LiteralDataRange,
   AtomicNegationDataRange
-} = require('../src/model/DLPredicate');
-const { Constant } = require('../src/model/Term');
+} = require('../lib/model/DLPredicate.mjs');
+const { Constant } = require('../lib/model/Term.mjs');
 
 const XSD = 'http://www.w3.org/2001/XMLSchema#';
 const XS = internLiteralDataRange(XSD + 'string');

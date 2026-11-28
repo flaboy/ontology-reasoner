@@ -58,8 +58,8 @@ const {
   IRI_LITERAL,
   XSD,
   RDF
-} = require('../model/DLPredicate');
-const { Constant } = require('../model/Term');
+} = require('../../lib/model/DLPredicate.mjs');
+const { Constant } = require('../../lib/model/Term.mjs');
 
 // ---- datatype groups --------------------------------------------------------
 

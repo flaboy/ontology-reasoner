@@ -41,7 +41,7 @@
  */
 
 const { QuasiOrderClassification } = require('./QuasiOrderClassification');
-const { AtomicRole } = require('../model/DLPredicate');
+const { AtomicRole } = require('../../lib/model/DLPredicate.mjs');
 
 class QuasiOrderClassificationForRoles extends QuasiOrderClassification {
   /**

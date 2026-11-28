@@ -29,7 +29,7 @@
 const E = require('../owl/OWLExpressions');
 const { createReasoner } = require('../reasoner/Reasoner');
 const { Configuration } = require('../Configuration');
-const { createIndividual } = require('../model/Term');
+const { createIndividual } = require('../../lib/model/Term.mjs');
 const { CollectingQueryResultCollector } = require('../datalog/ConjunctiveQuery');
 
 /** Normalise anything IRI-ish to a plain IRI string. */

@@ -36,7 +36,7 @@ const {
   AtLeastConcept,
   AtLeastDataRange,
   INEQUALITY
-} = require('../model/DLPredicate');
+} = require('../../lib/model/DLPredicate.mjs');
 
 const SAT = Object.freeze({
   NOT_SATISFIED: 0,

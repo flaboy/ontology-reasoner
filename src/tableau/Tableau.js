@@ -66,10 +66,10 @@ const {
   INEQUALITY,
   internNegatedAtomicRole,
   internConstantEnumeration
-} = require('../model/DLPredicate');
-const { Individual, Constant } = require('../model/Term');
-const { createAtom } = require('../model/Atom');
-const { isInternalIRI } = require('../model/DLOntology');
+} = require('../../lib/model/DLPredicate.mjs');
+const { Individual, Constant } = require('../../lib/model/Term.mjs');
+const { createAtom } = require('../../lib/model/Atom.mjs');
+const { isInternalIRI } = require('../../lib/model/DLOntology.mjs');
 
 // ===========================================================================
 // Interrupt handling

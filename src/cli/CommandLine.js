@@ -45,7 +45,7 @@ const path = require('path');
 const { URL } = require('url');
 
 const E = require('../owl/OWLExpressions');
-const { Prefixes } = require('../Prefixes');
+const { Prefixes } = require('../../lib/Prefixes.mjs');
 const {
   Configuration,
   DIRECT_BLOCKING_TYPE,

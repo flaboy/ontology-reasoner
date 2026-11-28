@@ -36,14 +36,14 @@ const { ObjectPropertyInclusionManager } = require('./ObjectPropertyInclusionMan
 const { OWLAxiomsExpressivity } = require('./OWLAxiomsExpressivity');
 const { SWRLAtomType, isVariable, variableName, individualOf, literalOf } = require('./RuleNormalizer');
 
-const { createAtom } = require('../model/Atom');
-const { createDLClause } = require('../model/DLClause');
-const { DLOntology } = require('../model/DLOntology');
+const { createAtom } = require('../../lib/model/Atom.mjs');
+const { createDLClause } = require('../../lib/model/DLClause.mjs');
+const { DLOntology } = require('../../lib/model/DLOntology.mjs');
 const {
   createVariable, createIndividual, createAnonymousIndividual,
   createConstant, createAnonymousConstant, X, Y: P_Y, Z: P_Z
-} = require('../model/Term');
-const P = require('../model/DLPredicate');
+} = require('../../lib/model/Term.mjs');
+const P = require('../../lib/model/DLPredicate.mjs');
 const { groupOf, GROUP } = require('../datatypes/DatatypeReasoning');
 
 const T = E.ClassExpressionType;

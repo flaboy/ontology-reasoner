@@ -1,7 +1,5 @@
-'use strict';
-
 // ---------------------------------------------------------------------------
-// model/DLOntology.js — a clausified ontology: DL-clauses + ABox facts +
+// model/DLOntology.mts — a clausified ontology: DL-clauses + ABox facts +
 // signature + feature flags.
 //
 // Mirrors org.semanticweb.HermiT.model.DLOntology. The flags let the Reasoner
@@ -9,42 +7,68 @@
 // hasInverseRoles → pairwise blocking; hasAtMostRestrictions → merging, ...).
 // ---------------------------------------------------------------------------
 
-const { AtomicConcept, AtomicRole, InverseRole, DatatypeRestriction } = require('./DLPredicate');
-const { Individual, Constant } = require('./Term');
+import {AtomicConcept, AtomicRole, InverseRole, DatatypeRestriction} from './DLPredicate.mjs';
+import type {Predicate, Role} from './DLPredicate.mjs';
+import type {Atom} from './Atom.mjs';
+import type {DLClause} from './DLClause.mjs';
+import type {Prefixes} from '../Prefixes.mjs';
+import {Individual, Constant} from './Term.mjs';
 
-const INTERNAL_PREFIX = 'internal:';
+export const INTERNAL_PREFIX = 'internal:';
 
-function isInternalIRI(iri) {
+export function isInternalIRI(iri: string): boolean {
   return typeof iri === 'string' && iri.startsWith(INTERNAL_PREFIX);
 }
 
-class DLOntology {
+export interface DLOntologyOptions {
+  readonly ontologyIRI?: string | null;
+  readonly dlClauses?: Iterable<DLClause>;
+  readonly positiveFacts?: Iterable<Atom>;
+  readonly negativeFacts?: Iterable<Atom>;
+  readonly hasInverseRoles?: boolean;
+  readonly hasAtMostRestrictions?: boolean;
+  readonly hasNominals?: boolean;
+  readonly hasDatatypes?: boolean;
+  readonly hasUnknownDatatypeRestrictions?: boolean;
+  readonly atomicConcepts?: Iterable<AtomicConcept>;
+  readonly atomicObjectRoles?: Iterable<AtomicRole>;
+  readonly atomicDataRoles?: Iterable<AtomicRole>;
+  readonly complexObjectRoles?: Iterable<Role>;
+  readonly individuals?: Iterable<Individual>;
+  readonly allUnknownDatatypeRestrictions?: Iterable<DatatypeRestriction>;
+  readonly definedDatatypesIRIs?: Iterable<string>;
+}
+
+export class DLOntology {
+  ontologyIRI: string | null;
+  dlClauses: DLClause[];
+  positiveFacts: Atom[];
+  negativeFacts: Atom[];
+  hasInverseRoles: boolean;
+  hasAtMostRestrictions: boolean;
+  hasNominals: boolean;
+  hasDatatypes: boolean;
+  hasUnknownDatatypeRestrictions: boolean;
+  allAtomicConcepts: Set<AtomicConcept>;
+  allAtomicObjectRoles: Set<AtomicRole>;
+  allAtomicDataRoles: Set<AtomicRole>;
+  allIndividuals: Set<Individual>;
+  allUnknownDatatypeRestrictions: Set<DatatypeRestriction>;
+  complexObjectRoles: Set<Role>;
+  definedDatatypesIRIs: Set<string>;
+  dataPropertyAssertions: Map<AtomicRole, Map<Individual, Set<Constant>>>;
+  isHorn: boolean;
+  numberOfExternalConcepts: number;
+
   /**
-   * @param {object} opts
-   * @param {string} [opts.ontologyIRI]
-   * @param {DLClause[]} opts.dlClauses
-   * @param {Atom[]} opts.positiveFacts   ground ABox facts that hold
-   * @param {Atom[]} opts.negativeFacts   ground ABox facts that must not hold
-   * @param {boolean} opts.hasInverseRoles
-   * @param {boolean} opts.hasAtMostRestrictions
-   * @param {boolean} opts.hasNominals
-   * @param {boolean} opts.hasDatatypes
-   * @param {boolean} opts.hasUnknownDatatypeRestrictions
    *
    * Optional EXPLICIT signature sets, mirroring HermiT's constructor. When
    * given they are MERGED with the signature derived from the clauses and
    * facts: an entity declared in the ontology but never used in an axiom still
    * has to appear in the signature, because classification and realisation
    * iterate over it.
-   * @param {Set<AtomicConcept>} [opts.atomicConcepts]
-   * @param {Set<AtomicRole>} [opts.atomicObjectRoles]
-   * @param {Set<AtomicRole>} [opts.atomicDataRoles]
-   * @param {Set<Role>} [opts.complexObjectRoles]
-   * @param {Set<Individual>} [opts.individuals]
-   * @param {Set<DatatypeRestriction>} [opts.allUnknownDatatypeRestrictions]
-   * @param {Set<string>} [opts.definedDatatypesIRIs]
    */
-  constructor(opts) {
+  constructor(opts: DLOntologyOptions) {
     this.ontologyIRI = opts.ontologyIRI || null;
     this.dlClauses = [...new Set(opts.dlClauses || [])];
     this.positiveFacts = [...new Set(opts.positiveFacts || [])];
@@ -66,10 +90,8 @@ class DLOntology {
      * Roles that are not simple (transitive, or containing a non-simple role
      * in a chain). HermiT uses this to decide which existential expansions may
      * reuse existing nodes.
-     * @type {Set<Role>}
      */
     this.complexObjectRoles = new Set(opts.complexObjectRoles || []);
-    /** IRIs of datatypes introduced by DatatypeDefinition axioms. @type {Set<string>} */
     this.definedDatatypesIRIs = new Set(opts.definedDatatypesIRIs || []);
     /** role → individual → Set<Constant> (ground data property assertions). */
     this.dataPropertyAssertions = new Map();
@@ -92,7 +114,7 @@ class DLOntology {
     }
   }
 
-  _addPredicate(p) {
+  _addPredicate(p: Predicate): void {
     if (p instanceof AtomicConcept) {
       this.allAtomicConcepts.add(p);
     } else if (p instanceof AtomicRole) {
@@ -105,11 +127,11 @@ class DLOntology {
       this.allUnknownDatatypeRestrictions.add(p);
     }
     // AtLeastConcept / AtLeastDataRange embed roles & concepts:
-    if (p.onRole) this._addPredicate(p.onRole);
-    if (p.toConcept instanceof AtomicConcept) this.allAtomicConcepts.add(p.toConcept);
+    if ('onRole' in p && p.onRole) this._addPredicate(p.onRole);
+    if ('toConcept' in p && p.toConcept instanceof AtomicConcept) this.allAtomicConcepts.add(p.toConcept);
   }
 
-  _indexFact(atom) {
+  _indexFact(atom: Atom): void {
     // Collect individuals and data property assertions.
     for (const t of atom.arguments) {
       if (t instanceof Individual) this.allIndividuals.add(t);
@@ -135,8 +157,7 @@ class DLOntology {
   /**
    * Two forms, mirroring HermiT's overloaded `toString`:
    *
-   *   - `toString()` — the short signature/flags summary this port shipped
-   *     first. Unchanged.
+   *   - `toString()` — the short signature/flags summary.
    *   - `toString(prefixes)` — the full `Prefixes / Deterministic DL-clauses /
    *     Disjunctive DL-clauses / ABox / Statistics` dump that
    *     `--dump-clauses` prints.
@@ -148,10 +169,8 @@ class DLOntology {
    * the `Prefixes: [...]` header. Passing an empty `Prefixes` (the CLI's `-N`
    * route) therefore yields an empty header.
    *
-   * @param {import('../Prefixes').Prefixes} [prefixes]
-   * @returns {string}
    */
-  toString(prefixes) {
+  toString(prefixes?: Prefixes | null) {
     if (prefixes === undefined || prefixes === null) {
       return [
         `DLOntology(${this.ontologyIRI || 'anonymous'})`,
@@ -209,7 +228,6 @@ class DLOntology {
 
   /**
    * HermiT's `getStatistics()` — the clause/flag statistics block on its own.
-   * @returns {string}
    */
   getStatistics() {
     let numDeterministicClauses = 0;
@@ -246,7 +264,7 @@ class DLOntology {
    * HermiT's DLOntology.containsObjectRole — used by Tableau to decide whether
    * an additional ontology may be loaded incrementally.
    */
-  containsObjectRole(atomicRole) {
+  containsObjectRole(atomicRole: Predicate) {
     if (!(atomicRole instanceof AtomicRole) || atomicRole.isDataRole()) return false;
     if (this.allAtomicObjectRoles.has(atomicRole)) return true;
     for (const clause of this.dlClauses) {
@@ -259,17 +277,17 @@ class DLOntology {
   }
 
   /** Whether `atomicConcept` occurs anywhere in this ontology. */
-  containsAtomicConcept(atomicConcept) {
+  containsAtomicConcept(atomicConcept: AtomicConcept) {
     return this.allAtomicConcepts.has(atomicConcept);
   }
 
   /** Whether `individual` occurs in a fact of this ontology. */
-  containsIndividual(individual) {
+  containsIndividual(individual: Individual) {
     return this.allIndividuals.has(individual);
   }
 
   /** Whether `atomicRole` (a data role) occurs anywhere in this ontology. */
-  containsDataRole(atomicRole) {
+  containsDataRole(atomicRole: AtomicRole) {
     return this.allAtomicDataRoles.has(atomicRole);
   }
 
@@ -277,39 +295,28 @@ class DLOntology {
   // The fields above are public, but HermiT exposes these as getters and the
   // hierarchy printers / CLI call them by name.
 
-  /** @returns {?string} the ontology IRI, or null for an anonymous ontology */
   getOntologyIRI() { return this.ontologyIRI; }
 
-  /** @returns {Set<AtomicConcept>} */
   getAllAtomicConcepts() { return this.allAtomicConcepts; }
 
-  /** @returns {Set<AtomicRole>} object (not data) atomic roles */
   getAllAtomicObjectRoles() { return this.allAtomicObjectRoles; }
 
-  /** @returns {Set<AtomicRole>} data atomic roles */
   getAllAtomicDataRoles() { return this.allAtomicDataRoles; }
 
-  /** @returns {Set<Individual>} */
   getAllIndividuals() { return this.allIndividuals; }
 
-  /** @returns {Set<Role>} non-simple object roles */
   getAllComplexObjectRoles() { return this.complexObjectRoles; }
 
-  /** @returns {DLClause[]} */
   getDLClauses() { return this.dlClauses; }
 
-  /** @returns {Atom[]} */
   getPositiveFacts() { return this.positiveFacts; }
 
-  /** @returns {Atom[]} */
   getNegativeFacts() { return this.negativeFacts; }
 }
 
-function _usesRole(predicate, atomicRole) {
+function _usesRole(predicate: Predicate, atomicRole: AtomicRole): boolean {
   if (predicate === atomicRole) return true;
   if (predicate instanceof InverseRole) return _usesRole(predicate.inverseRole, atomicRole);
-  if (predicate.onRole) return _usesRole(predicate.onRole, atomicRole);
+  if ('onRole' in predicate && predicate.onRole) return _usesRole(predicate.onRole, atomicRole);
   return false;
 }
-
-module.exports = { DLOntology, isInternalIRI, INTERNAL_PREFIX };

@@ -16,8 +16,8 @@
  */
 
 const { Hierarchy, HierarchyNode } = require('./Hierarchy');
-const { createAnonymousIndividual } = require('../model/Term');
-const { createAtom } = require('../model/Atom');
+const { createAnonymousIndividual } = require('../../lib/model/Term.mjs');
+const { createAtom } = require('../../lib/model/Atom.mjs');
 
 /**
  * A node of the raw subsumer graph, before SCC condensation.

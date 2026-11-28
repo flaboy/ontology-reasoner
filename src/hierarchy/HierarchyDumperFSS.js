@@ -25,7 +25,7 @@ const {
   BOTTOM_OBJECT_ROLE,
   TOP_DATA_ROLE,
   BOTTOM_DATA_ROLE
-} = require('../model/DLPredicate');
+} = require('../../lib/model/DLPredicate.mjs');
 
 /** Java's `String.compareTo` — UTF-16 code-unit order, same as JS `<`/`>`. */
 function compareStrings(a, b) {

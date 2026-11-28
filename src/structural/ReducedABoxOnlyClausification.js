@@ -50,8 +50,8 @@
 // ---------------------------------------------------------------------------
 
 const E = require('../owl/OWLExpressions');
-const P = require('../model/DLPredicate');
-const { createAtom } = require('../model/Atom');
+const P = require('../../lib/model/DLPredicate.mjs');
+const { createAtom } = require('../../lib/model/Atom.mjs');
 const { DataRangeConverter, getRoleAtom, getDataRoleAtom, getIndividual } = require('./OWLClausification');
 
 const T = E.ClassExpressionType;

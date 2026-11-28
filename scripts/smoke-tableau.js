@@ -1,14 +1,14 @@
 'use strict';
 // Temporary smoke test for the Tableau engine.
 
-const { DLOntology } = require('../src/model/DLOntology');
-const { createDLClause } = require('../src/model/DLClause');
-const { createAtom } = require('../src/model/Atom');
+const { DLOntology } = require('../lib/model/DLOntology.mjs');
+const { createDLClause } = require('../lib/model/DLClause.mjs');
+const { createAtom } = require('../lib/model/Atom.mjs');
 const {
   internAtomicConcept, internAtomicRole, internAtLeastConcept, internInverseRole,
   NOTHING, EQUALITY
-} = require('../src/model/DLPredicate');
-const { createIndividual, X, Y } = require('../src/model/Term');
+} = require('../lib/model/DLPredicate.mjs');
+const { createIndividual, X, Y } = require('../lib/model/Term.mjs');
 const { Tableau } = require('../src/tableau/Tableau');
 const { CreationOrderStrategy } = require('../src/tableau/ExpansionStrategy');
 const { createBlockingStrategy } = require('../src/tableau/BlockingStrategy');

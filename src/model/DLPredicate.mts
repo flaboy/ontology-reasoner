@@ -1,7 +1,7 @@
-'use strict';
+import type {Constant} from './Term.mjs';
 
 // ---------------------------------------------------------------------------
-// model/DLPredicate.js — the predicate hierarchy the calculus reasons in.
+// model/DLPredicate.mts — the predicate hierarchy the calculus reasons in.
 //
 // Mirrors org.semanticweb.HermiT.model.{DLPredicate, AtomicConcept,
 // AtomicNegationConcept, AtLeast, AtLeastConcept, AtLeastDataRange,
@@ -15,7 +15,7 @@
 // extension tables, blocking signatures and clause indexes all rely on it.
 // ---------------------------------------------------------------------------
 
-const PREDICATE_KIND = Object.freeze({
+export const PREDICATE_KIND = Object.freeze({
   ATOMIC_CONCEPT: 'AtomicConcept',
   ATOMIC_NEGATION_CONCEPT: 'AtomicNegationConcept',
   AT_LEAST_CONCEPT: 'AtLeastConcept',
@@ -33,35 +33,50 @@ const PREDICATE_KIND = Object.freeze({
   ANNOTATED_EQUALITY: 'AnnotatedEquality',
   NODE_ID_LESS_EQUAL_THAN: 'NodeIDLessEqualThan',
   NODE_IDS_ASCENDING_OR_EQUAL: 'NodeIDsAscendingOrEqual'
-});
+} as const);
+
+
+export type PredicateKind = typeof PREDICATE_KIND[keyof typeof PREDICATE_KIND];
+export type LiteralConcept = AtomicConcept | AtomicNegationConcept;
+export type PositiveDataRange = LiteralDataRange | DatatypeRestriction | InternalDatatype | ConstantEnumeration;
+export type DataRange = PositiveDataRange | AtomicNegationDataRange;
+export type Role = AtomicRole | InverseRole;
+export type Predicate = LiteralConcept | AtLeastConcept | AtLeastDataRange | DataRange | Role |
+  NegatedAtomicRole | Equality | Inequality | AnnotatedEquality | NodeIDLessEqualThan | NodeIDsAscendingOrEqual;
+export interface FacetRestriction {
+  readonly facetIRI: string;
+  readonly lexicalValue: string;
+  readonly datatypeIRI?: string | null;
+}
 
 // Well-known IRIs.
-const OWL = 'http://www.w3.org/2002/07/owl#';
-const RDF = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#';
-const RDFS = 'http://www.w3.org/2000/01/rdf-schema#';
-const XSD = 'http://www.w3.org/2001/XMLSchema#';
+export const OWL = 'http://www.w3.org/2002/07/owl#';
+export const RDF = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#';
+export const RDFS = 'http://www.w3.org/2000/01/rdf-schema#';
+export const XSD = 'http://www.w3.org/2001/XMLSchema#';
 
-const IRI_THING = OWL + 'Thing';
-const IRI_NOTHING = OWL + 'Nothing';
-const IRI_LITERAL = RDFS + 'Literal';
-const IRI_TOP_OBJECT_PROPERTY = OWL + 'topObjectProperty';
-const IRI_BOTTOM_OBJECT_PROPERTY = OWL + 'bottomObjectProperty';
-const IRI_TOP_DATA_PROPERTY = OWL + 'topDataProperty';
-const IRI_BOTTOM_DATA_PROPERTY = OWL + 'bottomDataProperty';
+export const IRI_THING = OWL + 'Thing';
+export const IRI_NOTHING = OWL + 'Nothing';
+export const IRI_LITERAL = RDFS + 'Literal';
+export const IRI_TOP_OBJECT_PROPERTY = OWL + 'topObjectProperty';
+export const IRI_BOTTOM_OBJECT_PROPERTY = OWL + 'bottomObjectProperty';
+export const IRI_TOP_DATA_PROPERTY = OWL + 'topDataProperty';
+export const IRI_BOTTOM_DATA_PROPERTY = OWL + 'bottomDataProperty';
 
 /** Abstract base for all predicates. */
-class DLPredicate {
-  constructor(kind) {
+export abstract class DLPredicate<K extends PredicateKind = PredicateKind> {
+  readonly kind: K;
+  constructor(kind: K) {
     this.kind = kind;
   }
-  getArity() { return 1; }
-  toString() { return this.kind; }
+  getArity(): number { return 1; }
+  toString(): string { return this.kind; }
   /**
    * The negation of this predicate, for the unary concept/data-range
    * predicates. Mirrors HermiT's `LiteralConcept.getNegation()` /
    * `LiteralDataRange.getNegation()`. Overridden below.
    */
-  getNegation() {
+  getNegation(): LiteralConcept | DataRange {
     throw new Error(`${this.kind} has no negation.`);
   }
 }
@@ -71,8 +86,9 @@ class DLPredicate {
 // ===========================================================================
 
 /** A named class. THING (owl:Thing) and NOTHING (owl:Nothing) are special. */
-class AtomicConcept extends DLPredicate {
-  constructor(iri) {
+export class AtomicConcept extends DLPredicate<typeof PREDICATE_KIND.ATOMIC_CONCEPT> {
+  readonly iri: string;
+  constructor(iri: string) {
     super(PREDICATE_KIND.ATOMIC_CONCEPT);
     this.iri = iri;
   }
@@ -83,24 +99,25 @@ class AtomicConcept extends DLPredicate {
    * HermiT special-cases this; without it `¬Thing(a)` never clashes and every
    * `trueOf(topNode)` test in domain/range/instance retrieval wrongly succeeds.
    */
-  getNegation() {
+  override getNegation(): LiteralConcept {
     if (this.isAlwaysTrue()) return NOTHING;
     if (this.isAlwaysFalse()) return THING;
     return internAtomicNegationConcept(this);
   }
-  toString() { return this.iri; }
+  override toString() { return this.iri; }
 }
 
 /** ¬A — negation of an atomic concept. */
-class AtomicNegationConcept extends DLPredicate {
-  constructor(atomicConcept) {
+export class AtomicNegationConcept extends DLPredicate<typeof PREDICATE_KIND.ATOMIC_NEGATION_CONCEPT> {
+  readonly atomicConcept: AtomicConcept;
+  constructor(atomicConcept: AtomicConcept) {
     super(PREDICATE_KIND.ATOMIC_NEGATION_CONCEPT);
     this.atomicConcept = atomicConcept;
   }
   isAlwaysTrue() { return this.atomicConcept.isAlwaysFalse(); }
   isAlwaysFalse() { return this.atomicConcept.isAlwaysTrue(); }
-  getNegation() { return this.atomicConcept; }
-  toString() { return `not(${this.atomicConcept})`; }
+  override getNegation(): AtomicConcept { return this.atomicConcept; }
+  override toString() { return `not(${this.atomicConcept})`; }
 }
 
 // ===========================================================================
@@ -111,34 +128,37 @@ class AtomicNegationConcept extends DLPredicate {
  * A concrete data range: a datatype IRI (e.g. xsd:integer). rdfs:Literal is the
  * "always true" data range.
  */
-class LiteralDataRange extends DLPredicate {
-  constructor(iri) {
+export class LiteralDataRange extends DLPredicate<typeof PREDICATE_KIND.LITERAL_DATA_RANGE> {
+  readonly iri: string;
+  constructor(iri: string) {
     super(PREDICATE_KIND.LITERAL_DATA_RANGE);
     this.iri = iri;
   }
   isAlwaysTrue() { return this.iri === IRI_LITERAL; }
   isAlwaysFalse() { return false; }
-  getNegation() { return internAtomicNegationDataRange(this); }
-  toString() { return this.iri; }
+  override getNegation(): AtomicNegationDataRange { return internAtomicNegationDataRange(this); }
+  override toString() { return this.iri; }
 }
 
 /** ¬DR — negation of an atomic data range. */
-class AtomicNegationDataRange extends DLPredicate {
-  constructor(dataRange) {
+export class AtomicNegationDataRange extends DLPredicate<typeof PREDICATE_KIND.ATOMIC_NEGATION_DATA_RANGE> {
+  readonly dataRange: PositiveDataRange;
+  constructor(dataRange: PositiveDataRange) {
     super(PREDICATE_KIND.ATOMIC_NEGATION_DATA_RANGE);
     this.dataRange = dataRange;
   }
   isAlwaysTrue() { return this.dataRange.isAlwaysFalse(); }
   isAlwaysFalse() { return this.dataRange.isAlwaysTrue(); }
-  getNegation() { return this.dataRange; }
+  override getNegation(): PositiveDataRange { return this.dataRange; }
   /** HermiT's `isNegatedInternalDatatype()`. */
   isNegatedInternalDatatype() { return this.dataRange instanceof InternalDatatype; }
-  toString() { return `not(${this.dataRange})`; }
+  override toString() { return `not(${this.dataRange})`; }
 }
 
 /** A datatype with facet restrictions, e.g. xsd:integer[minInclusive 0]. */
-class DatatypeRestriction extends DLPredicate {
-  constructor(datatypeIRI, facets) {
+export class DatatypeRestriction extends DLPredicate<typeof PREDICATE_KIND.DATATYPE_RESTRICTION> {
+  readonly datatypeIRI: string; readonly facets: readonly FacetRestriction[];
+  constructor(datatypeIRI: string, facets?: readonly FacetRestriction[] | null) {
     super(PREDICATE_KIND.DATATYPE_RESTRICTION);
     this.datatypeIRI = datatypeIRI;
     // facets: array of { facetIRI, lexicalValue, datatypeIRI }
@@ -146,35 +166,37 @@ class DatatypeRestriction extends DLPredicate {
   }
   isAlwaysTrue() { return false; }
   isAlwaysFalse() { return false; }
-  getNegation() { return internAtomicNegationDataRange(this); }
-  toString() {
+  override getNegation(): AtomicNegationDataRange { return internAtomicNegationDataRange(this); }
+  override toString() {
     const fr = this.facets.map(f => `${f.facetIRI} "${f.lexicalValue}"`).join(' ');
     return `${this.datatypeIRI}[${fr}]`;
   }
 }
 
 /** An internal datatype introduced by normalisation (fresh name for a data range). */
-class InternalDatatype extends DLPredicate {
-  constructor(iri) {
+export class InternalDatatype extends DLPredicate<typeof PREDICATE_KIND.INTERNAL_DATATYPE> {
+  readonly iri: string;
+  constructor(iri: string) {
     super(PREDICATE_KIND.INTERNAL_DATATYPE);
     this.iri = iri;
   }
   isAlwaysTrue() { return false; }
   isAlwaysFalse() { return false; }
-  getNegation() { return internAtomicNegationDataRange(this); }
-  toString() { return this.iri; }
+  override getNegation(): AtomicNegationDataRange { return internAtomicNegationDataRange(this); }
+  override toString() { return this.iri; }
 }
 
 /** A oneOf enumeration of constants: { "a", "b", 3 }. */
-class ConstantEnumeration extends DLPredicate {
-  constructor(constants) {
+export class ConstantEnumeration extends DLPredicate<typeof PREDICATE_KIND.CONSTANT_ENUMERATION> {
+  readonly constants: readonly Constant[];
+  constructor(constants?: readonly Constant[] | null) {
     super(PREDICATE_KIND.CONSTANT_ENUMERATION);
     this.constants = constants || []; // Constant[]
   }
   isAlwaysTrue() { return false; }
   isAlwaysFalse() { return this.constants.length === 0; }
-  getNegation() { return internAtomicNegationDataRange(this); }
-  toString() { return `{${this.constants.map(String).join(', ')}}`; }
+  override getNegation(): AtomicNegationDataRange { return internAtomicNegationDataRange(this); }
+  override toString() { return `{${this.constants.map(String).join(', ')}}`; }
 }
 
 // ===========================================================================
@@ -182,8 +204,9 @@ class ConstantEnumeration extends DLPredicate {
 // ===========================================================================
 
 /** ≥ n R.toConcept over an object role. */
-class AtLeastConcept extends DLPredicate {
-  constructor(number, onRole, toConcept) {
+export class AtLeastConcept extends DLPredicate<typeof PREDICATE_KIND.AT_LEAST_CONCEPT> {
+  readonly number: number; readonly onRole: Role; readonly toConcept: LiteralConcept;
+  constructor(number: number, onRole: Role, toConcept: LiteralConcept) {
     super(PREDICATE_KIND.AT_LEAST_CONCEPT);
     this.number = number;
     this.onRole = onRole;       // Role
@@ -193,12 +216,13 @@ class AtLeastConcept extends DLPredicate {
     return this.number > 0 && (this.onRole.isAlwaysFalse() || this.toConcept.isAlwaysFalse());
   }
   isAlwaysTrue() { return this.number === 0; }
-  toString() { return `atLeast(${this.number} ${this.onRole} ${this.toConcept})`; }
+  override toString() { return `atLeast(${this.number} ${this.onRole} ${this.toConcept})`; }
 }
 
 /** ≥ n R.dataRange over a data role. */
-class AtLeastDataRange extends DLPredicate {
-  constructor(number, onRole, toDataRange) {
+export class AtLeastDataRange extends DLPredicate<typeof PREDICATE_KIND.AT_LEAST_DATA_RANGE> {
+  readonly number: number; readonly onRole: AtomicRole; readonly toDataRange: DataRange;
+  constructor(number: number, onRole: AtomicRole, toDataRange: DataRange) {
     super(PREDICATE_KIND.AT_LEAST_DATA_RANGE);
     this.number = number;
     this.onRole = onRole;           // AtomicRole (data property)
@@ -208,7 +232,7 @@ class AtLeastDataRange extends DLPredicate {
     return this.number > 0 && (this.onRole.isAlwaysFalse() || this.toDataRange.isAlwaysFalse());
   }
   isAlwaysTrue() { return this.number === 0; }
-  toString() { return `atLeast(${this.number} ${this.onRole} ${this.toDataRange})`; }
+  override toString() { return `atLeast(${this.number} ${this.onRole} ${this.toDataRange})`; }
 }
 
 // ===========================================================================
@@ -216,13 +240,14 @@ class AtLeastDataRange extends DLPredicate {
 // ===========================================================================
 
 /** A named object or data property. */
-class AtomicRole extends DLPredicate {
-  constructor(iri, isData) {
+export class AtomicRole extends DLPredicate<typeof PREDICATE_KIND.ATOMIC_ROLE> {
+  readonly iri: string; readonly isData: boolean;
+  constructor(iri: string, isData?: boolean) {
     super(PREDICATE_KIND.ATOMIC_ROLE);
     this.iri = iri;
     this.isData = !!isData;
   }
-  getArity() { return 2; }
+  override getArity() { return 2; }
   isAlwaysTrue() {
     return this.iri === IRI_TOP_OBJECT_PROPERTY || this.iri === IRI_TOP_DATA_PROPERTY;
   }
@@ -249,37 +274,39 @@ class AtomicRole extends DLPredicate {
    * equivalent. The DATA roles are deliberately not special-cased, matching
    * HermiT — OWL 2 has no inverse data properties, so the case never arises.
    */
-  getInverse() {
+  getInverse(): Role {
     if (this.iri === IRI_TOP_OBJECT_PROPERTY || this.iri === IRI_BOTTOM_OBJECT_PROPERTY) return this;
     return internInverseRole(this);
   }
-  toString() { return this.iri; }
+  override toString() { return this.iri; }
 }
 
 /** R⁻ — the inverse of a role. inv(R)(Y,X) ≡ R(X,Y). */
-class InverseRole extends DLPredicate {
-  constructor(inverseRole) {
+export class InverseRole extends DLPredicate<typeof PREDICATE_KIND.INVERSE_ROLE> {
+  readonly inverseRole: AtomicRole;
+  constructor(inverseRole: AtomicRole) {
     super(PREDICATE_KIND.INVERSE_ROLE);
     this.inverseRole = inverseRole; // the role this is the inverse of
   }
-  getArity() { return 2; }
+  override getArity() { return 2; }
   isAlwaysTrue() { return this.inverseRole.isAlwaysTrue(); }
   isAlwaysFalse() { return this.inverseRole.isAlwaysFalse(); }
   /** (R⁻)⁻ = R. */
-  getInverse() { return this.inverseRole; }
-  toString() { return `inv(${this.inverseRole})`; }
+  getInverse(): AtomicRole { return this.inverseRole; }
+  override toString() { return `inv(${this.inverseRole})`; }
 }
 
 /** ¬R — negation of a role (used in disjoint-properties axioms). */
-class NegatedAtomicRole extends DLPredicate {
-  constructor(atomicRole) {
+export class NegatedAtomicRole extends DLPredicate<typeof PREDICATE_KIND.NEGATED_ATOMIC_ROLE> {
+  readonly atomicRole: AtomicRole;
+  constructor(atomicRole: AtomicRole) {
     super(PREDICATE_KIND.NEGATED_ATOMIC_ROLE);
     this.atomicRole = atomicRole;
   }
-  getArity() { return 2; }
+  override getArity() { return 2; }
   isAlwaysTrue() { return this.atomicRole.isAlwaysFalse(); }
   isAlwaysFalse() { return this.atomicRole.isAlwaysTrue(); }
-  toString() { return `not(${this.atomicRole})`; }
+  override toString() { return `not(${this.atomicRole})`; }
 }
 
 // ===========================================================================
@@ -287,17 +314,17 @@ class NegatedAtomicRole extends DLPredicate {
 // ===========================================================================
 
 /** ≈ — the built-in equality predicate. */
-class Equality extends DLPredicate {
+export class Equality extends DLPredicate<typeof PREDICATE_KIND.EQUALITY> {
   constructor() { super(PREDICATE_KIND.EQUALITY); }
-  getArity() { return 2; }
-  toString() { return '='; }
+  override getArity() { return 2; }
+  override toString() { return '='; }
 }
 
 /** ≉ — the built-in inequality predicate. */
-class Inequality extends DLPredicate {
+export class Inequality extends DLPredicate<typeof PREDICATE_KIND.INEQUALITY> {
   constructor() { super(PREDICATE_KIND.INEQUALITY); }
-  getArity() { return 2; }
-  toString() { return '!='; }
+  override getArity() { return 2; }
+  override toString() { return '!='; }
 }
 
 /**
@@ -305,41 +332,44 @@ class Inequality extends DLPredicate {
  * that produced it. Drives the merge step for ≤ n R.C restrictions. Arity 3:
  * (y_i, y_j, X).
  */
-class AnnotatedEquality extends DLPredicate {
-  constructor(cardinality, onRole, toConcept) {
+export class AnnotatedEquality extends DLPredicate<typeof PREDICATE_KIND.ANNOTATED_EQUALITY> {
+  readonly cardinality: number; readonly onRole: Role; readonly toConcept: LiteralConcept;
+  constructor(cardinality: number, onRole: Role, toConcept: LiteralConcept) {
     super(PREDICATE_KIND.ANNOTATED_EQUALITY);
     this.cardinality = cardinality;
     this.onRole = onRole;
     this.toConcept = toConcept;
   }
-  getArity() { return 3; }
-  toString() { return `=[${this.cardinality} ${this.onRole} ${this.toConcept}]`; }
+  override getArity() { return 3; }
+  override toString() { return `=[${this.cardinality} ${this.onRole} ${this.toConcept}]`; }
 }
 
 /** Node-ID ordering used when translating at-most restrictions. Arity 2. */
-class NodeIDLessEqualThan extends DLPredicate {
+export class NodeIDLessEqualThan extends DLPredicate<typeof PREDICATE_KIND.NODE_ID_LESS_EQUAL_THAN> {
   constructor() { super(PREDICATE_KIND.NODE_ID_LESS_EQUAL_THAN); }
-  getArity() { return 2; }
-  toString() { return '<='; }
+  override getArity() { return 2; }
+  override toString() { return '<='; }
 }
 
 /** "All argument node IDs strictly ascending or all equal". Variable arity. */
-class NodeIDsAscendingOrEqual extends DLPredicate {
-  constructor(arity) {
+export class NodeIDsAscendingOrEqual extends DLPredicate<typeof PREDICATE_KIND.NODE_IDS_ASCENDING_OR_EQUAL> {
+  readonly _arity: number;
+  constructor(arity: number) {
     super(PREDICATE_KIND.NODE_IDS_ASCENDING_OR_EQUAL);
     this._arity = arity;
   }
-  getArity() { return this._arity; }
-  toString() { return 'ascendingOrEqual'; }
+  override getArity() { return this._arity; }
+  override toString() { return 'ascendingOrEqual'; }
 }
 
 // ===========================================================================
 // Interning managers — one per predicate type.
 // ===========================================================================
 
-function makeInterner(keyFn, ctor) {
-  const map = new Map();
-  return function intern(...args) {
+// The key callback defines the input tuple, including optional arguments.
+function makeInterner<Args extends unknown[], Key, Value>(keyFn: (...args: Args) => Key, ctor: (...args: NoInfer<Args>) => Value): (...args: Args) => Value {
+  const map = new Map<Key, Value>();
+  return function intern(...args: Args): Value {
     const key = keyFn(...args);
     let v = map.get(key);
     if (!v) {
@@ -350,160 +380,94 @@ function makeInterner(keyFn, ctor) {
   };
 }
 
-const internAtomicConcept = makeInterner(
-  (iri) => iri,
+export const internAtomicConcept = makeInterner(
+  (iri: string) => iri,
   (iri) => new AtomicConcept(iri)
 );
 
-const internAtomicNegationConcept = makeInterner(
-  (c) => c.iri,
+export const internAtomicNegationConcept = makeInterner(
+  (c: AtomicConcept) => c.iri,
   (c) => new AtomicNegationConcept(c)
 );
 
-const internLiteralDataRange = makeInterner(
-  (iri) => iri,
+export const internLiteralDataRange = makeInterner(
+  (iri: string) => iri,
   (iri) => new LiteralDataRange(iri)
 );
 
-const internAtomicNegationDataRange = makeInterner(
-  (dr) => dr.iri || dr.toString(),
+export const internAtomicNegationDataRange = makeInterner(
+  (dr: PositiveDataRange) => ('iri' in dr && dr.iri) || dr.toString(),
   (dr) => new AtomicNegationDataRange(dr)
 );
 
-const internDatatypeRestriction = makeInterner(
-  (iri, facets) => iri + '|' + (facets || []).map(f => `${f.facetIRI}:${f.lexicalValue}`).join(','),
-  (iri, facets) => new DatatypeRestriction(iri, facets)
+export const internDatatypeRestriction = makeInterner(
+  (iri: string, facets?: readonly FacetRestriction[] | null) => iri + '|' + (facets || []).map(f => `${f.facetIRI}:${f.lexicalValue}`).join(','),
+  (iri: string, facets?: readonly FacetRestriction[] | null) => new DatatypeRestriction(iri, facets)
 );
 
-const internInternalDatatype = makeInterner(
-  (iri) => iri,
+export const internInternalDatatype = makeInterner(
+  (iri: string) => iri,
   (iri) => new InternalDatatype(iri)
 );
 
-const internConstantEnumeration = makeInterner(
-  (constants) => constants.map(c => c.toString()).join(','),
+export const internConstantEnumeration = makeInterner(
+  (constants: readonly Constant[]) => constants.map(c => c.toString()).join(','),
   (constants) => new ConstantEnumeration(constants)
 );
 
-const internAtomicRole = makeInterner(
-  (iri, isData) => iri + '|' + (isData ? 'D' : 'O'),
-  (iri, isData) => new AtomicRole(iri, isData)
+export const internAtomicRole = makeInterner(
+  (iri: string, isData?: boolean) => iri + '|' + (isData ? 'D' : 'O'),
+  (iri: string, isData?: boolean) => new AtomicRole(iri, isData)
 );
 
-const internInverseRole = makeInterner(
-  (r) => 'inv|' + r.toString(),
+export const internInverseRole = makeInterner(
+  (r: AtomicRole) => 'inv|' + r.toString(),
   (r) => new InverseRole(r)
 );
 
-const internNegatedAtomicRole = makeInterner(
-  (r) => 'not|' + r.toString(),
+export const internNegatedAtomicRole = makeInterner(
+  (r: AtomicRole) => 'not|' + r.toString(),
   (r) => new NegatedAtomicRole(r)
 );
 
-const internAtLeastConcept = makeInterner(
-  (n, role, concept) => `${n}|${role.toString()}|${concept.toString()}`,
+export const internAtLeastConcept = makeInterner(
+  (n: number, role: Role, concept: LiteralConcept) => `${n}|${role.toString()}|${concept.toString()}`,
   (n, role, concept) => new AtLeastConcept(n, role, concept)
 );
 
-const internAtLeastDataRange = makeInterner(
-  (n, role, dr) => `${n}|${role.toString()}|${dr.toString()}`,
+export const internAtLeastDataRange = makeInterner(
+  (n: number, role: AtomicRole, dr: DataRange) => `${n}|${role.toString()}|${dr.toString()}`,
   (n, role, dr) => new AtLeastDataRange(n, role, dr)
 );
 
-const internAnnotatedEquality = makeInterner(
-  (card, role, concept) => `${card}|${role.toString()}|${concept.toString()}`,
+export const internAnnotatedEquality = makeInterner(
+  (card: number, role: Role, concept: LiteralConcept) => `${card}|${role.toString()}|${concept.toString()}`,
   (card, role, concept) => new AnnotatedEquality(card, role, concept)
 );
 
-const internNodeIDsAscendingOrEqual = makeInterner(
-  (arity) => arity,
+export const internNodeIDsAscendingOrEqual = makeInterner(
+  (arity: number) => arity,
   (arity) => new NodeIDsAscendingOrEqual(arity)
 );
 
 // Singletons.
-const EQUALITY = new Equality();
-const INEQUALITY = new Inequality();
-const NODE_ID_LESS_EQUAL_THAN = new NodeIDLessEqualThan();
+export const EQUALITY = new Equality();
+export const INEQUALITY = new Inequality();
+export const NODE_ID_LESS_EQUAL_THAN = new NodeIDLessEqualThan();
 
 // Distinguished atomic concepts / roles.
-const THING = internAtomicConcept(IRI_THING);
-const NOTHING = internAtomicConcept(IRI_NOTHING);
+export const THING = internAtomicConcept(IRI_THING);
+export const NOTHING = internAtomicConcept(IRI_NOTHING);
 /** internal:nam#Named — asserted on every named individual (nominal handling). */
-const INTERNAL_NAMED = internAtomicConcept('internal:nam#Named');
-const LITERAL = internLiteralDataRange(IRI_LITERAL);
+export const INTERNAL_NAMED = internAtomicConcept('internal:nam#Named');
+export const LITERAL = internLiteralDataRange(IRI_LITERAL);
 /**
  * rdfs:Literal as an *internal* datatype. HermiT uses this (not
  * LiteralDataRange) for the "always true" data range on concrete nodes, so
  * containsDataRangeAssertion can short-circuit on it.
  */
-const RDFS_LITERAL = internInternalDatatype(IRI_LITERAL);
-const TOP_OBJECT_ROLE = internAtomicRole(IRI_TOP_OBJECT_PROPERTY, false);
-const BOTTOM_OBJECT_ROLE = internAtomicRole(IRI_BOTTOM_OBJECT_PROPERTY, false);
-const TOP_DATA_ROLE = internAtomicRole(IRI_TOP_DATA_PROPERTY, true);
-const BOTTOM_DATA_ROLE = internAtomicRole(IRI_BOTTOM_DATA_PROPERTY, true);
-
-module.exports = {
-  PREDICATE_KIND,
-  DLPredicate,
-  // concepts
-  AtomicConcept,
-  AtomicNegationConcept,
-  AtLeastConcept,
-  AtLeastDataRange,
-  // data ranges
-  LiteralDataRange,
-  AtomicNegationDataRange,
-  DatatypeRestriction,
-  InternalDatatype,
-  ConstantEnumeration,
-  // roles
-  AtomicRole,
-  InverseRole,
-  NegatedAtomicRole,
-  // equality / ordering
-  Equality,
-  Inequality,
-  AnnotatedEquality,
-  NodeIDLessEqualThan,
-  NodeIDsAscendingOrEqual,
-  // interners
-  internAtomicConcept,
-  internAtomicNegationConcept,
-  internLiteralDataRange,
-  internAtomicNegationDataRange,
-  internDatatypeRestriction,
-  internInternalDatatype,
-  internConstantEnumeration,
-  internAtomicRole,
-  internInverseRole,
-  internNegatedAtomicRole,
-  internAtLeastConcept,
-  internAtLeastDataRange,
-  internAnnotatedEquality,
-  internNodeIDsAscendingOrEqual,
-  // singletons & distinguished
-  EQUALITY,
-  INEQUALITY,
-  NODE_ID_LESS_EQUAL_THAN,
-  THING,
-  NOTHING,
-  INTERNAL_NAMED,
-  LITERAL,
-  RDFS_LITERAL,
-  TOP_OBJECT_ROLE,
-  BOTTOM_OBJECT_ROLE,
-  TOP_DATA_ROLE,
-  BOTTOM_DATA_ROLE,
-  // IRI constants
-  IRI_THING,
-  IRI_NOTHING,
-  IRI_LITERAL,
-  IRI_TOP_OBJECT_PROPERTY,
-  IRI_BOTTOM_OBJECT_PROPERTY,
-  IRI_TOP_DATA_PROPERTY,
-  IRI_BOTTOM_DATA_PROPERTY,
-  OWL,
-  RDF,
-  RDFS,
-  XSD
-};
+export const RDFS_LITERAL = internInternalDatatype(IRI_LITERAL);
+export const TOP_OBJECT_ROLE = internAtomicRole(IRI_TOP_OBJECT_PROPERTY, false);
+export const BOTTOM_OBJECT_ROLE = internAtomicRole(IRI_BOTTOM_OBJECT_PROPERTY, false);
+export const TOP_DATA_ROLE = internAtomicRole(IRI_TOP_DATA_PROPERTY, true);
+export const BOTTOM_DATA_ROLE = internAtomicRole(IRI_BOTTOM_DATA_PROPERTY, true);

@@ -1,7 +1,5 @@
-'use strict';
-
 // ---------------------------------------------------------------------------
-// model/DLClause.js — the rule form the whole calculus runs on.
+// model/DLClause.mts — the rule form the whole calculus runs on.
 //
 // Mirrors org.semanticweb.HermiT.model.DLClause:
 //
@@ -15,48 +13,34 @@
 // the body; unsafe head variables get a guarding body atom (Thing / Literal).
 // ---------------------------------------------------------------------------
 
-const { Variable, TERM_KIND, createVariable } = require('./Term');
-const {
-  AtomicConcept,
-  AtomicRole,
-  AnnotatedEquality,
-  AtLeastConcept,
-  AtLeastDataRange,
-  LiteralDataRange,
-  AtomicNegationDataRange,
-  DatatypeRestriction,
-  InternalDatatype,
-  ConstantEnumeration,
-  Equality,
-  NodeIDLessEqualThan,
-  NodeIDsAscendingOrEqual,
-  THING,
-  LITERAL
-} = require('./DLPredicate');
-const { createAtom } = require('./Atom');
+import {TERM_KIND, createVariable} from './Term.mjs';
+import type {Variable} from './Term.mjs';
+import {AtomicConcept, AtomicRole, AnnotatedEquality, LiteralDataRange, AtomicNegationDataRange,
+  DatatypeRestriction, InternalDatatype, ConstantEnumeration} from './DLPredicate.mjs';
+import type {Predicate, DataRange} from './DLPredicate.mjs';
+import {createAtom} from './Atom.mjs';
+import type {Atom} from './Atom.mjs';
 
-class DLClause {
-  /**
-   * @param {Atom[]} headAtoms  disjunction
-   * @param {Atom[]} bodyAtoms  conjunction
-   */
-  constructor(headAtoms, bodyAtoms) {
+export class DLClause {
+  readonly headAtoms: readonly Atom[];
+  readonly bodyAtoms: readonly Atom[];
+  constructor(headAtoms: readonly Atom[], bodyAtoms: readonly Atom[]) {
     this.headAtoms = headAtoms;
     this.bodyAtoms = bodyAtoms;
   }
 
   getHeadLength() { return this.headAtoms.length; }
   getBodyLength() { return this.bodyAtoms.length; }
-  getHeadAtom(i) { return this.headAtoms[i]; }
-  getBodyAtom(i) { return this.bodyAtoms[i]; }
+  getHeadAtom(i: number) { return this.headAtoms[i]; }
+  getBodyAtom(i: number) { return this.bodyAtoms[i]; }
 
   /**
    * DL-safety: add a guarding body atom for every head variable that does not
    * occur in the body. `safeMakingPredicate` is AtomicConcept(owl:Thing) for
    * object-side clauses and LiteralDataRange(rdfs:Literal) for data-side ones.
    */
-  getSafeVersion(safeMakingPredicate) {
-    const unsafe = new Set();
+  getSafeVersion(safeMakingPredicate: AtomicConcept | LiteralDataRange): DLClause {
+    const unsafe = new Set<Variable>();
     for (const atom of this.headAtoms) {
       for (let i = 0; i < atom.getArity(); i++) {
         const v = atom.getArgumentVariable(i);
@@ -81,15 +65,16 @@ class DLClause {
   // ---- recognisers (used by classification & the tableau) -------------------
 
   /** A(X) → B(X) — the cheap "told subsumer" form. */
+  // Exact array-length and atom-arity checks justify the bounded index assertions below.
   isAtomicConceptInclusion() {
     if (this.bodyAtoms.length === 1 && this.headAtoms.length === 1) {
-      const body = this.bodyAtoms[0];
-      const head = this.headAtoms[0];
+      const body = this.bodyAtoms[0]!;
+      const head = this.headAtoms[0]!;
       if (body.getArity() === 1 && head.getArity() === 1
         && body.dlPredicate instanceof AtomicConcept
         && head.dlPredicate instanceof AtomicConcept) {
         const arg = body.getArgument(0);
-        return arg.kind === TERM_KIND.VARIABLE && arg === head.getArgument(0);
+        return arg!.kind === TERM_KIND.VARIABLE && arg === head.getArgument(0);
       }
     }
     return false;
@@ -98,13 +83,13 @@ class DLClause {
   /** R(X,Y) → S(X,Y). */
   isAtomicRoleInclusion() {
     if (this.bodyAtoms.length === 1 && this.headAtoms.length === 1) {
-      const body = this.bodyAtoms[0];
-      const head = this.headAtoms[0];
+      const body = this.bodyAtoms[0]!;
+      const head = this.headAtoms[0]!;
       if (body.getArity() === 2 && head.getArity() === 2
         && body.dlPredicate instanceof AtomicRole
         && head.dlPredicate instanceof AtomicRole) {
         const a0 = body.getArgument(0), a1 = body.getArgument(1);
-        return a0.kind === TERM_KIND.VARIABLE && a1.kind === TERM_KIND.VARIABLE
+        return a0!.kind === TERM_KIND.VARIABLE && a1!.kind === TERM_KIND.VARIABLE
           && a0 !== a1
           && a0 === head.getArgument(0) && a1 === head.getArgument(1);
       }
@@ -115,13 +100,13 @@ class DLClause {
   /** R(X,Y) → S(Y,X). */
   isAtomicRoleInverseInclusion() {
     if (this.bodyAtoms.length === 1 && this.headAtoms.length === 1) {
-      const body = this.bodyAtoms[0];
-      const head = this.headAtoms[0];
+      const body = this.bodyAtoms[0]!;
+      const head = this.headAtoms[0]!;
       if (body.getArity() === 2 && head.getArity() === 2
         && body.dlPredicate instanceof AtomicRole
         && head.dlPredicate instanceof AtomicRole) {
         const a0 = body.getArgument(0), a1 = body.getArgument(1);
-        return a0.kind === TERM_KIND.VARIABLE && a1.kind === TERM_KIND.VARIABLE
+        return a0!.kind === TERM_KIND.VARIABLE && a1!.kind === TERM_KIND.VARIABLE
           && a0 !== a1
           && a0 === head.getArgument(1) && a1 === head.getArgument(0);
       }
@@ -139,20 +124,20 @@ class DLClause {
     return this._isCardinalityAxiom(1);
   }
 
-  _isCardinalityAxiom(sharedArgIndex) {
+  _isCardinalityAxiom(sharedArgIndex: number) {
     if (this.bodyAtoms.length !== 2 || this.headAtoms.length !== 1) return false;
-    const role = this.bodyAtoms[0].dlPredicate;
+    const role = this.bodyAtoms[0]!.dlPredicate;
     if (!(role instanceof AtomicRole)) return false;
-    if (this.bodyAtoms[1].dlPredicate !== role) return false;
-    if (!(this.headAtoms[0].dlPredicate instanceof AnnotatedEquality)) return false;
-    const x1 = this.bodyAtoms[0].getArgumentVariable(sharedArgIndex);
-    const x2 = this.bodyAtoms[1].getArgumentVariable(sharedArgIndex);
+    if (this.bodyAtoms[1]!.dlPredicate !== role) return false;
+    if (!(this.headAtoms[0]!.dlPredicate instanceof AnnotatedEquality)) return false;
+    const x1 = this.bodyAtoms[0]!.getArgumentVariable(sharedArgIndex);
+    const x2 = this.bodyAtoms[1]!.getArgumentVariable(sharedArgIndex);
     if (!x1 || x1 !== x2) return false;
     const other = 1 - sharedArgIndex;
-    const y1 = this.bodyAtoms[0].getArgumentVariable(other);
-    const y2 = this.bodyAtoms[1].getArgumentVariable(other);
-    const h1 = this.headAtoms[0].getArgumentVariable(0);
-    const h2 = this.headAtoms[0].getArgumentVariable(1);
+    const y1 = this.bodyAtoms[0]!.getArgumentVariable(other);
+    const y2 = this.bodyAtoms[1]!.getArgumentVariable(other);
+    const h1 = this.headAtoms[0]!.getArgumentVariable(0);
+    const h2 = this.headAtoms[0]!.getArgumentVariable(1);
     return y1 && y2 && y1 !== y2 && h1 && h2
       && ((y1 === h1 && y2 === h2) || (y1 === h2 && y2 === h1));
   }
@@ -172,7 +157,7 @@ class DLClause {
   }
 }
 
-function isDataRangePredicate(p) {
+export function isDataRangePredicate(p: Predicate): p is DataRange {
   return p instanceof LiteralDataRange
     || p instanceof AtomicNegationDataRange
     || p instanceof DatatypeRestriction
@@ -182,14 +167,14 @@ function isDataRangePredicate(p) {
 
 // ---- interning --------------------------------------------------------------
 
-const _clauses = new Map();
+const _clauses = new Map<string, DLClause>();
 
-function clauseKey(headAtoms, bodyAtoms) {
+function clauseKey(headAtoms: readonly Atom[], bodyAtoms: readonly Atom[]): string {
   return `${headAtoms.map(a => a.toString()).join('v')}:-${bodyAtoms.map(a => a.toString()).join('^')}`;
 }
 
 /** Interned DLClause factory (mirrors DLClause.create). */
-function createDLClause(headAtoms, bodyAtoms) {
+export function createDLClause(headAtoms: readonly Atom[], bodyAtoms: readonly Atom[]): DLClause {
   const key = clauseKey(headAtoms, bodyAtoms);
   let c = _clauses.get(key);
   if (!c) {
@@ -198,5 +183,3 @@ function createDLClause(headAtoms, bodyAtoms) {
   }
   return c;
 }
-
-module.exports = { DLClause, createDLClause, isDataRangePredicate };

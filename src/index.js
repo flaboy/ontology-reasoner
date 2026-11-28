@@ -30,10 +30,10 @@ const Reasoner = require('./reasoner/Reasoner');
 const { Node, NodeSet } = require('./reasoner/Node');
 const { EntailmentChecker } = require('./reasoner/EntailmentChecker');
 const Configuration = require('./Configuration');
-const { Prefixes } = require('./Prefixes');
+const { Prefixes } = require('../lib/Prefixes.mjs');
 const E = require('./owl/OWLExpressions');
-const P = require('./model/DLPredicate');
-const { DLOntology } = require('./model/DLOntology');
+const P = require('../lib/model/DLPredicate.mjs');
+const { DLOntology } = require('../lib/model/DLOntology.mjs');
 const { OWLClausification } = require('./structural/OWLClausification');
 const {
   ReducedABoxOnlyClausification,
@@ -48,7 +48,7 @@ const {
   CollectingQueryResultCollector
 } = require('./datalog/ConjunctiveQuery');
 const { buildQuerySpec, toAtom, toTerm, querySpecToString } = require('./datalog/QuerySpec');
-const { createAtom } = require('./model/Atom');
+const { createAtom } = require('../lib/model/Atom.mjs');
 const {
   Term,
   Variable,
@@ -57,7 +57,7 @@ const {
   createVariable,
   createIndividual,
   createConstant
-} = require('./model/Term');
+} = require('../lib/model/Term.mjs');
 const { TableauMonitorAdapter } = require('./monitor/TableauMonitorAdapter');
 const { CountingMonitor } = require('./monitor/CountingMonitor');
 const { Timer } = require('./monitor/Timer');

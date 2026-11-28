@@ -73,15 +73,15 @@
 // ---------------------------------------------------------------------------
 
 const E = require('../owl/OWLExpressions');
-const P = require('../model/DLPredicate');
-const { createAtom } = require('../model/Atom');
+const P = require('../../lib/model/DLPredicate.mjs');
+const { createAtom } = require('../../lib/model/Atom.mjs');
 const {
   Term,
   createVariable,
   createIndividual,
   createConstant,
   createAnonymousIndividual
-} = require('../model/Term');
+} = require('../../lib/model/Term.mjs');
 
 // ===========================================================================
 // Term coercion

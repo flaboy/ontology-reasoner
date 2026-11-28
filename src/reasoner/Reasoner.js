@@ -39,9 +39,9 @@
 // ---------------------------------------------------------------------------
 
 const E = require('../owl/OWLExpressions');
-const P = require('../model/DLPredicate');
-const { createAtom } = require('../model/Atom');
-const { createAnonymousIndividual, createIndividual, createAnonymousConstant } = require('../model/Term');
+const P = require('../../lib/model/DLPredicate.mjs');
+const { createAtom } = require('../../lib/model/Atom.mjs');
+const { createAnonymousIndividual, createIndividual, createAnonymousConstant } = require('../../lib/model/Term.mjs');
 const {
   Configuration,
   EXISTENTIAL_STRATEGY_TYPE,
@@ -50,7 +50,7 @@ const {
   INFERENCE_TYPE,
   TABLEAU_MONITOR_TYPE
 } = require('../Configuration');
-const { Prefixes } = require('../Prefixes');
+const { Prefixes } = require('../../lib/Prefixes.mjs');
 const { Tableau, InterruptFlag } = require('../tableau/Tableau');
 const { createBlockingStrategy } = require('../tableau/BlockingStrategy');
 const { CreationOrderStrategy, IndividualReuseStrategy } = require('../tableau/ExpansionStrategy');
@@ -72,7 +72,7 @@ const { DeterministicClassification } = require('../hierarchy/DeterministicClass
 const { QuasiOrderClassification } = require('../hierarchy/QuasiOrderClassification');
 const { QuasiOrderClassificationForRoles } = require('../hierarchy/QuasiOrderClassificationForRoles');
 const { OWLClausification } = require('../structural/OWLClausification');
-const { DLOntology } = require('../model/DLOntology');
+const { DLOntology } = require('../../lib/model/DLOntology.mjs');
 const {
   ReducedABoxOnlyClausification,
   INDIVIDUAL_AXIOM_TYPES,
