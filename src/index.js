@@ -34,7 +34,7 @@ const { Prefixes } = require('../lib/Prefixes.mjs');
 const E = require('../lib/owl/OWLExpressions.mjs');
 const P = require('../lib/model/DLPredicate.mjs');
 const { DLOntology } = require('../lib/model/DLOntology.mjs');
-const { OWLClausification } = require('./structural/OWLClausification');
+const { OWLClausification } = require('../lib/structural/OWLClausification.mjs');
 const {
   ReducedABoxOnlyClausification,
   INDIVIDUAL_AXIOM_TYPES,

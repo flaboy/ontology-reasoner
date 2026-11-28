@@ -37,9 +37,9 @@ export class DLClause {
   /**
    * DL-safety: add a guarding body atom for every head variable that does not
    * occur in the body. `safeMakingPredicate` is AtomicConcept(owl:Thing) for
-   * object-side clauses and LiteralDataRange(rdfs:Literal) for data-side ones.
+   * object-side clauses and the rdfs:Literal internal datatype (or a literal range) for data-side ones.
    */
-  getSafeVersion(safeMakingPredicate: AtomicConcept | LiteralDataRange): DLClause {
+  getSafeVersion(safeMakingPredicate: AtomicConcept | LiteralDataRange | InternalDatatype): DLClause {
     const unsafe = new Set<Variable>();
     for (const atom of this.headAtoms) {
       for (let i = 0; i < atom.getArity(); i++) {

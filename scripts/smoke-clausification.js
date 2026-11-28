@@ -6,7 +6,7 @@
 // ---------------------------------------------------------------------------
 
 const E = require('../lib/owl/OWLExpressions.mjs');
-const C = require('../src/structural/OWLClausification');
+const C = require('../lib/structural/OWLClausification.mjs');
 
 const EX = 'http://ex.org#';
 const c = (n) => E.owlClass(EX + n);

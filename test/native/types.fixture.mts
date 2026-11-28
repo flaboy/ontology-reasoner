@@ -132,3 +132,15 @@ const typedInclusions = new TypedInclusionManager(normalized);
 import {ComplexObjectPropertyInclusion as TypedComplexInclusion} from '../../lib/structural/OWLAxioms.mjs';
 const concreteChainSuperproperty: OWL.ObjectPropertyExpression = new TypedComplexInclusion([OWL.objectProperty('urn:chain:sub')], OWL.objectProperty('urn:chain:super')).superObjectProperty;
 typedInclusions.isComplex(concreteChainSuperproperty);
+
+import {DataRangeConverter as TypedDataRangeConverter, OWLClausification as TypedClausification, FactClausifier as TypedFactClausifier, getRole as typedGetRole, getRoleAtom as typedGetRoleAtom} from '../../lib/structural/OWLClausification.mjs';
+// @ts-expect-error negative type oracle: OWL classes are not data ranges
+ new TypedDataRangeConverter().convertDataRange(owlClass);
+// @ts-expect-error negative type oracle: data properties are not object roles
+ typedGetRole(OWL.dataProperty('urn:invalid:role'));
+// @ts-expect-error negative type oracle: atom arguments use model terms, not OWL individuals
+ typedGetRoleAtom(OWL.objectProperty('urn:valid:role'), OWL.namedIndividual('urn:invalid:term'), createVariable('X'));
+// @ts-expect-error negative type oracle: fact class expressions cannot be literals
+ new TypedFactClausifier(new TypedDataRangeConverter(), new Set(), new Set()).visit({axiomType: 'ClassAssertion', classExpression: OWL.literal(1), individual: OWL.namedIndividual('urn:a')});
+// @ts-expect-error negative type oracle: replacement index is numeric
+ new TypedClausification().preprocessAndClausify([], {firstReplacementIndex: 'invalid'});

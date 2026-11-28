@@ -7,7 +7,7 @@
 // ---------------------------------------------------------------------------
 
 const E = require('../lib/owl/OWLExpressions.mjs');
-const C = require('../src/structural/OWLClausification');
+const C = require('../lib/structural/OWLClausification.mjs');
 
 const EX = 'http://ex.org#';
 const XSD = 'http://www.w3.org/2001/XMLSchema#';

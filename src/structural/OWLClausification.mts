@@ -1,7 +1,6 @@
-'use strict';
 
 // ---------------------------------------------------------------------------
-// structural/OWLClausification.js
+// structural/OWLClausification.mts
 //
 // Port of org.semanticweb.HermiT.structural.OWLClausification.
 //
@@ -27,24 +26,46 @@
 // complex inclusion — see `clausifyComplexObjectPropertyInclusions`.
 // ---------------------------------------------------------------------------
 
-const E = require('../../lib/owl/OWLExpressions.mjs');
-
-const { OWLAxioms } = require('../../lib/structural/OWLAxioms.mjs');
-const { OWLNormalization, ontologyIRIOf } = require('../../lib/structural/OWLNormalization.mjs');
-const { BuiltInPropertyManager } = require('../../lib/structural/BuiltInPropertyManager.mjs');
-const { ObjectPropertyInclusionManager } = require('../../lib/structural/ObjectPropertyInclusionManager.mjs');
-const { OWLAxiomsExpressivity } = require('../../lib/structural/OWLAxiomsExpressivity.mjs');
-const { SWRLAtomType, isVariable, variableName, individualOf, literalOf } = require('../../lib/structural/RuleNormalizer.mjs');
-
-const { createAtom } = require('../../lib/model/Atom.mjs');
-const { createDLClause } = require('../../lib/model/DLClause.mjs');
-const { DLOntology } = require('../../lib/model/DLOntology.mjs');
-const {
-  createVariable, createIndividual, createAnonymousIndividual,
-  createConstant, createAnonymousConstant, X, Y: P_Y, Z: P_Z
-} = require('../../lib/model/Term.mjs');
-const P = require('../../lib/model/DLPredicate.mjs');
-const { groupOf, GROUP } = require('../datatypes/DatatypeReasoning');
+import * as E from '../owl/OWLExpressions.mjs';
+import type {ClassExpression, DataRange, LiteralInput, LiteralLike, IRIInput, OWLDatatype, OWLDataProperty, OWLObjectOneOf, OWLDataOneOf, OWLDatatypeRestriction, OWLObjectSomeValuesFrom, OWLObjectAllValuesFrom, OWLObjectCardinalityRestriction, OWLDataSomeValuesFrom, OWLDataAllValuesFrom, OWLDataCardinalityRestriction, ObjectPropertyExpression, ObjectPropertyReference, Individual as OWLIndividual, Axiom} from '../owl/OWLExpressions.mjs';
+import {OWLAxioms} from './OWLAxioms.mjs';
+import type {Fact, DisjunctiveRule, ComplexObjectPropertyInclusion} from './OWLAxioms.mjs';
+import {OWLNormalization, ontologyIRIOf} from './OWLNormalization.mjs';
+import {BuiltInPropertyManager} from './BuiltInPropertyManager.mjs';
+import {ObjectPropertyInclusionManager} from './ObjectPropertyInclusionManager.mjs';
+import {OWLAxiomsExpressivity} from './OWLAxiomsExpressivity.mjs';
+import {SWRLAtomType, isVariable, variableName} from './RuleNormalizer.mjs';
+import type {SWRLAtom, RuleArgument} from '../owl/SWRLModel.mjs';
+import {createAtom} from '../model/Atom.mjs';
+import type {Atom} from '../model/Atom.mjs';
+import {createDLClause} from '../model/DLClause.mjs';
+import type {DLClause} from '../model/DLClause.mjs';
+import {DLOntology} from '../model/DLOntology.mjs';
+import {createVariable, createIndividual, createAnonymousIndividual, createConstant, createAnonymousConstant, X, Y as P_Y, Z as P_Z} from '../model/Term.mjs';
+import type {Variable, Individual, Constant, ModelTerm} from '../model/Term.mjs';
+import * as P from '../model/DLPredicate.mjs';
+import {groupOf, GROUP} from '../datatypes/datatype-groups.mjs';
+import {hasExpressionType, expressionWithType} from './expression-kind.mjs';
+import type {OntologyInput, OntologyDocument, InputAxiom} from './normalization-model.mjs';
+export type ClausificationInput = OntologyInput | readonly OntologyDocument[];
+export interface ClausificationConfiguration {
+  readonly warningMonitor?: ((message: string) => void) | null | undefined;
+  readonly ignoreUnsupportedDatatypes?: boolean | undefined;
+}
+export interface DataRangeConverterOptions extends ClausificationConfiguration {
+  readonly definedDatatypeIRIs?: Set<string>;
+  readonly allUnknownDatatypeRestrictions?: Set<P.DatatypeRestriction>;
+}
+export interface ClausificationOptions {
+  readonly ontologyIRI?: string | null;
+  readonly firstReplacementIndex?: number;
+}
+export interface ClausificationResult {
+  readonly dlOntology: DLOntology;
+  readonly axioms: OWLAxioms;
+  readonly objectPropertyInclusionManager: ObjectPropertyInclusionManager;
+  readonly expressivity: OWLAxiomsExpressivity;
+}
 
 const T = E.ClassExpressionType;
 const AT = E.AxiomType;
@@ -53,7 +74,7 @@ const INTERNAL_DEFDATA_PREFIX = 'internal:defdata#';
 const INTERNAL_UNKNOWN_DATATYPE_PREFIX = 'internal:unknown-datatype#';
 const KB_IRI = 'urn:hermit:kb';
 
-function invalidNormalForm(what) {
+function invalidNormalForm(what: string) {
   return new Error(`Internal error: invalid normal form (${what}).`);
 }
 
@@ -65,12 +86,11 @@ function invalidNormalForm(what) {
  * A | ¬A  →  AtomicConcept(A) | AtomicNegationConcept(A).
  * Port of `getLiteralConcept`.
  */
-function getLiteralConcept(description) {
-  const t = E.exprType(description);
-  if (t === T.OWL_CLASS) return P.internAtomicConcept(E.iriString(description.iri || description.getIRI()));
-  if (t === T.OBJECT_COMPLEMENT_OF) {
+export function getLiteralConcept(description: ClassExpression): P.LiteralConcept {
+  if (hasExpressionType(description, T.OWL_CLASS)) return P.internAtomicConcept(E.iriString(description.iri || description.getIRI()));
+  if (hasExpressionType(description, T.OBJECT_COMPLEMENT_OF)) {
     const internal = E.operandOf(description);
-    if (E.exprType(internal) !== T.OWL_CLASS) throw invalidNormalForm('complement of non-class');
+    if (!hasExpressionType(internal, T.OWL_CLASS)) throw invalidNormalForm('complement of non-class');
     return P.internAtomicConcept(E.iriString(internal.iri || internal.getIRI())).getNegation();
   }
   throw invalidNormalForm(`getLiteralConcept(${description})`);
@@ -80,18 +100,18 @@ function getLiteralConcept(description) {
  * R  →  AtomicRole(R);  R⁻  →  InverseRole(AtomicRole(R)).
  * Port of `getRole`.
  */
-function getRole(objectPropertyExpression) {
+export function getRole(objectPropertyExpression: ObjectPropertyExpression): P.Role {
   if (!E.isAnonymousProperty(objectPropertyExpression)) {
     const named = E.namedPropertyOf(objectPropertyExpression);
-    return P.internAtomicRole(E.iriString(named.iri || named.getIRI()), false);
+    return P.internAtomicRole(roleIRI(named), false);
   }
   const internal = E.namedPropertyOf(objectPropertyExpression);
   if (!internal || E.isAnonymousProperty(internal)) throw invalidNormalForm('nested inverse role');
-  return P.internAtomicRole(E.iriString(internal.iri || internal.getIRI()), false).getInverse();
+  return P.internAtomicRole(roleIRI(internal), false).getInverse();
 }
 
 /** Port of `getAtomicRole` for data properties. */
-function getAtomicRole(dataPropertyExpression) {
+export function getAtomicRole(dataPropertyExpression: OWLDataProperty): P.AtomicRole {
   if (!E.isDataProperty(dataPropertyExpression)) {
     throw invalidNormalForm(`getAtomicRole(${dataPropertyExpression})`);
   }
@@ -105,40 +125,48 @@ function getAtomicRole(dataPropertyExpression) {
  * InverseRole therefore never reaches the extension tables.
  * Port of the OWLObjectPropertyExpression overload of `getRoleAtom`.
  */
-function getRoleAtom(objectProperty, first, second) {
+export function getRoleAtom(objectProperty: ObjectPropertyExpression, first: ModelTerm, second: ModelTerm): Atom {
   if (!E.isAnonymousProperty(objectProperty)) {
     const named = E.namedPropertyOf(objectProperty);
-    const role = P.internAtomicRole(E.iriString(named.iri || named.getIRI()), false);
+    const role = P.internAtomicRole(roleIRI(named), false);
     return createAtom(role, first, second);
   }
   const internal = E.namedPropertyOf(objectProperty);
   if (!internal) throw new Error('Internal error: unsupported type of object property!');
-  const role = P.internAtomicRole(E.iriString(internal.iri || internal.getIRI()), false);
+  const role = P.internAtomicRole(roleIRI(internal), false);
   return createAtom(role, second, first);
 }
 
 /** Port of the OWLDataPropertyExpression overload of `getRoleAtom`. */
-function getDataRoleAtom(dataProperty, first, second) {
+export function getDataRoleAtom(dataProperty: OWLDataProperty, first: ModelTerm, second: ModelTerm): Atom {
   return createAtom(getAtomicRole(dataProperty), first, second);
 }
 
 /** Port of `getIndividual`. */
-function getIndividual(individual) {
-  const isAnon = typeof individual.isAnonymous === 'function'
-    ? individual.isAnonymous()
-    : individual.nodeId !== undefined;
+export function getIndividual(individual: OWLIndividual & {getID?(): unknown}): Individual {
+  const nodeId = 'nodeId' in individual ? individual.nodeId : undefined;
+  const isAnon = typeof individual.isAnonymous === 'function' ? individual.isAnonymous() : nodeId !== undefined;
   if (isAnon) {
-    const id = individual.nodeId !== undefined
-      ? individual.nodeId
-      : String((individual.getID && individual.getID()) || individual);
+    const id = nodeId !== undefined ? nodeId : String((individual.getID && individual.getID()) || individual);
     return createAnonymousIndividual(id);
   }
-  return createIndividual(entityIRI(individual));
+  return createIndividual(individualIRI(individual));
 }
 
-/** The IRI string of an OWL entity (`.iri` first, `getIRI()` as a fallback). */
-function entityIRI(entity) {
-  return E.iriString(entity.iri !== undefined ? entity.iri : entity.getIRI());
+/** Preserve field-before-getter identity when both are supplied. */
+interface EntityIdentity {readonly iri?: IRIInput; getIRI?(): IRIInput}
+function entityIRI(entity: EntityIdentity): string {
+  if (entity.iri !== undefined) return E.iriString(entity.iri);
+  if (entity.getIRI) return E.iriString(entity.getIRI());
+  throw invalidNormalForm('entity IRI');
+}
+function individualIRI(individual: OWLIndividual & EntityIdentity): string {
+  return entityIRI(individual);
+}
+function roleIRI(property: ObjectPropertyReference): string {
+  if ('iri' in property && property.iri) return E.iriString(property.iri);
+  if ('getIRI' in property) return E.iriString(property.getIRI());
+  throw invalidNormalForm('object property IRI');
 }
 
 // ===========================================================================
@@ -149,7 +177,11 @@ function entityIRI(entity) {
  * Translates an OWL data range into a `LiteralDataRange` predicate.
  * Port of HermiT's inner class `DataRangeConverter`.
  */
-class DataRangeConverter {
+export class DataRangeConverter {
+  readonly warningMonitor: ((message: string) => void) | null;
+  readonly definedDatatypeIRIs: Set<string>;
+  readonly allUnknownDatatypeRestrictions: Set<P.DatatypeRestriction>;
+  readonly ignoreUnsupportedDatatypes: boolean;
   /**
    * @param {object} [options]
    * @param {function(string):void} [options.warningMonitor]
@@ -157,7 +189,7 @@ class DataRangeConverter {
    * @param {Set<object>} [options.allUnknownDatatypeRestrictions]
    * @param {boolean} [options.ignoreUnsupportedDatatypes]
    */
-  constructor(options = {}) {
+  constructor(options: DataRangeConverterOptions = {}) {
     this.warningMonitor = options.warningMonitor || null;
     this.definedDatatypeIRIs = options.definedDatatypeIRIs || new Set();
     this.allUnknownDatatypeRestrictions = options.allUnknownDatatypeRestrictions || new Set();
@@ -165,24 +197,26 @@ class DataRangeConverter {
   }
 
   /** @returns {object} a LiteralDataRange predicate */
-  convertDataRange(dataRange) {
+  convertDataRange(dataRange: DataRange): P.DataRange;
+  convertDataRange(dataRange: LiteralLike): Constant;
+  convertDataRange(dataRange: DataRange | LiteralLike): P.DataRange | Constant {
     const t = E.exprType(dataRange);
     switch (t) {
       case T.DATATYPE:
-        return this._convertDatatype(dataRange);
+        return this._convertDatatype(rangeWithType(dataRange, T.DATATYPE));
       case T.DATA_COMPLEMENT_OF:
-        return this.convertDataRange(E.operandOf(dataRange)).getNegation();
+        return this.convertDataRange(E.operandOf(rangeWithType(dataRange, T.DATA_COMPLEMENT_OF))).getNegation();
       case T.DATA_ONE_OF:
-        return this._convertDataOneOf(dataRange);
+        return this._convertDataOneOf(rangeWithType(dataRange, T.DATA_ONE_OF));
       case T.DATATYPE_RESTRICTION:
-        return this._convertDatatypeRestriction(dataRange);
+        return this._convertDatatypeRestriction(rangeWithType(dataRange, T.DATATYPE_RESTRICTION));
       default:
-        if (dataRange.lexicalValue !== undefined) return this.convertLiteral(dataRange);
+        if ('lexicalValue' in dataRange && dataRange.lexicalValue !== undefined) return this.convertLiteral(dataRange);
         throw invalidNormalForm(`convertDataRange(${dataRange})`);
     }
   }
 
-  _convertDatatype(object) {
+  _convertDatatype(object: OWLDatatype): P.DataRange {
     const datatypeURI = E.iriString(object.iri || object.getIRI());
     if (datatypeURI === P.IRI_LITERAL) return P.RDFS_LITERAL;
     if (datatypeURI.startsWith(INTERNAL_DEFDATA_PREFIX) || this.definedDatatypeIRIs.has(datatypeURI)) {
@@ -201,13 +235,13 @@ class DataRangeConverter {
     return datatype;
   }
 
-  _convertDataOneOf(object) {
-    const constants = new Set();
+  _convertDataOneOf(object: OWLDataOneOf): P.ConstantEnumeration {
+    const constants = new Set<Constant>();
     for (const literal of E.operandsOf(object)) constants.add(this.convertLiteral(literal));
     return P.internConstantEnumeration([...constants]);
   }
 
-  _convertDatatypeRestriction(object) {
+  _convertDatatypeRestriction(object: OWLDatatypeRestriction): P.DataRange {
     const dt = object.datatype;
     if (!E.isDatatype(dt)) {
       throw new Error('Datatype restrictions are supported only on OWL datatypes.');
@@ -220,8 +254,10 @@ class DataRangeConverter {
     }
     const facetDescriptors = facets.map(f => {
       const value = this.convertLiteral(f.value);
+      const facetIRI = E.iriString(f.facet);
+      if (facetIRI === null) throw invalidNormalForm('datatype facet IRI');
       return {
-        facetIRI: E.iriString(f.facet),
+        facetIRI,
         lexicalValue: value.lexicalValue,
         datatypeIRI: value.datatypeIRI
       };
@@ -236,16 +272,14 @@ class DataRangeConverter {
   }
 
   /** An OWLLiteral → a Constant term. */
-  convertLiteral(object) {
+  convertLiteral(object: LiteralInput): Constant {
     const lit = E.literal(object);
     try {
       if (lit.isRDFPlainLiteral && lit.isRDFPlainLiteral()) {
         // HermiT appends '@' + lang (empty when there is no language tag).
         return createConstant(`${lit.lexicalValue}@${lit.lang || ''}`, E.IRI_RDF_PLAIN_LITERAL);
       }
-      const dtIri = lit.getDatatypeIRI
-        ? E.iriString(lit.getDatatypeIRI())
-        : E.iriString(lit.datatype);
+      const dtIri = E.iriString(lit.getDatatypeIRI());
       if (dtIri === E.IRI_RDF_PLAIN_LITERAL) {
         return createConstant(`${lit.lexicalValue}@${lit.lang || ''}`, E.IRI_RDF_PLAIN_LITERAL);
       }
@@ -264,18 +298,18 @@ class DataRangeConverter {
    * Stand-in for HermiT's `DatatypeRegistry.validateDatatypeRestriction`: a
    * datatype is supported iff `DatatypeReasoning` knows its value space.
    */
-  _isSupportedDatatype(iri) {
+  _isSupportedDatatype(iri: string): boolean {
     if (iri === P.IRI_LITERAL) return true;
     return groupOf(iri) !== GROUP.OTHER;
   }
 
-  _warn(message) {
+  _warn(message: string): void {
     if (this.warningMonitor) this.warningMonitor(message);
   }
 }
 
-class UnsupportedDatatypeException extends Error {
-  constructor(iri) {
+export class UnsupportedDatatypeException extends Error {
+  constructor(iri: string) {
     super(`Unsupported datatype: ${iri}`);
     this.name = 'UnsupportedDatatypeException';
   }
@@ -291,11 +325,15 @@ class UnsupportedDatatypeException extends Error {
  * yields a head atom and a negative one a body atom.
  * Port of HermiT's inner class `NormalizedAxiomClausifier`.
  */
-class NormalizedAxiomClausifier {
-  constructor(dataRangeConverter, positiveFacts) {
+export class NormalizedAxiomClausifier {
+  readonly dataRangeConverter: DataRangeConverter;
+  readonly positiveFacts: Set<Atom>;
+  readonly headAtoms: Atom[] = [];
+  readonly bodyAtoms: Atom[] = [];
+  yIndex = 0;
+  zIndex = 0;
+  constructor(dataRangeConverter: DataRangeConverter, positiveFacts: Set<Atom>) {
     this.dataRangeConverter = dataRangeConverter;
-    this.headAtoms = [];
-    this.bodyAtoms = [];
     this.positiveFacts = positiveFacts;
     this.yIndex = 0;
     this.zIndex = 0;
@@ -328,81 +366,116 @@ class NormalizedAxiomClausifier {
    * The internal concept naming a nominal, plus the ground fact asserting it.
    * Port of `getConceptForNominal`.
    */
-  getConceptForNominal(individual) {
-    const isAnon = typeof individual.isAnonymous === 'function'
-      ? individual.isAnonymous()
-      : individual.nodeId !== undefined;
+  getConceptForNominal(individual: OWLIndividual) {
+    const nodeId = 'nodeId' in individual ? individual.nodeId : undefined;
+    const isAnon = typeof individual.isAnonymous === 'function' ? individual.isAnonymous() : nodeId !== undefined;
     const result = isAnon
-      ? P.internAtomicConcept(`internal:anon#${individual.nodeId}`)
-      : P.internAtomicConcept(`internal:nom#${E.iriString(individual.iri || individual.getIRI())}`);
+      ? P.internAtomicConcept(`internal:anon#${nodeId}`)
+      : P.internAtomicConcept(`internal:nom#${individualIRI(individual)}`);
     this.positiveFacts.add(createAtom(result, getIndividual(individual)));
     return result;
   }
 
   /** Visit one disjunct of a concept inclusion. */
-  visit(description) {
+  visit(description: ClassExpression): void {
     switch (E.exprType(description)) {
-      case T.OWL_CLASS:
+      case T.OWL_CLASS: {
+        const view = expressionWithType(description, T.OWL_CLASS);
         this.headAtoms.push(createAtom(
-          P.internAtomicConcept(E.iriString(description.iri || description.getIRI())), X));
+          P.internAtomicConcept(E.iriString(view.iri || view.getIRI())), X));
         return;
+
+      }
 
       case T.OBJECT_INTERSECTION_OF:
       case T.OBJECT_UNION_OF:
         throw invalidNormalForm(`connective in clause head: ${description}`);
 
-      case T.OBJECT_COMPLEMENT_OF:
-        this._visitComplement(E.operandOf(description));
+      case T.OBJECT_COMPLEMENT_OF: {
+        const view = expressionWithType(description, T.OBJECT_COMPLEMENT_OF);
+        this._visitComplement(E.operandOf(view));
         return;
 
-      case T.OBJECT_ONE_OF:
-        this._visitObjectOneOf(description);
+      }
+
+      case T.OBJECT_ONE_OF: {
+        const view = expressionWithType(description, T.OBJECT_ONE_OF);
+        this._visitObjectOneOf(view);
         return;
 
-      case T.OBJECT_SOME_VALUES_FROM:
-        this._visitObjectSomeValuesFrom(description);
+      }
+
+      case T.OBJECT_SOME_VALUES_FROM: {
+        const view = expressionWithType(description, T.OBJECT_SOME_VALUES_FROM);
+        this._visitObjectSomeValuesFrom(view);
         return;
 
-      case T.OBJECT_ALL_VALUES_FROM:
-        this._visitObjectAllValuesFrom(description);
+      }
+
+      case T.OBJECT_ALL_VALUES_FROM: {
+        const view = expressionWithType(description, T.OBJECT_ALL_VALUES_FROM);
+        this._visitObjectAllValuesFrom(view);
         return;
+
+      }
 
       case T.OBJECT_HAS_VALUE:
         throw invalidNormalForm('ObjectHasValue should have been simplified');
 
-      case T.OBJECT_HAS_SELF:
-        this.headAtoms.push(getRoleAtom(description.property, X, X));
+      case T.OBJECT_HAS_SELF: {
+        const view = expressionWithType(description, T.OBJECT_HAS_SELF);
+        this.headAtoms.push(getRoleAtom(view.property, X, X));
         return;
 
-      case T.OBJECT_MIN_CARDINALITY:
-        this._visitObjectMinCardinality(description);
+      }
+
+      case T.OBJECT_MIN_CARDINALITY: {
+        const view = expressionWithType(description, T.OBJECT_MIN_CARDINALITY);
+        this._visitObjectMinCardinality(view);
         return;
 
-      case T.OBJECT_MAX_CARDINALITY:
-        this._visitObjectMaxCardinality(description);
+      }
+
+      case T.OBJECT_MAX_CARDINALITY: {
+        const view = expressionWithType(description, T.OBJECT_MAX_CARDINALITY);
+        this._visitObjectMaxCardinality(view);
         return;
+
+      }
 
       case T.OBJECT_EXACT_CARDINALITY:
         throw invalidNormalForm('ObjectExactCardinality should have been split');
 
-      case T.DATA_SOME_VALUES_FROM:
-        this._visitDataSomeValuesFrom(description);
+      case T.DATA_SOME_VALUES_FROM: {
+        const view = expressionWithType(description, T.DATA_SOME_VALUES_FROM);
+        this._visitDataSomeValuesFrom(view);
         return;
 
-      case T.DATA_ALL_VALUES_FROM:
-        this._visitDataAllValuesFrom(description);
+      }
+
+      case T.DATA_ALL_VALUES_FROM: {
+        const view = expressionWithType(description, T.DATA_ALL_VALUES_FROM);
+        this._visitDataAllValuesFrom(view);
         return;
+
+      }
 
       case T.DATA_HAS_VALUE:
         throw invalidNormalForm('DataHasValue should have been simplified');
 
-      case T.DATA_MIN_CARDINALITY:
-        this._visitDataMinCardinality(description);
+      case T.DATA_MIN_CARDINALITY: {
+        const view = expressionWithType(description, T.DATA_MIN_CARDINALITY);
+        this._visitDataMinCardinality(view);
         return;
 
-      case T.DATA_MAX_CARDINALITY:
-        this._visitDataMaxCardinality(description);
+      }
+
+      case T.DATA_MAX_CARDINALITY: {
+        const view = expressionWithType(description, T.DATA_MAX_CARDINALITY);
+        this._visitDataMaxCardinality(view);
         return;
+
+      }
 
       case T.DATA_EXACT_CARDINALITY:
         throw invalidNormalForm('DataExactCardinality should have been split');
@@ -413,24 +486,23 @@ class NormalizedAxiomClausifier {
   }
 
   /** ¬D as a body atom. */
-  _visitComplement(description) {
-    const t = E.exprType(description);
-    if (t === T.OBJECT_HAS_SELF) {
+  _visitComplement(description: ClassExpression): void {
+    if (hasExpressionType(description, T.OBJECT_HAS_SELF)) {
       this.bodyAtoms.push(getRoleAtom(description.property, X, X));
       return;
     }
-    if (t === T.OBJECT_ONE_OF && E.operandsOf(description).length === 1) {
-      const individual = E.operandsOf(description)[0];
+    if (hasExpressionType(description, T.OBJECT_ONE_OF) && E.operandsOf(description).length === 1) {
+      const individual = E.operandsOf(description)[0]!;
       this.bodyAtoms.push(createAtom(this.getConceptForNominal(individual), X));
       return;
     }
-    if (t !== T.OWL_CLASS) throw invalidNormalForm(`complement of ${description}`);
+    if (!hasExpressionType(description, T.OWL_CLASS)) throw invalidNormalForm(`complement of ${description}`);
     this.bodyAtoms.push(createAtom(
       P.internAtomicConcept(E.iriString(description.iri || description.getIRI())), X));
   }
 
   /** {a₁,…,aₙ} as a head: X ≈ Z₁ ∨ … ∨ X ≈ Zₙ with internal:nom#ai(Zi) in the body. */
-  _visitObjectOneOf(object) {
+  _visitObjectOneOf(object: OWLObjectOneOf): void {
     for (const individual of E.operandsOf(object)) {
       const z = this.nextZ();
       const conceptForNominal = this.getConceptForNominal(individual);
@@ -439,9 +511,9 @@ class NormalizedAxiomClausifier {
     }
   }
 
-  _visitObjectSomeValuesFrom(object) {
+  _visitObjectSomeValuesFrom(object: OWLObjectSomeValuesFrom): void {
     const filler = object.filler;
-    if (E.exprType(filler) === T.OBJECT_ONE_OF) {
+    if (hasExpressionType(filler, T.OBJECT_ONE_OF)) {
       for (const individual of E.operandsOf(filler)) {
         const z = this.nextZ();
         this.bodyAtoms.push(createAtom(this.getConceptForNominal(individual), z));
@@ -455,28 +527,26 @@ class NormalizedAxiomClausifier {
     if (!atLeastConcept.isAlwaysFalse()) this.headAtoms.push(createAtom(atLeastConcept, X));
   }
 
-  _visitObjectAllValuesFrom(object) {
+  _visitObjectAllValuesFrom(object: OWLObjectAllValuesFrom): void {
     const y = this.nextY();
     this.bodyAtoms.push(getRoleAtom(object.property, X, y));
     const filler = object.filler;
-    const ft = E.exprType(filler);
-    if (ft === T.OWL_CLASS) {
+    if (hasExpressionType(filler, T.OWL_CLASS)) {
       const atomicConcept = P.internAtomicConcept(E.iriString(filler.iri || filler.getIRI()));
       if (!atomicConcept.isAlwaysFalse()) this.headAtoms.push(createAtom(atomicConcept, y));
-    } else if (ft === T.OBJECT_ONE_OF) {
+    } else if (hasExpressionType(filler, T.OBJECT_ONE_OF)) {
       for (const individual of E.operandsOf(filler)) {
         const zInd = this.nextZ();
         this.bodyAtoms.push(createAtom(this.getConceptForNominal(individual), zInd));
         this.headAtoms.push(createAtom(P.EQUALITY, y, zInd));
       }
-    } else if (ft === T.OBJECT_COMPLEMENT_OF) {
+    } else if (hasExpressionType(filler, T.OBJECT_COMPLEMENT_OF)) {
       const operand = E.operandOf(filler);
-      const ot = E.exprType(operand);
-      if (ot === T.OWL_CLASS) {
+      if (hasExpressionType(operand, T.OWL_CLASS)) {
         const internalAtomicConcept = P.internAtomicConcept(E.iriString(operand.iri || operand.getIRI()));
         if (!internalAtomicConcept.isAlwaysTrue()) this.bodyAtoms.push(createAtom(internalAtomicConcept, y));
-      } else if (ot === T.OBJECT_ONE_OF && E.operandsOf(operand).length === 1) {
-        const individual = E.operandsOf(operand)[0];
+      } else if (hasExpressionType(operand, T.OBJECT_ONE_OF) && E.operandsOf(operand).length === 1) {
+        const individual = E.operandsOf(operand)[0]!;
         this.bodyAtoms.push(createAtom(this.getConceptForNominal(individual), y));
       } else {
         throw invalidNormalForm(`∀R.¬${operand}`);
@@ -486,7 +556,7 @@ class NormalizedAxiomClausifier {
     }
   }
 
-  _visitObjectMinCardinality(object) {
+  _visitObjectMinCardinality(object: OWLObjectCardinalityRestriction<'ObjectMinCardinality'>): void {
     const toConcept = getLiteralConcept(E.cardinalityFiller(object, false));
     const onRole = getRole(object.property);
     const atLeastConcept = P.internAtLeastConcept(object.cardinality, onRole, toConcept);
@@ -498,22 +568,21 @@ class NormalizedAxiomClausifier {
    * are all C must be pairwise equal. The extra Y variables are guarded by
    * node-id ordering atoms so the clause is deterministic.
    */
-  _visitObjectMaxCardinality(object) {
+  _visitObjectMaxCardinality(object: OWLObjectCardinalityRestriction<'ObjectMaxCardinality'>): void {
     const cardinality = object.cardinality;
     const onObjectProperty = object.property;
     const filler = E.cardinalityFiller(object, false);
     this.ensureYNotZero();
 
     let isPositive;
-    let atomicConcept;
-    const ft = E.exprType(filler);
-    if (ft === T.OWL_CLASS) {
+    let atomicConcept: P.AtomicConcept | null;
+    if (hasExpressionType(filler, T.OWL_CLASS)) {
       isPositive = true;
       atomicConcept = P.internAtomicConcept(E.iriString(filler.iri || filler.getIRI()));
       if (atomicConcept.isAlwaysTrue()) atomicConcept = null;
-    } else if (ft === T.OBJECT_COMPLEMENT_OF) {
+    } else if (hasExpressionType(filler, T.OBJECT_COMPLEMENT_OF)) {
       const internal = E.operandOf(filler);
-      if (E.exprType(internal) !== T.OWL_CLASS) throw invalidNormalForm(`≤n R.${filler}`);
+      if (!hasExpressionType(internal, T.OWL_CLASS)) throw invalidNormalForm(`≤n R.${filler}`);
       isPositive = false;
       atomicConcept = P.internAtomicConcept(E.iriString(internal.iri || internal.getIRI()));
       if (atomicConcept.isAlwaysFalse()) atomicConcept = null;
@@ -525,7 +594,7 @@ class NormalizedAxiomClausifier {
     const toConcept = getLiteralConcept(filler);
     const annotatedEquality = P.internAnnotatedEquality(cardinality, onRole, toConcept);
 
-    const yVars = [];
+    const yVars: Variable[] = [];
     for (let i = 0; i <= cardinality; i++) {
       const y = this.nextY();
       yVars.push(y);
@@ -540,18 +609,18 @@ class NormalizedAxiomClausifier {
     // effect is simulated by the way the rules are applied.
     if (yVars.length > 2) {
       for (let i = 0; i < yVars.length - 1; i++) {
-        this.bodyAtoms.push(createAtom(P.NODE_ID_LESS_EQUAL_THAN, yVars[i], yVars[i + 1]));
+        this.bodyAtoms.push(createAtom(P.NODE_ID_LESS_EQUAL_THAN, yVars[i]!, yVars[i + 1]!));
       }
       this.bodyAtoms.push(createAtom(P.internNodeIDsAscendingOrEqual(yVars.length), ...yVars));
     }
     for (let i = 0; i < yVars.length; i++) {
       for (let j = i + 1; j < yVars.length; j++) {
-        this.headAtoms.push(createAtom(annotatedEquality, yVars[i], yVars[j], X));
+        this.headAtoms.push(createAtom(annotatedEquality, yVars[i]!, yVars[j]!, X));
       }
     }
   }
 
-  _visitDataSomeValuesFrom(object) {
+  _visitDataSomeValuesFrom(object: OWLDataSomeValuesFrom): void {
     if (E.isBottomDataProperty(object.property)) return;
     const atomicRole = getAtomicRole(object.property);
     const literalRange = this.dataRangeConverter.convertDataRange(object.filler);
@@ -559,14 +628,14 @@ class NormalizedAxiomClausifier {
     if (!atLeastDataRange.isAlwaysFalse()) this.headAtoms.push(createAtom(atLeastDataRange, X));
   }
 
-  _visitDataAllValuesFrom(object) {
+  _visitDataAllValuesFrom(object: OWLDataAllValuesFrom): void {
     const literalRange = this.dataRangeConverter.convertDataRange(object.filler);
     if (E.isTopDataProperty(object.property)) {
       if (literalRange.isAlwaysFalse()) return; // ⊤ ⊑ ⊥
     }
     const y = this.nextY();
     this.bodyAtoms.push(getDataRoleAtom(object.property, X, y));
-    if (literalRange.isNegatedInternalDatatype && literalRange.isNegatedInternalDatatype()) {
+    if ('isNegatedInternalDatatype' in literalRange && literalRange.isNegatedInternalDatatype()) {
       const negatedRange = literalRange.getNegation();
       if (!negatedRange.isAlwaysTrue()) this.bodyAtoms.push(createAtom(negatedRange, y));
     } else if (!literalRange.isAlwaysFalse()) {
@@ -574,7 +643,7 @@ class NormalizedAxiomClausifier {
     }
   }
 
-  _visitDataMinCardinality(object) {
+  _visitDataMinCardinality(object: OWLDataCardinalityRestriction<'DataMinCardinality'>): void {
     if (E.isBottomDataProperty(object.property) && object.cardinality !== 0) return;
     const atomicRole = getAtomicRole(object.property);
     const literalRange = this.dataRangeConverter.convertDataRange(
@@ -583,17 +652,17 @@ class NormalizedAxiomClausifier {
     if (!atLeast.isAlwaysFalse()) this.headAtoms.push(createAtom(atLeast, X));
   }
 
-  _visitDataMaxCardinality(object) {
+  _visitDataMaxCardinality(object: OWLDataCardinalityRestriction<'DataMaxCardinality'>): void {
     const number = object.cardinality;
     const negatedDataRange = this.dataRangeConverter
       .convertDataRange(E.cardinalityFiller(object, true)).getNegation();
     this.ensureYNotZero();
-    const yVars = [];
+    const yVars: Variable[] = [];
     for (let i = 0; i <= number; i++) {
       const y = this.nextY();
       yVars.push(y);
       this.bodyAtoms.push(getDataRoleAtom(object.property, X, y));
-      if (negatedDataRange.isNegatedInternalDatatype && negatedDataRange.isNegatedInternalDatatype()) {
+      if ('isNegatedInternalDatatype' in negatedDataRange && negatedDataRange.isNegatedInternalDatatype()) {
         const negated = negatedDataRange.getNegation();
         if (!negated.isAlwaysTrue()) this.bodyAtoms.push(createAtom(negated, y));
       } else if (!negatedDataRange.isAlwaysFalse()) {
@@ -602,7 +671,7 @@ class NormalizedAxiomClausifier {
     }
     for (let i = 0; i < yVars.length; i++) {
       for (let j = i + 1; j < yVars.length; j++) {
-        this.headAtoms.push(createAtom(P.EQUALITY, yVars[i], yVars[j]));
+        this.headAtoms.push(createAtom(P.EQUALITY, yVars[i]!, yVars[j]!));
       }
     }
   }
@@ -617,12 +686,15 @@ class NormalizedAxiomClausifier {
  * data-range inclusion (a disjunction of literal data ranges) into a clause
  * over a single concrete-node variable X.
  */
-class NormalizedDataRangeAxiomClausifier {
-  constructor(dataRangeConverter, definedDatatypeIRIs) {
+export class NormalizedDataRangeAxiomClausifier {
+  readonly dataRangeConverter: DataRangeConverter;
+  readonly definedDatatypeIRIs: ReadonlySet<string>;
+  readonly headAtoms: Atom[] = [];
+  readonly bodyAtoms: Atom[] = [];
+  yIndex = 0;
+  constructor(dataRangeConverter: DataRangeConverter, definedDatatypeIRIs: ReadonlySet<string>) {
     this.dataRangeConverter = dataRangeConverter;
     this.definedDatatypeIRIs = definedDatatypeIRIs;
-    this.headAtoms = [];
-    this.bodyAtoms = [];
     this.yIndex = 0;
   }
 
@@ -642,7 +714,7 @@ class NormalizedDataRangeAxiomClausifier {
     return result;
   }
 
-  visit(dataRange) {
+  visit(dataRange: DataRange): void {
     const t = E.exprType(dataRange);
     switch (t) {
       case T.DATATYPE: {
@@ -655,7 +727,7 @@ class NormalizedDataRangeAxiomClausifier {
         throw invalidNormalForm(`data-range connective: ${dataRange}`);
 
       case T.DATA_COMPLEMENT_OF: {
-        const description = E.operandOf(dataRange);
+        const description = E.operandOf(expressionWithType(dataRange, T.DATA_COMPLEMENT_OF));
         const iri = E.isDatatype(description)
           ? E.iriString(description.iri || description.getIRI())
           : null;
@@ -664,7 +736,7 @@ class NormalizedDataRangeAxiomClausifier {
           return;
         }
         const literalRange = this.dataRangeConverter.convertDataRange(dataRange);
-        if (literalRange.isNegatedInternalDatatype && literalRange.isNegatedInternalDatatype()) {
+        if ('isNegatedInternalDatatype' in literalRange && literalRange.isNegatedInternalDatatype()) {
           const negatedDatatype = literalRange.getNegation();
           if (!negatedDatatype.isAlwaysTrue()) this.bodyAtoms.push(createAtom(negatedDatatype, X));
         } else if (!literalRange.isAlwaysFalse()) {
@@ -693,20 +765,23 @@ class NormalizedDataRangeAxiomClausifier {
 // ===========================================================================
 
 /** Port of HermiT's inner class `FactClausifier`. */
-class FactClausifier {
-  constructor(dataRangeConverter, positiveFacts, negativeFacts) {
+export class FactClausifier {
+  readonly dataRangeConverter: DataRangeConverter;
+  readonly positiveFacts: Set<Atom>;
+  readonly negativeFacts: Set<Atom>;
+  constructor(dataRangeConverter: DataRangeConverter, positiveFacts: Set<Atom>, negativeFacts: Set<Atom>) {
     this.dataRangeConverter = dataRangeConverter;
     this.positiveFacts = positiveFacts;
     this.negativeFacts = negativeFacts;
   }
 
-  visit(fact) {
+  visit(fact: Fact): void {
     switch (fact.axiomType) {
       case AT.SAME_INDIVIDUAL: {
         const individuals = E.operandsOf(fact).length > 0 ? E.operandsOf(fact) : fact.individuals;
         for (let i = 0; i < individuals.length - 1; i++) {
           this.positiveFacts.add(createAtom(
-            P.EQUALITY, getIndividual(individuals[i]), getIndividual(individuals[i + 1])));
+            P.EQUALITY, getIndividual(individuals[i]!), getIndividual(individuals[i + 1]!)));
         }
         return;
       }
@@ -715,7 +790,7 @@ class FactClausifier {
         for (let i = 0; i < individuals.length; i++) {
           for (let j = i + 1; j < individuals.length; j++) {
             this.positiveFacts.add(createAtom(
-              P.INEQUALITY, getIndividual(individuals[i]), getIndividual(individuals[j])));
+              P.INEQUALITY, getIndividual(individuals[i]!), getIndividual(individuals[j]!)));
           }
         }
         return;
@@ -744,33 +819,31 @@ class FactClausifier {
         return;
       }
       default:
-        throw invalidNormalForm(`fact type ${fact.axiomType}`);
+        throw invalidNormalForm(`fact type ${factKind(fact)}`);
     }
   }
 
-  _visitClassAssertion(object) {
+  _visitClassAssertion(object: Axiom<'ClassAssertion'>): void {
     const description = object.classExpression;
     const individual = getIndividual(object.individual);
-    const t = E.exprType(description);
 
-    if (t === T.OWL_CLASS) {
+    if (hasExpressionType(description, T.OWL_CLASS)) {
       this.positiveFacts.add(createAtom(
         P.internAtomicConcept(E.iriString(description.iri || description.getIRI())), individual));
       return;
     }
-    if (t === T.OBJECT_HAS_SELF) {
+    if (hasExpressionType(description, T.OBJECT_HAS_SELF)) {
       this.positiveFacts.add(getRoleAtom(description.property, individual, individual));
       return;
     }
-    if (t === T.OBJECT_COMPLEMENT_OF) {
+    if (hasExpressionType(description, T.OBJECT_COMPLEMENT_OF)) {
       const operand = E.operandOf(description);
-      const ot = E.exprType(operand);
-      if (ot === T.OWL_CLASS) {
+      if (hasExpressionType(operand, T.OWL_CLASS)) {
         this.negativeFacts.add(createAtom(
           P.internAtomicConcept(E.iriString(operand.iri || operand.getIRI())), individual));
         return;
       }
-      if (ot === T.OBJECT_HAS_SELF) {
+      if (hasExpressionType(operand, T.OBJECT_HAS_SELF)) {
         this.negativeFacts.add(getRoleAtom(operand.property, individual, individual));
         return;
       }
@@ -788,22 +861,25 @@ class FactClausifier {
  * are not supported, so every object property in a rule is "non-graph" and the
  * graph/non-graph disambiguation loop collapses to a single pass.
  */
-class NormalizedRuleClausifier {
+export class NormalizedRuleClausifier {
+  readonly objectPropertiesOccurringInOWLAxioms: ReadonlySet<ObjectPropertyReference>;
+  readonly dataRangeConverter: DataRangeConverter;
+  readonly dlClauses: Set<DLClause>;
+  readonly headAtoms: Atom[] = [];
+  readonly bodyAtoms: Atom[] = [];
+  readonly abstractVariables = new Set<Variable>();
   /**
    * @param {Set<object>} objectPropertiesOccurringInOWLAxioms
    * @param {DataRangeConverter} dataRangeConverter
    * @param {Set<object>} dlClauses
    */
-  constructor(objectPropertiesOccurringInOWLAxioms, dataRangeConverter, dlClauses) {
+  constructor(objectPropertiesOccurringInOWLAxioms: ReadonlySet<ObjectPropertyReference>, dataRangeConverter: DataRangeConverter, dlClauses: Set<DLClause>) {
     this.objectPropertiesOccurringInOWLAxioms = objectPropertiesOccurringInOWLAxioms;
     this.dataRangeConverter = dataRangeConverter;
     this.dlClauses = dlClauses;
-    this.headAtoms = [];
-    this.bodyAtoms = [];
-    this.abstractVariables = new Set();
   }
 
-  processRules(rules) {
+  processRules(rules: Iterable<DisjunctiveRule>): void {
     for (const rule of rules) this.clausify(rule, true);
   }
 
@@ -811,7 +887,7 @@ class NormalizedRuleClausifier {
    * @param {import('./OWLAxioms').DisjunctiveRule} rule
    * @param {boolean} restrictToNamed guard abstract variables with internal:nam#Named
    */
-  clausify(rule, restrictToNamed) {
+  clausify(rule: DisjunctiveRule, restrictToNamed: boolean): void {
     this.headAtoms.length = 0;
     this.bodyAtoms.length = 0;
     this.abstractVariables.clear();
@@ -828,7 +904,7 @@ class NormalizedRuleClausifier {
     this.abstractVariables.clear();
   }
 
-  visitAtom(atom) {
+  visitAtom(atom: SWRLAtom): Atom {
     switch (atom.type) {
       case SWRLAtomType.CLASS: {
         const predicate = atom.classExpression;
@@ -869,7 +945,7 @@ class NormalizedRuleClausifier {
   }
 }
 
-function toVariable(argument) {
+export function toVariable(argument: RuleArgument): Variable {
   if (isVariable(argument)) return createVariable(variableName(argument));
   throw new Error('Internal error: all arguments in a SWRL rule should have been normalized to variables.');
 }
@@ -878,13 +954,14 @@ function toVariable(argument) {
 // OWLClausification
 // ===========================================================================
 
-class OWLClausification {
+export class OWLClausification {
+  readonly configuration: ClausificationConfiguration;
   /**
    * @param {object} [configuration]
    * @param {function(string):void} [configuration.warningMonitor]
    * @param {boolean} [configuration.ignoreUnsupportedDatatypes]
    */
-  constructor(configuration = {}) {
+  constructor(configuration: ClausificationConfiguration = {}) {
     this.configuration = configuration;
   }
 
@@ -899,9 +976,9 @@ class OWLClausification {
    *            objectPropertyInclusionManager: ObjectPropertyInclusionManager,
    *            expressivity: OWLAxiomsExpressivity}}
    */
-  preprocessAndClausify(ontology, options = {}) {
+  preprocessAndClausify(ontology: ClausificationInput, options: ClausificationOptions = {}): ClausificationResult {
     const ontologyIRI = options.ontologyIRI
-      || (ontology && !Array.isArray(ontology) ? ontologyIRIOf(ontology) : null)
+      || (ontology && !isInputArray(ontology) ? ontologyIRIOf(ontology) : null)
       || KB_IRI;
 
     const axioms = new OWLAxioms();
@@ -910,7 +987,7 @@ class OWLClausification {
     // HermiT walks the import closure; protege-js's OntologyLoader already
     // resolves imports into a single ontology when `loadWithImports` is used,
     // so a single pass suffices. An array of ontologies is also accepted.
-    const ontologies = Array.isArray(ontology) && ontology.length > 0 && _looksLikeOntology(ontology[0])
+    const ontologies = isOntologyArray(ontology)
       ? ontology
       : [ontology];
     for (const o of ontologies) normalization.processOntology(o);
@@ -937,11 +1014,11 @@ class OWLClausification {
    * @param {OWLAxiomsExpressivity} axiomsExpressivity
    * @returns {DLOntology}
    */
-  clausify(ontologyIRI, axioms, axiomsExpressivity) {
-    const dlClauses = new Set();
-    const positiveFacts = new Set();
-    const negativeFacts = new Set();
-    const allUnknownDatatypeRestrictions = new Set();
+  clausify(ontologyIRI: string, axioms: OWLAxioms, axiomsExpressivity: OWLAxiomsExpressivity): DLOntology {
+    const dlClauses = new Set<DLClause>();
+    const positiveFacts = new Set<Atom>();
+    const negativeFacts = new Set<Atom>();
+    const allUnknownDatatypeRestrictions = new Set<P.DatatypeRestriction>();
 
     const dataRangeConverter = new DataRangeConverter({
       warningMonitor: this.configuration.warningMonitor,
@@ -992,8 +1069,8 @@ class OWLClausification {
     for (const properties of axioms.disjointObjectProperties) {
       for (let i = 0; i < properties.length; i++) {
         for (let j = i + 1; j < properties.length; j++) {
-          const atomI = getRoleAtom(properties[i], X, P_Y);
-          const atomJ = getRoleAtom(properties[j], X, P_Y);
+          const atomI = getRoleAtom(properties[i]!, X, P_Y);
+          const atomJ = getRoleAtom(properties[j]!, X, P_Y);
           dlClauses.add(createDLClause([], [atomI, atomJ]));
         }
       }
@@ -1008,8 +1085,8 @@ class OWLClausification {
     for (const properties of axioms.disjointDataProperties) {
       for (let i = 0; i < properties.length; i++) {
         for (let j = i + 1; j < properties.length; j++) {
-          const atomI = getDataRoleAtom(properties[i], X, P_Y);
-          const atomJ = getDataRoleAtom(properties[j], X, P_Z);
+          const atomI = getDataRoleAtom(properties[i]!, X, P_Y);
+          const atomJ = getDataRoleAtom(properties[j]!, X, P_Z);
           const atomIJ = createAtom(P.INEQUALITY, P_Y, P_Z);
           dlClauses.add(createDLClause([atomIJ], [atomI, atomJ]));
         }
@@ -1041,12 +1118,12 @@ class OWLClausification {
     for (const fact of axioms.facts) factClausifier.visit(fact);
 
     // ---- signature ----
-    const atomicConcepts = new Set();
+    const atomicConcepts = new Set<P.AtomicConcept>();
     for (const owlClass of axioms.classes) {
       atomicConcepts.add(P.internAtomicConcept(entityIRI(owlClass)));
     }
 
-    const individuals = new Set();
+    const individuals = new Set<Individual>();
     const tagNamedIndividuals = axioms.hasKeys.length > 0 || axioms.rules.length > 0;
     for (const owlIndividual of axioms.namedIndividuals) {
       // `getIndividual`, not `createIndividual`: the reasoner's query axioms
@@ -1061,17 +1138,17 @@ class OWLClausification {
       }
     }
 
-    const atomicObjectRoles = new Set();
+    const atomicObjectRoles = new Set<P.AtomicRole>();
     for (const owlObjectProperty of axioms.objectProperties) {
       atomicObjectRoles.add(P.internAtomicRole(entityIRI(owlObjectProperty), false));
     }
 
-    const complexObjectRoles = new Set();
+    const complexObjectRoles = new Set<P.Role>();
     for (const objectPropertyExpression of axioms.complexObjectPropertyExpressions) {
       complexObjectRoles.add(getRole(objectPropertyExpression));
     }
 
-    const atomicDataRoles = new Set();
+    const atomicDataRoles = new Set<P.AtomicRole>();
     for (const owlDataProperty of axioms.dataProperties) {
       atomicDataRoles.add(getAtomicRole(owlDataProperty));
     }
@@ -1104,12 +1181,18 @@ class OWLClausification {
   }
 }
 
-function _looksLikeOntology(x) {
-  return x && typeof x === 'object' && !x.axiomType
-    && (typeof x.getAxioms === 'function' || x._axioms !== undefined);
+function isInputArray(input: ClausificationInput): input is readonly InputAxiom[] | readonly OntologyDocument[] {
+  return Array.isArray(input);
+}
+function isOntologyArray(input: ClausificationInput): input is readonly OntologyDocument[] {
+  return isInputArray(input) && input.length > 0 && _looksLikeOntology(input[0]);
+}
+function _looksLikeOntology(x: InputAxiom | OntologyDocument | undefined): x is OntologyDocument {
+  return x !== undefined && !('axiomType' in x)
+    && (('getAxioms' in x && typeof x.getAxioms === 'function') || ('_axioms' in x && x._axioms !== undefined));
 }
 
-function _containsBottomDataProperty(dataProperties) {
+function _containsBottomDataProperty(dataProperties: Iterable<OWLDataProperty>) {
   for (const p of dataProperties) if (E.isBottomDataProperty(p)) return true;
   return false;
 }
@@ -1124,22 +1207,22 @@ function _containsBottomDataProperty(dataProperties) {
  * which is exactly the hyperresolution rule that derives the S-edge whenever
  * the chain is present. Transitivity `R∘R ⊑ R` is the n = 2 special case.
  */
-function clausifyComplexObjectPropertyInclusions(complexObjectPropertyInclusions) {
-  const clauses = [];
+export function clausifyComplexObjectPropertyInclusions(complexObjectPropertyInclusions: Iterable<ComplexObjectPropertyInclusion>): DLClause[] {
+  const clauses: DLClause[] = [];
   let index = 0;
   for (const inclusion of complexObjectPropertyInclusions) {
     const subs = inclusion.subObjectProperties;
     const sup = inclusion.superObjectProperty;
     if (subs.length === 0) continue;
 
-    const bodyAtoms = [];
+    const bodyAtoms: Atom[] = [];
     let previous = X;
-    const used = [];
+    const used: Variable[] = [];
     for (let i = 0; i < subs.length; i++) {
       const next = i === subs.length - 1
         ? createVariable(`W${index}`)
         : createVariable(`W${index}_${i + 1}`);
-      bodyAtoms.push(getRoleAtom(subs[i], previous, next));
+      bodyAtoms.push(getRoleAtom(subs[i]!, previous, next));
       used.push(next);
       previous = next;
     }
@@ -1159,9 +1242,9 @@ function clausifyComplexObjectPropertyInclusions(complexObjectPropertyInclusions
  *   ← internal:nam#Named(X1) ∧ internal:nam#Named(X2) ∧ C(X1) ∧ C(X2)
  *     ∧ op(X1,Yk) ∧ op(X2,Yk) ∧ internal:nam#Named(Yk) ∧ …
  */
-function clausifyKey(object) {
-  const headAtoms = [];
-  const bodyAtoms = [];
+export function clausifyKey(object: Axiom<'HasKey'>): DLClause {
+  const headAtoms: Atom[] = [];
+  const bodyAtoms: Atom[] = [];
   const X1 = createVariable('X1');
   const X2 = createVariable('X2');
 
@@ -1173,16 +1256,15 @@ function clausifyKey(object) {
   // After normalization the key's class expression is a concept name or the
   // negation of one.
   const description = object.classExpression;
-  const t = E.exprType(description);
-  if (t === T.OWL_CLASS) {
+  if (hasExpressionType(description, T.OWL_CLASS)) {
     if (!E.isOWLThing(description)) {
       const concept = P.internAtomicConcept(E.iriString(description.iri || description.getIRI()));
       bodyAtoms.push(createAtom(concept, X1));
       bodyAtoms.push(createAtom(concept, X2));
     }
-  } else if (t === T.OBJECT_COMPLEMENT_OF) {
+  } else if (hasExpressionType(description, T.OBJECT_COMPLEMENT_OF)) {
     const internal = E.operandOf(description);
-    if (E.exprType(internal) !== T.OWL_CLASS) throw invalidNormalForm('HasKey class expression');
+    if (!hasExpressionType(internal, T.OWL_CLASS)) throw invalidNormalForm('HasKey class expression');
     const concept = P.internAtomicConcept(E.iriString(internal.iri || internal.getIRI()));
     headAtoms.push(createAtom(concept, X1));
     headAtoms.push(createAtom(concept, X2));
@@ -1218,26 +1300,18 @@ function clausifyKey(object) {
  * Convenience wrapper matching HermiT's static entry point.
  * @returns {DLOntology}
  */
-function createDLOntology(ontology, configuration = {}) {
+export function createDLOntology(ontology: ClausificationInput, configuration: ClausificationConfiguration = {}): DLOntology {
   return new OWLClausification(configuration).preprocessAndClausify(ontology).dlOntology;
 }
 
-module.exports = {
-  OWLClausification,
-  createDLOntology,
-  DataRangeConverter,
-  UnsupportedDatatypeException,
-  NormalizedAxiomClausifier,
-  NormalizedDataRangeAxiomClausifier,
-  FactClausifier,
-  NormalizedRuleClausifier,
-  clausifyKey,
-  clausifyComplexObjectPropertyInclusions,
-  getLiteralConcept,
-  getRole,
-  getAtomicRole,
-  getRoleAtom,
-  getDataRoleAtom,
-  getIndividual,
-  toVariable
-};
+
+function isRangeWithType<K extends DataRange['type']>(value: DataRange | LiteralLike, type: K): value is DataRange & {readonly type: K} {
+  return E.exprType(value) === type;
+}
+function rangeWithType<K extends DataRange['type']>(value: DataRange | LiteralLike, type: K): DataRange & {readonly type: K} {
+  if (isRangeWithType(value, type)) return value;
+  throw invalidNormalForm('data-range visitor tag mismatch');
+}
+
+
+function factKind(fact: {readonly axiomType: string}): string { return fact.axiomType; }

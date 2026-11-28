@@ -56,50 +56,13 @@ const {
   ConstantEnumeration,
   InternalDatatype,
   IRI_LITERAL,
-  XSD,
-  RDF
+  XSD
 } = require('../../lib/model/DLPredicate.mjs');
 const { Constant } = require('../../lib/model/Term.mjs');
 
 // ---- datatype groups --------------------------------------------------------
 
-const GROUP = {
-  NUMERIC: 'numeric',
-  STRING: 'string',
-  BOOLEAN: 'boolean',
-  DATETIME: 'datetime',
-  BINARY: 'binary',
-  ANONYMOUS_CONSTANTS: 'anonymous-constants',
-  OTHER: 'other'
-};
-
-/**
- * The opaque datatype HermiT uses for fresh constants (e.g. the witness value
- * in `isSubDataPropertyOf`). Mirrors `DatatypeRegistry.AnonymousConstantsDatatypeHandler`:
- * every lexical form is a distinct value, disjoint from every other datatype.
- */
-const IRI_ANONYMOUS_CONSTANTS = 'internal:anonymous-constants';
-
-const NUMERIC_TYPES = new Set([
-  XSD + 'integer', XSD + 'decimal', XSD + 'double', XSD + 'float',
-  XSD + 'int', XSD + 'long', XSD + 'short', XSD + 'byte',
-  XSD + 'nonNegativeInteger', XSD + 'positiveInteger',
-  XSD + 'nonPositiveInteger', XSD + 'negativeInteger',
-  XSD + 'unsignedInt', XSD + 'unsignedLong', XSD + 'unsignedShort', XSD + 'unsignedByte'
-]);
-
-const STRING_TYPES = new Set([
-  XSD + 'string', XSD + 'normalizedString', XSD + 'token', XSD + 'language',
-  XSD + 'Name', XSD + 'NCName', XSD + 'NMTOKEN', XSD + 'anyURI',
-  RDF + 'PlainLiteral', RDF + 'XMLLiteral', XSD + 'anySimpleType'
-]);
-
-const DATETIME_TYPES = new Set([
-  XSD + 'dateTime', XSD + 'dateTimeStamp', XSD + 'date', XSD + 'time',
-  XSD + 'gYear', XSD + 'gYearMonth', XSD + 'gMonth', XSD + 'gMonthDay', XSD + 'gDay'
-]);
-
-const BINARY_TYPES = new Set([XSD + 'hexBinary', XSD + 'base64Binary']);
+const {GROUP, groupOf, IRI_ANONYMOUS_CONSTANTS} = require('../../lib/datatypes/datatype-groups.mjs');
 
 /**
  * The value-space bounds of the XSD datatypes derived from `xsd:integer` by
@@ -178,16 +141,6 @@ function inIntegerBounds(c, datatypeIRI) {
 function isIntegerType(datatypeIRI) {
   return datatypeIRI === XSD + 'integer'
     || INTEGER_BOUNDS.has(xsdLocalName(datatypeIRI));
-}
-
-function groupOf(datatypeIRI) {
-  if (NUMERIC_TYPES.has(datatypeIRI)) return GROUP.NUMERIC;
-  if (STRING_TYPES.has(datatypeIRI)) return GROUP.STRING;
-  if (DATETIME_TYPES.has(datatypeIRI)) return GROUP.DATETIME;
-  if (BINARY_TYPES.has(datatypeIRI)) return GROUP.BINARY;
-  if (datatypeIRI === XSD + 'boolean') return GROUP.BOOLEAN;
-  if (datatypeIRI === IRI_ANONYMOUS_CONSTANTS) return GROUP.ANONYMOUS_CONSTANTS;
-  return GROUP.OTHER;
 }
 
 /** Two named datatypes are disjoint iff they are in different known groups. */

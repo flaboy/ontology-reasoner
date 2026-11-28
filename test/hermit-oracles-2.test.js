@@ -81,7 +81,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const E = require('../lib/owl/OWLExpressions.mjs');
-const C = require('../src/structural/OWLClausification');
+const C = require('../lib/structural/OWLClausification.mjs');
 const { createReasoner } = require('../src/reasoner/Reasoner');
 const { ontology } = require('./helpers');
 

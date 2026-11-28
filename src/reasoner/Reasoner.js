@@ -71,7 +71,7 @@ const HierarchySearch = require('../hierarchy/HierarchySearch');
 const { DeterministicClassification } = require('../hierarchy/DeterministicClassification');
 const { QuasiOrderClassification } = require('../hierarchy/QuasiOrderClassification');
 const { QuasiOrderClassificationForRoles } = require('../hierarchy/QuasiOrderClassificationForRoles');
-const { OWLClausification } = require('../structural/OWLClausification');
+const { OWLClausification } = require('../../lib/structural/OWLClausification.mjs');
 const { DLOntology } = require('../../lib/model/DLOntology.mjs');
 const {
   ReducedABoxOnlyClausification,

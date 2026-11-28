@@ -160,6 +160,14 @@
     "./src/structural/ObjectPropertyInclusionManager.js": {
       "types": "./lib/structural/ObjectPropertyInclusionManager.d.mts",
       "default": "./lib/structural/ObjectPropertyInclusionManager.mjs"
+    },
+    "./src/structural/OWLClausification": {
+      "types": "./lib/structural/OWLClausification.d.mts",
+      "default": "./lib/structural/OWLClausification.mjs"
+    },
+    "./src/structural/OWLClausification.js": {
+      "types": "./lib/structural/OWLClausification.d.mts",
+      "default": "./lib/structural/OWLClausification.mjs"
     }
   },
   "scripts": {

@@ -83,6 +83,7 @@ export function operandsOf(value: OWLDataIntersectionOf | OWLDataUnionOf): reado
 export function operandsOf(value: OWLObjectOneOf): readonly Individual[];
 export function operandsOf(value: OWLDataOneOf): readonly OWLLiteral[];
 export function operandsOf(value: OWLObjectIntersectionOf | OWLObjectUnionOf | OWLDataIntersectionOf | OWLDataUnionOf): readonly (ClassExpression | DataRange)[];
+export function operandsOf(value: Axiom<'SameIndividual' | 'DifferentIndividuals'>): readonly Individual[];
 export function operandsOf(value: unknown): readonly unknown[];
 export function operandsOf(value: unknown): readonly unknown[] {
   for (const key of ['operands', 'individuals', 'values', 'classExpressions']) {

@@ -8,7 +8,7 @@
 
 const path = require('path');
 const protege = require('@skaterqiang/protege-js');
-const C = require('../src/structural/OWLClausification');
+const C = require('../lib/structural/OWLClausification.mjs');
 
 const DIR = path.resolve(__dirname, '../../protege-js/sample/ontologies');
 const FILES = ['bfo.owl', 'ogms.owl', 'ro-core.owl', 'iao.owl'];
