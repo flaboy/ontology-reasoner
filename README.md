@@ -2,7 +2,7 @@
 
 Maintained fork of [skaterqiang/dl-js-reasoner](https://github.com/skaterqiang/dl-js-reasoner), npm package identity `@flaboy/ontology-reasoner`. Original author attribution and LGPL-3.0-or-later license are retained. The inherited CLI executable remains `dl-js-reasoner`.
 
-The engine requires strict TypeScript implementation and implementation-generated declarations. 28 native modules implement foundational models, normalization, clausification, HermiT role automata and complex-role queries; external parser reads are isolated in a TypeScript compatibility module. Universal restrictions and negative complex-role assertions use automaton expansion in the reasoning frontend. Finite Horn queries use a separate role-chain program over ground terms. 43 engine files and 32 test/script/entry files still contain handwritten JavaScript. The native-source gate fails until this remainder and the legacy declaration/CommonJS bridges are removed. Known datatype, completeness and portability limitations remain; this fork is not yet a validated complete replacement for HermiT.
+The engine requires strict TypeScript implementation and implementation-generated declarations. 29 native modules implement foundational models, normalization, clausification, HermiT role automata and complex-role queries; external parser reads are isolated in a TypeScript compatibility module. Universal restrictions and negative complex-role assertions use automaton expansion in the reasoning frontend. Finite Horn queries use a separate role-chain program over ground terms. 42 engine files and 32 test/script/entry files still contain handwritten JavaScript. The native-source gate fails until this remainder and the legacy declaration/CommonJS bridges are removed. Known datatype, completeness and portability limitations remain; this fork is not yet a validated complete replacement for HermiT.
 
 # DL-JS-REASONER
 
@@ -26,7 +26,7 @@ what their fixed rule sets allow. They cannot answer the questions that need a
 | Conjunctive queries | Horn-mode joins over finite ground terms with a separate role-chain query program; no existential witness construction. Real-ontology smoke cases require the optional parser and sample resources. |
 | CLI | Implemented; a Windows-drive-path case fails on macOS. |
 
-The source-derived suite covers 408 of 841 HermiT test methods and 732 configuration/parameter executions. Node/Bun agree on 627 passes, 82 assertion failures, 18 unsupported cases, 3 API mismatches and 2 timeouts. Pending methods and unexpanded factories do not pass. These results do not establish complete HermiT replacement.
+The source-derived suite covers 408 of 841 HermiT test methods and 732 configuration/parameter executions. Node/Bun agree on 630 passes, 82 assertion failures, 18 unsupported cases and 2 timeouts. Pending methods and unexpanded factories do not pass. These results do not establish complete HermiT replacement.
 
 It consumes **protege-js-shaped objects** directly, so you can parse an ontology
 with protege-js and reason over it with this package.

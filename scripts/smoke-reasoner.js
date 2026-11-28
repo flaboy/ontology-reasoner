@@ -487,7 +487,7 @@ section('6. individuals: types, instances, same/different');
   ]));
   check('isSameIndividual(a,b)', r.isSameIndividual(a, b), true);
   check('isSameIndividual(a,c) false', r.isSameIndividual(a, c), false);
-  checkSet('sameIndividuals(a)', [...r.getSameIndividuals(a).getFlattened()].map((x) => E.iriString(x)),
+  checkSet('sameIndividuals(a)', [...r.getSameIndividuals(a).getEntities()].map((x) => E.iriString(x)),
     [EX + 'a', EX + 'b']);
   checkSet('differentIndividuals(a)', [...r.getDifferentIndividuals(a).getFlattened()].map((x) => E.iriString(x)),
     [EX + 'c']);

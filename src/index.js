@@ -27,7 +27,7 @@
 // ---------------------------------------------------------------------------
 
 const Reasoner = require('./reasoner/Reasoner');
-const { Node, NodeSet } = require('./reasoner/Node');
+const { Node, NodeSet } = require('../lib/reasoner/Node.mjs');
 const { EntailmentChecker } = require('./reasoner/EntailmentChecker');
 const Configuration = require('./Configuration');
 const { Prefixes } = require('../lib/Prefixes.mjs');

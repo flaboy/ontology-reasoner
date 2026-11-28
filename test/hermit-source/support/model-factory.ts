@@ -23,7 +23,7 @@ export interface Reasoner {
   getObjectPropertyValues:(individual:unknown,property:unknown)=>ResultNodeSet;
   getEquivalentClasses:(expression:unknown)=>ResultNode;
   getInverseObjectProperties:(property:unknown)=>ResultNode;
-  getSameIndividuals:(individual:unknown)=>ResultNodeSet;
+  getSameIndividuals:(individual:unknown)=>ResultNode;
   getUnsatisfiableClasses:()=>ResultNode;
   applyChange:(change:{axiom:unknown;isAdd:boolean})=>unknown;
   flush:()=>void;canProcessPendingChangesIncrementally:()=>boolean;

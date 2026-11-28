@@ -6,7 +6,7 @@
 // `Reasoner` keeps four pieces of derived state that vouch for answers about the
 // CURRENT ABox:
 //
-//   _sameAsEquivalenceClasses   Map<iri, NodeSet> of owl:sameAs classes
+//   _sameAsEquivalenceClasses   Map<iri, Node> of owl:sameAs classes
 //   _sameAsComputed             flag reported by isPrecomputed(SAME_INDIVIDUAL)
 //   _realisationCompleted       flag reported by isPrecomputed(CLASS_ASSERTIONS)
 //   _propertyRealisationCompleted  ... by isPrecomputed(OBJECT_PROPERTY_ASSERTIONS)
@@ -91,7 +91,7 @@ test('baseline: distinct individuals are not the same as each other', () => {
   } finally { r.dispose(); }
 });
 
-test('getSameIndividuals on a reasoner that never precomputed returns a NodeSet', () => {
+test('getSameIndividuals on a reasoner that never precomputed returns a Node', () => {
   // Guards the null-vs-undefined distinction: `_sameAsEquivalenceClasses` is
   // initialised to null, and `null !== undefined`, so a `map && map.get(k)`
   // guard would return null straight to the caller instead of computing.
@@ -101,7 +101,7 @@ test('getSameIndividuals on a reasoner that never precomputed returns a NodeSet'
     assert.strictEqual(r._sameAsEquivalenceClasses, null);
     const result = r.getSameIndividuals(a);
     assert.notStrictEqual(result, null);
-    assert.strictEqual(typeof result.getFlattened, 'function');
+    assert.strictEqual(typeof result.getEntities, 'function');
     assert.deepStrictEqual(iris(result), [E.iriString(a)]);
   } finally { r.dispose(); }
 });
@@ -304,7 +304,7 @@ test('the union-find sweep produces the correct equivalence classes', () => {
   } finally { r.dispose(); }
 });
 
-test('every member of a class shares one NodeSet, and reading it does not mutate it', () => {
+test('every member of a class shares one Node, and reading it does not mutate it', () => {
   const { axioms, inds } = mergedAxioms();
   const r = createR(ontology(axioms), BY_SAME_AS);
   try {
@@ -314,15 +314,15 @@ test('every member of a class shares one NodeSet, and reading it does not mutate
     assert.strictEqual(r.getSameIndividuals(inds[1]), first);
     assert.strictEqual(r.getSameIndividuals(inds[2]), first);
 
-    const sizeBefore = first.getFlattened().size;
+    const sizeBefore = first.getEntities().size;
     const contentsBefore = iris(first);
-    // Both real callers read through getFlattened(); make sure that is a copy
+    // Both real callers read through getEntities(); make sure that is a copy
     // and that repeated reads leave the shared instance alone.
     for (const i of inds) {
-      const flattened = r.getSameIndividuals(i).getFlattened();
-      flattened.clear(); // mutating the COPY must not touch the cached NodeSet
+      const flattened = r.getSameIndividuals(i).getEntities();
+      flattened.clear(); // mutating the COPY must not touch the cached Node
     }
-    assert.strictEqual(first.getFlattened().size, sizeBefore);
+    assert.strictEqual(first.getEntities().size, sizeBefore);
     assert.deepStrictEqual(iris(first), contentsBefore);
   } finally { r.dispose(); }
 });

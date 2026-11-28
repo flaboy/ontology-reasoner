@@ -27,7 +27,7 @@ The extended helpers port property taxonomy assertions without flattening equiva
 
 `FixtureOntology` reproduces test-side OWLAPI mutation/listener ordering. It changes the actual ontology model and queues the actual reasoner change; it does not flush, rebuild, substitute answers or fix the engine. Assertions before and after the source's explicit `flush()` remain in their original order. Query wrappers expose the real Node/NodeSet result containers under the source's stream spelling and preserve one-use stream counts.
 
-A result with the wrong public shape raises `EngineContractMismatchError` and is reported as `engine-api-mismatch`, not an adapter success. For example, the current fork returns NodeSet from `getSameIndividuals`, while the HermiT source expects Node; this is kept as a failure. The TypeScript application declaration reflects the current runtime shape until a separately verified engine fix changes it. No reasoning implementation has been repaired as part of this source-port stage.
+A result with the wrong public shape raises `EngineContractMismatchError` and is reported as `engine-api-mismatch`, not an adapter success. `getSameIndividuals` returns the engine's native TypeScript `Node`, matching the HermiT API and the application declaration. The wrapper still requires real `getEntities`, `contains`, size and representative operations; it never flattens a NodeSet to manufacture a Node.
 
 Node strip-only execution is checked with `erasableSyntaxOnly`; Java long literals outside the safe numeric range remain pending instead of being rounded. Generated whitespace outside string tokens is normalized, while source snapshots and resource bytes remain unchanged.
 

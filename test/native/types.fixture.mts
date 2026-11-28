@@ -164,3 +164,17 @@ declare const typedRoleQueryContext: ObjectRoleQueryContext;
  typedRoleQuery(typedRoleQueryContext, OWL.namedIndividual('urn:a'), OWL.dataProperty('urn:invalid:role'), OWL.namedIndividual('urn:b'));
 // @ts-expect-error negative type oracle: query arguments are OWL individuals rather than model variables
  typedRoleQuery(typedRoleQueryContext, createVariable('X'), OWL.objectProperty('urn:r'), OWL.namedIndividual('urn:b'));
+import {Node as QueryNode, NodeSet as QueryNodeSet} from '../../lib/reasoner/Node.mjs';
+import type {Reasoner as PublicReasoner} from '../../types/index.js';
+const stringNode = new QueryNode<string>('member');
+// @ts-expect-error negative type oracle: equivalence node members retain their entity type
+stringNode.add(1);
+// @ts-expect-error negative type oracle: Node is an equivalence class, not a group container
+stringNode.getFlattened();
+// @ts-expect-error negative type oracle: node sets cannot accept nodes with a different entity type
+new QueryNodeSet<string>().addNode(new QueryNode<number>(1));
+declare const publicReasoner: PublicReasoner;
+// @ts-expect-error negative type oracle: same-individual results are one Node rather than a NodeSet
+publicReasoner.getSameIndividuals(E.namedIndividual('urn:type:a')).getFlattened();
+// @ts-expect-error negative type oracle: the OWLAPI same-individual query accepts named individuals
+publicReasoner.getSameIndividuals(E.anonymousIndividual('anonymous'));

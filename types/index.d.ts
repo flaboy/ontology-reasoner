@@ -27,17 +27,8 @@ export interface OWLAxiom {readonly axiomType:string;readonly [field:string]:unk
 export interface OntologyLike {getAxioms():Iterable<OWLAxiom>}
 export type OntologyInput=OntologyLike|readonly OWLAxiom[]|readonly OntologyLike[];
 export interface AxiomChange {axiom:OWLAxiom;isAdd:boolean}
-export class Node<T> implements Iterable<T> {
-  constructor(entities?:T|Iterable<T>);add(entity:T):this;getEntities():Set<T>;getEntitiesMinus(entity:T):Set<T>;
-  getRepresentativeElement():T|null;getSize():number;isEmpty():boolean;isSingleton():boolean;contains(entity:T):boolean;
-  [Symbol.iterator]():Iterator<T>;toString():string;
-}
-export class NodeSet<T> implements Iterable<Node<T>> {
-  constructor(nodes?:Node<T>|Iterable<Node<T>>|T|Iterable<T>);addNode(node:Node<T>):this;
-  getNodes():Set<Node<T>>;getFlattened():Set<T>;getEntitiesMinus(entity:T):Set<T>;
-  isEmpty():boolean;isSingleton():boolean;containsEntity(entity:T):boolean;getNodeForEntity(entity:T):Node<T>|null;
-  [Symbol.iterator]():Iterator<Node<T>>;toString():string;
-}
+import type {Node, NodeSet} from '../lib/reasoner/Node.mjs';
+export {Node, NodeSet} from '../lib/reasoner/Node.mjs';
 export const FRESH_ENTITY_POLICY:Readonly<{ALLOW:'ALLOW';DISALLOW:'DISALLOW'}>;
 export const INDIVIDUAL_NODE_SET_POLICY:Readonly<{BY_NAME:'BY_NAME';BY_SAME_AS:'BY_SAME_AS'}>;
 export const DIRECT_BLOCKING_TYPE:Readonly<{SINGLE:'SINGLE';PAIR_WISE:'PAIR_WISE';OPTIMAL:'OPTIMAL'}>;
@@ -64,7 +55,7 @@ export interface ConfigurationOptions {
 }
 export class Configuration implements ConfigurationOptions {
   constructor(overrides?:ConfigurationOptions);
-  warningMonitor:ConfigurationOptions['warningMonitor'];
+  warningMonitor:((message:string)=>void)|null;
   tableauMonitorType:Value<typeof TABLEAU_MONITOR_TYPE>;directBlockingType:Value<typeof DIRECT_BLOCKING_TYPE>;
   blockingStrategyType:Value<typeof BLOCKING_STRATEGY_TYPE>;blockingSignatureCacheType:Value<typeof BLOCKING_SIGNATURE_CACHE_TYPE>;
   existentialStrategyType:Value<typeof EXISTENTIAL_STRATEGY_TYPE>;individualNodeSetPolicy:Value<typeof INDIVIDUAL_NODE_SET_POLICY>;
@@ -103,8 +94,7 @@ export class Reasoner {
   hasType(individual:OWLIndividual,type:ClassExpression,direct:boolean):boolean;getTypes(individual:OWLIndividual,direct:boolean):NodeSet<OWLClass>;
   getInstances(expression:ClassExpression,direct:boolean):NodeSet<OWLNamedIndividual>;
   isSameIndividual(a:OWLIndividual,b:OWLIndividual):boolean;
-  /** Current fork returns NodeSet; HermiT's Node contract remains an audited gap. */
-  getSameIndividuals(individual:OWLIndividual):NodeSet<OWLNamedIndividual>;
+  getSameIndividuals(individual:OWLNamedIndividual):Node<OWLNamedIndividual>;
   getDifferentIndividuals(individual:OWLNamedIndividual):NodeSet<OWLNamedIndividual>;
   getObjectPropertyValues(individual:OWLIndividual,property:ObjectPropertyExpression):NodeSet<OWLNamedIndividual>;
   getObjectPropertyInstances(property:ObjectPropertyExpression):Map<OWLNamedIndividual,Set<OWLNamedIndividual>>;

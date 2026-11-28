@@ -35,7 +35,7 @@
 //   • `getDataFactory()` IS ported (returns the `owl/OWLExpressions` factory
 //     module, our `OWLDataFactory` analogue — stateless, so shared). Conjunctive
 //     query answering goes through `../datalog/`.
-//   • protege-js has no `Node`/`NodeSet`; see `./Node.js`.
+//   • protege-js has no `Node`/`NodeSet`; see `./Node.mts`.
 // ---------------------------------------------------------------------------
 
 const E = require('../../lib/owl/OWLExpressions.mjs');
@@ -86,7 +86,7 @@ const { BuiltInPropertyManager } = require('../../lib/structural/BuiltInProperty
 const { DatalogEngine } = require('../datalog/DatalogEngine');
 const { ConjunctiveQuery, CollectingQueryResultCollector } = require('../datalog/ConjunctiveQuery');
 const { buildQuerySpec } = require('../datalog/QuerySpec');
-const { Node, NodeSet, entityKey } = require('./Node');
+const { Node, NodeSet, entityKey } = require('../../lib/reasoner/Node.mjs');
 
 const T = E.ClassExpressionType;
 
@@ -379,7 +379,7 @@ class Reasoner {
     this._propertyRealisationCompleted = false;
     /** @type {boolean} */
     this._sameAsComputed = false;
-    /** @type {Map<string, NodeSet>|null} */
+    /** @type {Map<string, Node>|null} */
     this._sameAsEquivalenceClasses = null;
 
     /** Lazily built by {@link Reasoner#getDatalogEngine}. */
@@ -2255,9 +2255,10 @@ class Reasoner {
   }
 
   getSameIndividuals(individual) {
-    if (!this.isConsistent()) return new NodeSet(new Node(this.getAllNamedIndividuals()));
+    this.checkPreConditions(individual);
+    if (!this.isConsistent()) return new Node(this.getAllNamedIndividuals());
     if (this.dlOntology.allIndividuals.size === 0 || !this.isDefined(individual)) {
-      return new NodeSet(new Node(individual));
+      return new Node(individual);
     }
     // The cache is `null` until something first populates it, and a Map MISS
     // means "compute this one". The old
@@ -2290,14 +2291,11 @@ class Reasoner {
       if (this.isSameIndividual(individual, other)) node.add(other);
     }
 
-    // Every member shares ONE NodeSet instance. Safe because both callers
-    // (`getObjectPropertyValues`, `sortBySameAsIfNecessary`) only read it through
-    // `getFlattened()`, which builds a fresh Set.
-    const nodeSet = new NodeSet(node);
+    // Cache one equivalence Node for every member. getEntities returns a copy.
     for (const member of node.getEntities()) {
-      this._sameAsEquivalenceClasses.set(entityKey(member), nodeSet);
+      this._sameAsEquivalenceClasses.set(entityKey(member), node);
     }
-    return nodeSet;
+    return node;
   }
 
   getDifferentIndividuals(namedIndividual) {
@@ -2358,7 +2356,7 @@ class Reasoner {
     if (!this.dlOntology.hasDatatypes) return new NodeSet();
     const relevantDataProperties = this.getSubDataProperties(dataProperty, false).getFlattened();
     relevantDataProperties.add(dataProperty);
-    const relevantIndividuals = this.getSameIndividuals(individual).getFlattened();
+    const relevantIndividuals = this.getSameIndividuals(individual).getEntities();
 
     const result = new NodeSet();
     for (const dp of relevantDataProperties) {
@@ -2445,7 +2443,7 @@ class Reasoner {
         const key = individual.iri;
         if (assigned.has(key)) continue;
         const sameNamedIndividuals = new Set();
-        for (const other of this.getSameIndividuals(E.namedIndividual(individual.iri)).getFlattened()) {
+        for (const other of this.getSameIndividuals(E.namedIndividual(individual.iri)).getEntities()) {
           const otherKey = E.iriString(other);
           assigned.add(otherKey);
           sameNamedIndividuals.add(E.namedIndividual(otherKey));

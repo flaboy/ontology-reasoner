@@ -168,6 +168,14 @@
     "./src/structural/OWLClausification.js": {
       "types": "./lib/structural/OWLClausification.d.mts",
       "default": "./lib/structural/OWLClausification.mjs"
+    },
+    "./src/reasoner/Node": {
+      "types": "./lib/reasoner/Node.d.mts",
+      "default": "./lib/reasoner/Node.mjs"
+    },
+    "./src/reasoner/Node.js": {
+      "types": "./lib/reasoner/Node.d.mts",
+      "default": "./lib/reasoner/Node.mjs"
     }
   },
   "scripts": {
