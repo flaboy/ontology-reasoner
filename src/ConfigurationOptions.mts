@@ -95,7 +95,6 @@ export const INFERENCE_TYPE = Object.freeze({
   DISJOINT_CLASSES: 'DISJOINT_CLASSES'
 });
 
-
 export type TableauMonitorType = typeof TABLEAU_MONITOR_TYPE[keyof typeof TABLEAU_MONITOR_TYPE];
 export type DirectBlockingType = typeof DIRECT_BLOCKING_TYPE[keyof typeof DIRECT_BLOCKING_TYPE];
 export type BlockingStrategyType = typeof BLOCKING_STRATEGY_TYPE[keyof typeof BLOCKING_STRATEGY_TYPE];

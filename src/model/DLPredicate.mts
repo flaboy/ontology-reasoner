@@ -35,7 +35,6 @@ export const PREDICATE_KIND = Object.freeze({
   NODE_IDS_ASCENDING_OR_EQUAL: 'NodeIDsAscendingOrEqual'
 } as const);
 
-
 export type PredicateKind = typeof PREDICATE_KIND[keyof typeof PREDICATE_KIND];
 export type LiteralConcept = AtomicConcept | AtomicNegationConcept;
 export type PositiveDataRange = LiteralDataRange | DatatypeRestriction | InternalDatatype | ConstantEnumeration;
@@ -396,7 +395,7 @@ export const internLiteralDataRange = makeInterner(
 );
 
 export const internAtomicNegationDataRange = makeInterner(
-  (dr: PositiveDataRange) => ('iri' in dr && dr.iri) || dr.toString(),
+  (dr: PositiveDataRange) => dr,
   (dr) => new AtomicNegationDataRange(dr)
 );
 

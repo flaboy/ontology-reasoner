@@ -4,7 +4,7 @@ import {QuasiOrderClassification} from '../../lib/hierarchy/QuasiOrderClassifica
 import type {QuasiOrderClassificationTableau, QuasiClassificationBinaryEntry} from '../../lib/hierarchy/QuasiOrderClassification.mjs';
 import {QuasiOrderClassificationForRoles} from '../../lib/hierarchy/QuasiOrderClassificationForRoles.mjs';
 import type {ClassificationNode} from '../../lib/hierarchy/DeterministicClassification.mjs';
-import {Node,NODE_TYPE} from '../../lib/tableau/Node.mjs';
+import {Node, NODE_TYPE} from '../../lib/tableau/Node.mjs';
 import {ExtensionTable} from '../../lib/tableau/ExtensionTable.mjs';
 import type {BinaryTuple} from '../../lib/tableau/ExtensionTable.mjs';
 import type {DependencySet} from '../../lib/tableau/DependencySet.mjs';
@@ -13,7 +13,7 @@ import * as P from '../../lib/model/DLPredicate.mjs';
 import {createAtom} from '../../lib/model/Atom.mjs';
 import {createDLClause} from '../../lib/model/DLClause.mjs';
 import {DLOntology} from '../../lib/model/DLOntology.mjs';
-import {X,Y} from '../../lib/model/Term.mjs';
+import {X, Y} from '../../lib/model/Term.mjs';
 
 function node(branch = false, active = true, blocked = false): ClassificationNode {
   const result:ClassificationNode = new Node(1,NODE_TYPE.TREE_NODE);

@@ -2,8 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as E from '../../lib/owl/OWLExpressions.mjs';
 import {OWLAxioms} from '../../lib/structural/OWLAxioms.mjs';
-import {RuleNormalizer, Rule2FactConverter, SWRLVariable, classAtom, objectPropertyAtom,
-  dataPropertyAtom, isVariable, variableName} from '../../lib/structural/RuleNormalizer.mjs';
+import {RuleNormalizer, Rule2FactConverter, SWRLVariable, classAtom, objectPropertyAtom, dataPropertyAtom, isVariable, variableName} from '../../lib/structural/RuleNormalizer.mjs';
 import type {RuleNormalizationContext} from '../../lib/structural/RuleNormalizer.mjs';
 
 function context(axioms: OWLAxioms): RuleNormalizationContext {

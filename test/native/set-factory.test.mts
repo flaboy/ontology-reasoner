@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {SetFactory,LabelSet} from '../../lib/blocking/SetFactory.mjs';
-import {internAtomicConcept,internAtomicRole} from '../../lib/model/DLPredicate.mjs';
+import {SetFactory, LabelSet} from '../../lib/blocking/SetFactory.mjs';
+import {internAtomicConcept, internAtomicRole} from '../../lib/model/DLPredicate.mjs';
 import type {BlockingLabelElement} from '../../lib/blocking/BlockingSignature.mjs';
 
 test('label identity separates the confirmed concatenated-IRI counterexample',()=>{

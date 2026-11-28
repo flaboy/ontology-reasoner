@@ -1,7 +1,8 @@
 // Test-only OWLAPI construction adapter; no reasoning or expected answers here.
 import { factory,AdapterNotSupportedError } from './model-factory.ts';
 import {sourceIRI} from './property-results.ts';
-const direct:Record<string,{target:string;arity:number[];collection?:boolean}>={
+interface FactorySpec {readonly target:string;readonly arity:readonly number[];readonly collection?:boolean}
+const direct={
   getOWLClass:{target:'owlClass',arity:[1]}, getOWLDatatype:{target:'datatype',arity:[1]},
   getOWLObjectProperty:{target:'objectProperty',arity:[1]},getOWLDataProperty:{target:'dataProperty',arity:[1]},
   getOWLNamedIndividual:{target:'namedIndividual',arity:[1]},getOWLAnonymousIndividual:{target:'anonymousIndividual',arity:[1]},
@@ -29,24 +30,58 @@ const direct:Record<string,{target:string;arity:number[];collection?:boolean}>={
 export const dataFactoryMethods=new Set([...Object.keys(direct),'getOWLLiteral','getOWLDeclarationAxiom']);
 export const IRI=Object.assign(sourceIRI,{create:(value:string):string=>value});
 export const OWLManager={createOWLOntologyManager:()=>({getOWLDataFactory:()=>m_dataFactory})};
-export const m_dataFactory:Record<string,(...args:unknown[])=>unknown>=new Proxy({}, {get(_target,key){
-  if(typeof key!=='string'||!dataFactoryMethods.has(key))throw new AdapterNotSupportedError('unported OWLDataFactory method '+String(key));
-  return (...args:unknown[]):unknown=>{
-    if(key==='getOWLLiteral'){
-      if(args.length<1||args.length>2||typeof args[0]!=='string')throw new AdapterNotSupportedError('unported OWLLiteral overload');
-      const [value,kind]=args;
-      return typeof kind==='string'?factory('literal',value,null,kind):factory('literal',value,kind);
-    }
-    if(key==='getOWLDeclarationAxiom'){
-      if(args.length!==1)throw new AdapterNotSupportedError('unported declaration overload');
-      return {axiomType:'Declaration',entity:args[0]};
-    }
-    const spec=direct[key];
-    if(spec.collection){
-      const values=args.length===1&&(Array.isArray(args[0])||args[0] instanceof Set)?Array.from(args[0] as Iterable<unknown>):args;
-      return factory(spec.target,values);
-    }
-    if(!spec.arity.includes(args.length))throw new AdapterNotSupportedError('unported factory overload '+key);
-    return factory(spec.target,...args);
-  };
-}});
+function invokeDirect(key:keyof typeof direct,args:unknown[]):unknown {
+ const spec:FactorySpec=direct[key];
+ if(spec.collection){const first=args[0];const values:unknown[]=args.length===1&&(Array.isArray(first)||first instanceof Set)?Array.from(first):args;return factory(spec.target,values);}
+ if(!spec.arity.includes(args.length))throw new AdapterNotSupportedError('unported factory overload '+key);
+ return factory(spec.target,...args);
+}
+export const m_dataFactory={
+ getOWLClass:(...args:unknown[]):unknown=>invokeDirect('getOWLClass',args),
+ getOWLDatatype:(...args:unknown[]):unknown=>invokeDirect('getOWLDatatype',args),
+ getOWLObjectProperty:(...args:unknown[]):unknown=>invokeDirect('getOWLObjectProperty',args),
+ getOWLDataProperty:(...args:unknown[]):unknown=>invokeDirect('getOWLDataProperty',args),
+ getOWLNamedIndividual:(...args:unknown[]):unknown=>invokeDirect('getOWLNamedIndividual',args),
+ getOWLAnonymousIndividual:(...args:unknown[]):unknown=>invokeDirect('getOWLAnonymousIndividual',args),
+ getOWLThing:(...args:unknown[]):unknown=>invokeDirect('getOWLThing',args),
+ getOWLNothing:(...args:unknown[]):unknown=>invokeDirect('getOWLNothing',args),
+ getTopDatatype:(...args:unknown[]):unknown=>invokeDirect('getTopDatatype',args),
+ getOWLTopObjectProperty:(...args:unknown[]):unknown=>invokeDirect('getOWLTopObjectProperty',args),
+ getOWLBottomObjectProperty:(...args:unknown[]):unknown=>invokeDirect('getOWLBottomObjectProperty',args),
+ getOWLTopDataProperty:(...args:unknown[]):unknown=>invokeDirect('getOWLTopDataProperty',args),
+ getOWLBottomDataProperty:(...args:unknown[]):unknown=>invokeDirect('getOWLBottomDataProperty',args),
+ getOWLObjectInverseOf:(...args:unknown[]):unknown=>invokeDirect('getOWLObjectInverseOf',args),
+ getOWLObjectComplementOf:(...args:unknown[]):unknown=>invokeDirect('getOWLObjectComplementOf',args),
+ getOWLObjectSomeValuesFrom:(...args:unknown[]):unknown=>invokeDirect('getOWLObjectSomeValuesFrom',args),
+ getOWLObjectAllValuesFrom:(...args:unknown[]):unknown=>invokeDirect('getOWLObjectAllValuesFrom',args),
+ getOWLObjectHasValue:(...args:unknown[]):unknown=>invokeDirect('getOWLObjectHasValue',args),
+ getOWLObjectHasSelf:(...args:unknown[]):unknown=>invokeDirect('getOWLObjectHasSelf',args),
+ getOWLObjectIntersectionOf:(...args:unknown[]):unknown=>invokeDirect('getOWLObjectIntersectionOf',args),
+ getOWLObjectUnionOf:(...args:unknown[]):unknown=>invokeDirect('getOWLObjectUnionOf',args),
+ getOWLObjectOneOf:(...args:unknown[]):unknown=>invokeDirect('getOWLObjectOneOf',args),
+ getOWLDataComplementOf:(...args:unknown[]):unknown=>invokeDirect('getOWLDataComplementOf',args),
+ getOWLDataSomeValuesFrom:(...args:unknown[]):unknown=>invokeDirect('getOWLDataSomeValuesFrom',args),
+ getOWLDataAllValuesFrom:(...args:unknown[]):unknown=>invokeDirect('getOWLDataAllValuesFrom',args),
+ getOWLDataHasValue:(...args:unknown[]):unknown=>invokeDirect('getOWLDataHasValue',args),
+ getOWLDataIntersectionOf:(...args:unknown[]):unknown=>invokeDirect('getOWLDataIntersectionOf',args),
+ getOWLDataUnionOf:(...args:unknown[]):unknown=>invokeDirect('getOWLDataUnionOf',args),
+ getOWLDataOneOf:(...args:unknown[]):unknown=>invokeDirect('getOWLDataOneOf',args),
+ getOWLObjectMinCardinality:(...args:unknown[]):unknown=>invokeDirect('getOWLObjectMinCardinality',args),
+ getOWLObjectMaxCardinality:(...args:unknown[]):unknown=>invokeDirect('getOWLObjectMaxCardinality',args),
+ getOWLObjectExactCardinality:(...args:unknown[]):unknown=>invokeDirect('getOWLObjectExactCardinality',args),
+ getOWLDataMinCardinality:(...args:unknown[]):unknown=>invokeDirect('getOWLDataMinCardinality',args),
+ getOWLDataMaxCardinality:(...args:unknown[]):unknown=>invokeDirect('getOWLDataMaxCardinality',args),
+ getOWLDataExactCardinality:(...args:unknown[]):unknown=>invokeDirect('getOWLDataExactCardinality',args),
+ getOWLSubClassOfAxiom:(...args:unknown[]):unknown=>invokeDirect('getOWLSubClassOfAxiom',args),
+ getOWLClassAssertionAxiom:(...args:unknown[]):unknown=>invokeDirect('getOWLClassAssertionAxiom',args),
+ getOWLObjectPropertyAssertionAxiom:(...args:unknown[]):unknown=>invokeDirect('getOWLObjectPropertyAssertionAxiom',args),
+ getOWLNegativeObjectPropertyAssertionAxiom:(...args:unknown[]):unknown=>invokeDirect('getOWLNegativeObjectPropertyAssertionAxiom',args),
+ getOWLDataPropertyAssertionAxiom:(...args:unknown[]):unknown=>invokeDirect('getOWLDataPropertyAssertionAxiom',args),
+ getOWLNegativeDataPropertyAssertionAxiom:(...args:unknown[]):unknown=>invokeDirect('getOWLNegativeDataPropertyAssertionAxiom',args),
+ getOWLEquivalentClassesAxiom:(...args:unknown[]):unknown=>invokeDirect('getOWLEquivalentClassesAxiom',args),
+ getOWLDisjointClassesAxiom:(...args:unknown[]):unknown=>invokeDirect('getOWLDisjointClassesAxiom',args),
+ getOWLSameIndividualAxiom:(...args:unknown[]):unknown=>invokeDirect('getOWLSameIndividualAxiom',args),
+ getOWLDifferentIndividualsAxiom:(...args:unknown[]):unknown=>invokeDirect('getOWLDifferentIndividualsAxiom',args),
+ getOWLLiteral:(...args:unknown[]):unknown=>{if(args.length<1||args.length>2||typeof args[0]!=='string')throw new AdapterNotSupportedError('unported OWLLiteral overload');const [value,kind]=args;return typeof kind==='string'?factory('literal',value,null,kind):factory('literal',value,kind);},
+ getOWLDeclarationAxiom:(...args:unknown[]):unknown=>{if(args.length!==1)throw new AdapterNotSupportedError('unported declaration overload');return {axiomType:'Declaration',entity:args[0]};}
+};

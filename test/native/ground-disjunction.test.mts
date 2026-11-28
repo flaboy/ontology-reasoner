@@ -1,14 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {GroundDisjunction,GroundDisjunctionHeader,getHeader} from '../../lib/tableau/GroundDisjunction.mjs';
+import {GroundDisjunction, GroundDisjunctionHeader, getHeader} from '../../lib/tableau/GroundDisjunction.mjs';
 import type {GroundDisjunctionTableau} from '../../lib/tableau/GroundDisjunction.mjs';
-import {BranchingPoint,DisjunctionBranchingPoint} from '../../lib/tableau/BranchingPoint.mjs';
+import {BranchingPoint, DisjunctionBranchingPoint} from '../../lib/tableau/BranchingPoint.mjs';
 import type {BranchingPointTableau} from '../../lib/tableau/BranchingPoint.mjs';
 import {ExtensionManager} from '../../lib/tableau/ExtensionManager.mjs';
 import type {ExtensionManagerOwner} from '../../lib/tableau/ExtensionManager.mjs';
 import {DependencySetFactory} from '../../lib/tableau/DependencySetFactory.mjs';
-import {Node,NODE_TYPE} from '../../lib/tableau/Node.mjs';
-import {PERMANENT,getDependencySet} from '../../lib/tableau/DependencySet.mjs';
+import {Node, NODE_TYPE} from '../../lib/tableau/Node.mjs';
+import {PERMANENT, getDependencySet} from '../../lib/tableau/DependencySet.mjs';
 import type {DependencySet} from '../../lib/tableau/DependencySet.mjs';
 import * as P from '../../lib/model/DLPredicate.mjs';
 

@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {ExtensionTable,tupleKey,predicateKey} from '../../lib/tableau/ExtensionTable.mjs';
-import type {BinaryTuple,TernaryTuple,ExtensionTableOwner,ExtensionEntry,GroundTuple} from '../../lib/tableau/ExtensionTable.mjs';
-import {Node,NODE_TYPE} from '../../lib/tableau/Node.mjs';
-import {PERMANENT,getDependencySet} from '../../lib/tableau/DependencySet.mjs';
+import {ExtensionTable, tupleKey, predicateKey} from '../../lib/tableau/ExtensionTable.mjs';
+import type {BinaryTuple, TernaryTuple, ExtensionTableOwner, ExtensionEntry, GroundTuple} from '../../lib/tableau/ExtensionTable.mjs';
+import {Node, NODE_TYPE} from '../../lib/tableau/Node.mjs';
+import {PERMANENT, getDependencySet} from '../../lib/tableau/DependencySet.mjs';
 import * as P from '../../lib/model/DLPredicate.mjs';
 
 const a=P.internAtomicConcept('urn:table:A'),b=P.internAtomicConcept('urn:table:B'),c=P.internAtomicConcept('urn:table:C');

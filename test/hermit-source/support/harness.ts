@@ -1,3 +1,4 @@
+import {sourceIndividualNode} from './model-factory.ts';
 // TypeScript port of AbstractReasonerTest's datatype helpers.
 // HermiT (University of Oxford et al.), LGPL-3.0-or-later; see SOURCE.md.
 import assert from 'node:assert/strict';
@@ -9,8 +10,7 @@ import {FixtureOntology} from './fixture-ontology.ts';
 import {expectSourceRuntimeException} from './expected-exceptions.ts';
 import {structuralClauses,assertStructuralStrings} from './structural-results.ts';
 import {normalizedAxiomStrings} from './normalization-results.ts';
-import {SourceNode,SourceNodeSet,nodeQueries,nodeSetQueries} from './query-results.ts';
-import type {SourceReasoner,ResultNode,ResultNodeSet} from './query-results.ts';
+import {SourceNode,SourceNodeSet} from './query-results.ts';
 export {InferenceType} from './model-factory.ts';
 import {sourceIRI,propertyNodeStrings,propertyNodeSetStrings,assertSourceContainsAll,sourceStringVarargs} from './property-results.ts';
 export {EQ,EQInv,IRIs} from './property-results.ts';
@@ -74,13 +74,37 @@ function loadModel(model:{getAxioms:()=>unknown[]}):void {
 }
 function reasoner():Reasoner {if(!activeReasoner)throw new AdapterNotSupportedError('source test has not loaded a reasoner');return activeReasoner;}
 function disposeActive():void {activeReasoner?.dispose();activeReasoner=undefined;}
-export const m_reasoner=new Proxy({} as SourceReasoner,{get(_target,key){
-  const current=reasoner(),value=current[key as keyof Reasoner];
-  if(typeof value!=='function')return value;
-  if(nodeSetQueries.some(name=>name===key))return (...args:unknown[])=>new SourceNodeSet(Reflect.apply(value,current,args) as ResultNodeSet);
-  if(nodeQueries.some(name=>name===key))return (...args:unknown[])=>new SourceNode(Reflect.apply(value,current,args) as ResultNode);
-  return value.bind(current);
-}});
+export const m_reasoner={
+answerQuery:(...args:Parameters<Reasoner['answerQuery']>)=>reasoner().answerQuery(...args),
+isConsistent:(...args:Parameters<Reasoner['isConsistent']>)=>reasoner().isConsistent(...args),
+isSatisfiable:(...args:Parameters<Reasoner['isSatisfiable']>)=>reasoner().isSatisfiable(...args),
+isEntailed:(...args:Parameters<Reasoner['isEntailed']>)=>reasoner().isEntailed(...args),
+hasType:(...args:Parameters<Reasoner['hasType']>)=>reasoner().hasType(...args),
+classifyClasses:(...args:Parameters<Reasoner['classifyClasses']>)=>reasoner().classifyClasses(...args),
+dispose:(...args:Parameters<Reasoner['dispose']>)=>reasoner().dispose(...args),
+getSuperObjectProperties:(...args:Parameters<Reasoner['getSuperObjectProperties']>)=>new SourceNodeSet(reasoner().getSuperObjectProperties(...args)),
+getSubObjectProperties:(...args:Parameters<Reasoner['getSubObjectProperties']>)=>new SourceNodeSet(reasoner().getSubObjectProperties(...args)),
+getEquivalentObjectProperties:(...args:Parameters<Reasoner['getEquivalentObjectProperties']>)=>new SourceNode(reasoner().getEquivalentObjectProperties(...args)),
+getSuperDataProperties:(...args:Parameters<Reasoner['getSuperDataProperties']>)=>new SourceNodeSet(reasoner().getSuperDataProperties(...args)),
+getSubDataProperties:(...args:Parameters<Reasoner['getSubDataProperties']>)=>new SourceNodeSet(reasoner().getSubDataProperties(...args)),
+getEquivalentDataProperties:(...args:Parameters<Reasoner['getEquivalentDataProperties']>)=>new SourceNode(reasoner().getEquivalentDataProperties(...args)),
+getInstances:(...args:Parameters<Reasoner['getInstances']>)=>new SourceNodeSet(reasoner().getInstances(...args)),
+getSuperClasses:(...args:Parameters<Reasoner['getSuperClasses']>)=>new SourceNodeSet(reasoner().getSuperClasses(...args)),
+getSubClasses:(...args:Parameters<Reasoner['getSubClasses']>)=>new SourceNodeSet(reasoner().getSubClasses(...args)),
+getDisjointClasses:(...args:Parameters<Reasoner['getDisjointClasses']>)=>new SourceNodeSet(reasoner().getDisjointClasses(...args)),
+getTypes:(...args:Parameters<Reasoner['getTypes']>)=>new SourceNodeSet(reasoner().getTypes(...args)),
+getDifferentIndividuals:(...args:Parameters<Reasoner['getDifferentIndividuals']>)=>new SourceNodeSet(reasoner().getDifferentIndividuals(...args)),
+getObjectPropertyValues:(...args:Parameters<Reasoner['getObjectPropertyValues']>)=>new SourceNodeSet(reasoner().getObjectPropertyValues(...args)),
+getEquivalentClasses:(...args:Parameters<Reasoner['getEquivalentClasses']>)=>new SourceNode(reasoner().getEquivalentClasses(...args)),
+getInverseObjectProperties:(...args:Parameters<Reasoner['getInverseObjectProperties']>)=>new SourceNode(reasoner().getInverseObjectProperties(...args)),
+getSameIndividuals:(...args:Parameters<Reasoner['getSameIndividuals']>)=>new SourceNode(sourceIndividualNode(reasoner().getSameIndividuals(...args))),
+getUnsatisfiableClasses:(...args:Parameters<Reasoner['getUnsatisfiableClasses']>)=>new SourceNode(reasoner().getUnsatisfiableClasses(...args)),
+applyChange:(...args:Parameters<Reasoner['applyChange']>)=>reasoner().applyChange(...args),
+flush:(...args:Parameters<Reasoner['flush']>)=>reasoner().flush(...args),
+canProcessPendingChangesIncrementally:(...args:Parameters<Reasoner['canProcessPendingChangesIncrementally']>)=>reasoner().canProcessPendingChangesIncrementally(...args),
+precomputeInferences:(...args:Parameters<Reasoner['precomputeInferences']>)=>reasoner().precomputeInferences(...args),
+hasObjectPropertyRelationship:(...args:Parameters<Reasoner['hasObjectPropertyRelationship']>)=>reasoner().hasObjectPropertyRelationship(...args)
+};
 export function loadOntologyWithAxioms(source:string):void {loadedOntology=new FixtureOntology(modelForFunctionalAxioms(source));}
 export const getConfiguration=():Record<string,string|boolean>=>({...activeConfiguration});
 export function createReasoner(configuration?:Record<string,string|boolean>,descriptionGraphs:null=null):void {
@@ -203,7 +227,7 @@ export function sourceTest(meta:SourceMeta,body:()=>void):void {
   test(meta.id,()=>{
     activeReasoner=undefined;
     loadedOntology=undefined;
-    activeConfiguration=process.env.HERMIT_SOURCE_CONFIGURATION?JSON.parse(process.env.HERMIT_SOURCE_CONFIGURATION) as Record<string,string|boolean>:meta.configuration;
+    activeConfiguration=process.env.HERMIT_SOURCE_CONFIGURATION?sourceConfiguration(process.env.HERMIT_SOURCE_CONFIGURATION):meta.configuration;
     assert(activeConfiguration&&Object.values(activeConfiguration).every(v=>typeof v==='boolean'||typeof v==='string'),'invalid source configuration');
     assertionCount=0;
     conditionCount=0;
@@ -218,4 +242,12 @@ export function sourceTest(meta:SourceMeta,body:()=>void):void {
       throw error;
     }finally{disposeActive();}
   });
+}
+
+function sourceConfiguration(json: string): Record<string, string | boolean> {
+ const value: unknown = JSON.parse(json);
+ assert(value !== null && typeof value === 'object' && !Array.isArray(value), 'invalid source configuration');
+ const result: Record<string, string | boolean> = {};
+ for (const [key, item] of Object.entries(value)) { assert(typeof item === 'string' || typeof item === 'boolean', 'invalid source configuration'); result[key] = item; }
+ return result;
 }

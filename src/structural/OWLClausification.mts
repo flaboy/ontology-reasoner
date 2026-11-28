@@ -1298,7 +1298,6 @@ export function createDLOntology(ontology: ClausificationInput, configuration: C
   return new OWLClausification(configuration).preprocessAndClausify(ontology).dlOntology;
 }
 
-
 function isRangeWithType<K extends DataRange['type']>(value: DataRange | LiteralLike, type: K): value is DataRange & {readonly type: K} {
   return E.exprType(value) === type;
 }
@@ -1306,6 +1305,5 @@ function rangeWithType<K extends DataRange['type']>(value: DataRange | LiteralLi
   if (isRangeWithType(value, type)) return value;
   throw invalidNormalForm('data-range visitor tag mismatch');
 }
-
 
 function factKind(fact: {readonly axiomType: string}): string { return fact.axiomType; }

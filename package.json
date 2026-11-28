@@ -2,20 +2,19 @@
   "name": "@flaboy/ontology-reasoner",
   "version": "0.3.0",
   "description": "OWL reasoner with strict TypeScript implementation migration and HermiT source-test validation; completeness remains under development.",
-  "main": "src/index.js",
+  "main": "lib/index.mjs",
   "bin": {
-    "dl-js-reasoner": "bin/dl-js-reasoner.js"
+    "dl-js-reasoner": "bin/dl-js-reasoner.mts"
   },
   "exports": {
     ".": {
-      "types": "./types/index.d.ts",
-      "import": "./lib/public-api.mjs",
-      "require": "./src/index.js",
-      "default": "./src/index.js"
+      "types": "./lib/index.d.mts",
+      "default": "./lib/index.mjs"
     },
-    "./cli": "./src/cli/CommandLine.js",
-    "./src/*.js": "./src/*.js",
-    "./src/*": "./src/*.js",
+    "./cli": {
+      "types": "./lib/cli/CommandLine.d.mts",
+      "default": "./lib/cli/CommandLine.mjs"
+    },
     "./package.json": "./package.json",
     "./src/graph/Graph": {
       "types": "./lib/graph/Graph.d.mts",
@@ -360,36 +359,269 @@
     "./src/tableau/ExpansionStrategy.js": {
       "types": "./lib/tableau/ExpansionStrategy.d.mts",
       "default": "./lib/tableau/ExpansionStrategy.mjs"
+    },
+    "./src/datatypes/DatatypeReasoning": {
+      "types": "./lib/datatypes/DatatypeReasoning.d.mts",
+      "default": "./lib/datatypes/DatatypeReasoning.mjs"
+    },
+    "./src/datatypes/DatatypeReasoning.js": {
+      "types": "./lib/datatypes/DatatypeReasoning.d.mts",
+      "default": "./lib/datatypes/DatatypeReasoning.mjs"
+    },
+    "./src/tableau/DatatypeManager": {
+      "types": "./lib/tableau/DatatypeManager.d.mts",
+      "default": "./lib/tableau/DatatypeManager.mjs"
+    },
+    "./src/tableau/DatatypeManager.js": {
+      "types": "./lib/tableau/DatatypeManager.d.mts",
+      "default": "./lib/tableau/DatatypeManager.mjs"
+    },
+    "./src/index": {
+      "types": "./lib/index.d.mts",
+      "default": "./lib/index.mjs"
+    },
+    "./src/index.js": {
+      "types": "./lib/index.d.mts",
+      "default": "./lib/index.mjs"
+    },
+    "./src/Configuration": {
+      "types": "./lib/Configuration.d.mts",
+      "default": "./lib/Configuration.mjs"
+    },
+    "./src/Configuration.js": {
+      "types": "./lib/Configuration.d.mts",
+      "default": "./lib/Configuration.mjs"
+    },
+    "./src/monitor/MemoryConsumptionMonitor": {
+      "types": "./lib/monitor/MemoryConsumptionMonitor.d.mts",
+      "default": "./lib/monitor/MemoryConsumptionMonitor.mjs"
+    },
+    "./src/monitor/MemoryConsumptionMonitor.js": {
+      "types": "./lib/monitor/MemoryConsumptionMonitor.d.mts",
+      "default": "./lib/monitor/MemoryConsumptionMonitor.mjs"
+    },
+    "./src/monitor/TableauMonitorFork": {
+      "types": "./lib/monitor/TableauMonitorFork.d.mts",
+      "default": "./lib/monitor/TableauMonitorFork.mjs"
+    },
+    "./src/monitor/TableauMonitorFork.js": {
+      "types": "./lib/monitor/TableauMonitorFork.d.mts",
+      "default": "./lib/monitor/TableauMonitorFork.mjs"
+    },
+    "./src/monitor/TimerWithPause": {
+      "types": "./lib/monitor/TimerWithPause.d.mts",
+      "default": "./lib/monitor/TimerWithPause.mjs"
+    },
+    "./src/monitor/TimerWithPause.js": {
+      "types": "./lib/monitor/TimerWithPause.d.mts",
+      "default": "./lib/monitor/TimerWithPause.mjs"
+    },
+    "./src/monitor/CountingMonitor": {
+      "types": "./lib/monitor/CountingMonitor.d.mts",
+      "default": "./lib/monitor/CountingMonitor.mjs"
+    },
+    "./src/monitor/CountingMonitor.js": {
+      "types": "./lib/monitor/CountingMonitor.d.mts",
+      "default": "./lib/monitor/CountingMonitor.mjs"
+    },
+    "./src/monitor/Timer": {
+      "types": "./lib/monitor/Timer.d.mts",
+      "default": "./lib/monitor/Timer.mjs"
+    },
+    "./src/monitor/Timer.js": {
+      "types": "./lib/monitor/Timer.d.mts",
+      "default": "./lib/monitor/Timer.mjs"
+    },
+    "./src/monitor/TableauMonitorAdapter": {
+      "types": "./lib/monitor/TableauMonitorAdapter.d.mts",
+      "default": "./lib/monitor/TableauMonitorAdapter.mjs"
+    },
+    "./src/monitor/TableauMonitorAdapter.js": {
+      "types": "./lib/monitor/TableauMonitorAdapter.d.mts",
+      "default": "./lib/monitor/TableauMonitorAdapter.mjs"
+    },
+    "./src/datalog/ConjunctiveQuery": {
+      "types": "./lib/datalog/ConjunctiveQuery.d.mts",
+      "default": "./lib/datalog/ConjunctiveQuery.mjs"
+    },
+    "./src/datalog/ConjunctiveQuery.js": {
+      "types": "./lib/datalog/ConjunctiveQuery.d.mts",
+      "default": "./lib/datalog/ConjunctiveQuery.mjs"
+    },
+    "./src/datalog/FiniteQueryOntology": {
+      "types": "./lib/datalog/FiniteQueryOntology.d.mts",
+      "default": "./lib/datalog/FiniteQueryOntology.mjs"
+    },
+    "./src/datalog/FiniteQueryOntology.js": {
+      "types": "./lib/datalog/FiniteQueryOntology.d.mts",
+      "default": "./lib/datalog/FiniteQueryOntology.mjs"
+    },
+    "./src/datalog/DatalogEngine": {
+      "types": "./lib/datalog/DatalogEngine.d.mts",
+      "default": "./lib/datalog/DatalogEngine.mjs"
+    },
+    "./src/datalog/DatalogEngine.js": {
+      "types": "./lib/datalog/DatalogEngine.d.mts",
+      "default": "./lib/datalog/DatalogEngine.mjs"
+    },
+    "./src/datalog/QuerySpec": {
+      "types": "./lib/datalog/QuerySpec.d.mts",
+      "default": "./lib/datalog/QuerySpec.mjs"
+    },
+    "./src/datalog/QuerySpec.js": {
+      "types": "./lib/datalog/QuerySpec.d.mts",
+      "default": "./lib/datalog/QuerySpec.mjs"
+    },
+    "./src/tableau/Tableau": {
+      "types": "./lib/tableau/Tableau.d.mts",
+      "default": "./lib/tableau/Tableau.mjs"
+    },
+    "./src/tableau/Tableau.js": {
+      "types": "./lib/tableau/Tableau.d.mts",
+      "default": "./lib/tableau/Tableau.mjs"
+    },
+    "./src/datatypes/datatype-groups": {
+      "types": "./lib/datatypes/datatype-groups.d.mts",
+      "default": "./lib/datatypes/datatype-groups.mjs"
+    },
+    "./src/datatypes/datatype-groups.js": {
+      "types": "./lib/datatypes/datatype-groups.d.mts",
+      "default": "./lib/datatypes/datatype-groups.mjs"
+    },
+    "./src/owl/compatibility": {
+      "types": "./lib/owl/compatibility.d.mts",
+      "default": "./lib/owl/compatibility.mjs"
+    },
+    "./src/owl/compatibility.js": {
+      "types": "./lib/owl/compatibility.d.mts",
+      "default": "./lib/owl/compatibility.mjs"
+    },
+    "./src/owl/SWRLModel": {
+      "types": "./lib/owl/SWRLModel.d.mts",
+      "default": "./lib/owl/SWRLModel.mjs"
+    },
+    "./src/owl/SWRLModel.js": {
+      "types": "./lib/owl/SWRLModel.d.mts",
+      "default": "./lib/owl/SWRLModel.mjs"
+    },
+    "./src/adapter/protege": {
+      "types": "./lib/adapter/protege.d.mts",
+      "default": "./lib/adapter/protege.mjs"
+    },
+    "./src/adapter/protege.js": {
+      "types": "./lib/adapter/protege.d.mts",
+      "default": "./lib/adapter/protege.mjs"
+    },
+    "./src/cli/CommandLine": {
+      "types": "./lib/cli/CommandLine.d.mts",
+      "default": "./lib/cli/CommandLine.mjs"
+    },
+    "./src/cli/CommandLine.js": {
+      "types": "./lib/cli/CommandLine.d.mts",
+      "default": "./lib/cli/CommandLine.mjs"
+    },
+    "./src/cli/Options": {
+      "types": "./lib/cli/Options.d.mts",
+      "default": "./lib/cli/Options.mjs"
+    },
+    "./src/cli/Options.js": {
+      "types": "./lib/cli/Options.d.mts",
+      "default": "./lib/cli/Options.mjs"
+    },
+    "./src/reasoner/Reasoner": {
+      "types": "./lib/reasoner/Reasoner.d.mts",
+      "default": "./lib/reasoner/Reasoner.mjs"
+    },
+    "./src/reasoner/Reasoner.js": {
+      "types": "./lib/reasoner/Reasoner.d.mts",
+      "default": "./lib/reasoner/Reasoner.mjs"
+    },
+    "./src/reasoner/EntailmentChecker": {
+      "types": "./lib/reasoner/EntailmentChecker.d.mts",
+      "default": "./lib/reasoner/EntailmentChecker.mjs"
+    },
+    "./src/reasoner/EntailmentChecker.js": {
+      "types": "./lib/reasoner/EntailmentChecker.d.mts",
+      "default": "./lib/reasoner/EntailmentChecker.mjs"
+    },
+    "./src/reasoner/ObjectRoleQueries": {
+      "types": "./lib/reasoner/ObjectRoleQueries.d.mts",
+      "default": "./lib/reasoner/ObjectRoleQueries.mjs"
+    },
+    "./src/reasoner/ObjectRoleQueries.js": {
+      "types": "./lib/reasoner/ObjectRoleQueries.d.mts",
+      "default": "./lib/reasoner/ObjectRoleQueries.mjs"
+    },
+    "./src/structural/expression-kind": {
+      "types": "./lib/structural/expression-kind.d.mts",
+      "default": "./lib/structural/expression-kind.mjs"
+    },
+    "./src/structural/expression-kind.js": {
+      "types": "./lib/structural/expression-kind.d.mts",
+      "default": "./lib/structural/expression-kind.mjs"
+    },
+    "./src/structural/normalization-model": {
+      "types": "./lib/structural/normalization-model.d.mts",
+      "default": "./lib/structural/normalization-model.mjs"
+    },
+    "./src/structural/normalization-model.js": {
+      "types": "./lib/structural/normalization-model.d.mts",
+      "default": "./lib/structural/normalization-model.mjs"
+    },
+    "./src/structural/RoleAutomaton": {
+      "types": "./lib/structural/RoleAutomaton.d.mts",
+      "default": "./lib/structural/RoleAutomaton.mjs"
+    },
+    "./src/structural/RoleAutomaton.js": {
+      "types": "./lib/structural/RoleAutomaton.d.mts",
+      "default": "./lib/structural/RoleAutomaton.mjs"
+    },
+    "./src/structural/ReducedABoxOnlyClausification": {
+      "types": "./lib/structural/ReducedABoxOnlyClausification.d.mts",
+      "default": "./lib/structural/ReducedABoxOnlyClausification.mjs"
+    },
+    "./src/structural/ReducedABoxOnlyClausification.js": {
+      "types": "./lib/structural/ReducedABoxOnlyClausification.d.mts",
+      "default": "./lib/structural/ReducedABoxOnlyClausification.mjs"
+    },
+    "./src/structural/RoleAutomataBuilder": {
+      "types": "./lib/structural/RoleAutomataBuilder.d.mts",
+      "default": "./lib/structural/RoleAutomataBuilder.mjs"
+    },
+    "./src/structural/RoleAutomataBuilder.js": {
+      "types": "./lib/structural/RoleAutomataBuilder.d.mts",
+      "default": "./lib/structural/RoleAutomataBuilder.mjs"
     }
   },
   "scripts": {
     "test": "npm run test:unit && npm run smoke",
-    "test:unit": "node --test \"test/*.test.js\"",
+    "test:unit": "node --test \"test/*.test.mts\"",
     "smoke": "npm run smoke:tableau && npm run smoke:clausify && npm run smoke:classify && npm run smoke:reasoner && npm run smoke:backjump && npm run smoke:reasoner-real && npm run smoke:adapter && npm run smoke:incremental && npm run smoke:datalog && npm run smoke:cli",
-    "smoke:tableau": "node scripts/smoke-tableau.js",
+    "smoke:tableau": "node scripts/smoke-tableau.mts",
     "smoke:clausify": "node scripts/smoke-clausification.mts",
-    "smoke:classify": "node scripts/smoke-classification.js",
-    "smoke:reasoner": "node scripts/smoke-reasoner.js",
-    "smoke:backjump": "node scripts/smoke-backjump.js",
-    "smoke:reasoner-real": "node scripts/smoke-reasoner-real.js",
-    "smoke:adapter": "node scripts/smoke-adapter.js",
-    "smoke:incremental": "node scripts/smoke-incremental.js",
-    "smoke:datalog": "node scripts/smoke-datalog.js",
-    "smoke:cli": "node scripts/smoke-cli.js",
-    "smoke:clausify-real": "node scripts/clausify-real-ontologies.js",
-    "dump:clausification": "node scripts/dump-clausification.js",
-    "demo": "node examples/demo.js",
-    "cli": "node bin/dl-js-reasoner.js",
+    "smoke:classify": "node scripts/smoke-classification.mts",
+    "smoke:reasoner": "node scripts/smoke-reasoner.mts",
+    "smoke:backjump": "node scripts/smoke-backjump.mts",
+    "smoke:reasoner-real": "node scripts/smoke-reasoner-real.mts",
+    "smoke:adapter": "node scripts/smoke-adapter.mts",
+    "smoke:incremental": "node scripts/smoke-incremental.mts",
+    "smoke:datalog": "node scripts/smoke-datalog.mts",
+    "smoke:cli": "node scripts/smoke-cli.mts",
+    "smoke:clausify-real": "node scripts/clausify-real-ontologies.mts",
+    "dump:clausification": "node scripts/dump-clausification.mts",
+    "demo": "node examples/demo.mts",
+    "cli": "node bin/dl-js-reasoner.mts",
     "type-check:hermit-source": "tsc -p tsconfig.tests.json",
     "test:hermit-source": "node test/hermit-source/run.ts",
-    "build:public-api": "npm run build:engine && tsc -p tsconfig.public.json",
+    "build:public-api": "npm run build:engine",
     "prepare": "npm run build:public-api",
     "build:engine": "tsc -p tsconfig.engine.json",
     "type-check:engine": "tsc -p tsconfig.engine.json --noEmit",
     "test:native": "npm run build:engine && tsc -p tsconfig.native-tests.json && node --test test/native/*.test.mts",
     "check:typescript-native": "tsc -p tsconfig.tools.json && node scripts/check-typescript-native.mts",
     "inventory:typescript-native": "tsc -p tsconfig.tools.json && node scripts/check-typescript-native.mts --inventory",
-    "pretest:unit": "npm run build:engine"
+    "pretest:unit": "npm run build:engine",
+    "type-check:all": "tsc -p tsconfig.engine.json --noEmit && tsc -p tsconfig.native-tests.json && tsc -p tsconfig.tests.json && tsc -p tsconfig.tools.json"
   },
   "keywords": [
     "description-logic",
@@ -433,11 +665,10 @@
     "@types/node": "24.19.4",
     "typescript": "6.0.3"
   },
-  "types": "types/index.d.ts",
+  "types": "lib/index.d.mts",
   "files": [
     "lib",
     "src",
-    "types",
     "bin",
     "tsconfig*.json",
     "LICENSE",

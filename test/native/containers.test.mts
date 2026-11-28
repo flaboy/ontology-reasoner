@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Graph} from '../../lib/graph/Graph.mjs';
-import {dependencySetFrom,PERMANENT} from '../../lib/tableau/DependencySet.mjs';
+import {dependencySetFrom, PERMANENT} from '../../lib/tableau/DependencySet.mjs';
 import {DependencySetFactory} from '../../lib/tableau/DependencySetFactory.mjs';
 import {SetFactory} from '../../lib/blocking/SetFactory.mjs';
 

@@ -4,8 +4,8 @@ import {ExistentialExpansionManager} from '../../lib/tableau/ExistentialExpansio
 import type {ExistentialExpansionTableau} from '../../lib/tableau/ExistentialExpansionManager.mjs';
 import {ExtensionManager} from '../../lib/tableau/ExtensionManager.mjs';
 import type {ExtensionManagerOwner} from '../../lib/tableau/ExtensionManager.mjs';
-import {Node,NODE_TYPE} from '../../lib/tableau/Node.mjs';
-import {PERMANENT,getDependencySet} from '../../lib/tableau/DependencySet.mjs';
+import {Node, NODE_TYPE} from '../../lib/tableau/Node.mjs';
+import {PERMANENT, getDependencySet} from '../../lib/tableau/DependencySet.mjs';
 import type {DependencySet} from '../../lib/tableau/DependencySet.mjs';
 import {DLOntology} from '../../lib/model/DLOntology.mjs';
 import {createDLClause} from '../../lib/model/DLClause.mjs';

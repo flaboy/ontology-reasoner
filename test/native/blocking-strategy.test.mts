@@ -1,14 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {AnywhereBlocking,AncestorBlocking,SingleDirectBlockingChecker,PairWiseDirectBlockingChecker,createBlockingStrategy,isCoreBlockingStrategy} from '../../lib/tableau/BlockingStrategy.mjs';
+import {AnywhereBlocking, AncestorBlocking, SingleDirectBlockingChecker, PairWiseDirectBlockingChecker, createBlockingStrategy, isCoreBlockingStrategy} from '../../lib/tableau/BlockingStrategy.mjs';
 import type {BlockingTableau} from '../../lib/tableau/BlockingStrategy.mjs';
-import {DIRECT_BLOCKING_TYPE,BLOCKING_STRATEGY_TYPE,BLOCKING_SIGNATURE_CACHE_TYPE} from '../../lib/ConfigurationOptions.mjs';
+import {DIRECT_BLOCKING_TYPE, BLOCKING_STRATEGY_TYPE, BLOCKING_SIGNATURE_CACHE_TYPE} from '../../lib/ConfigurationOptions.mjs';
 import {ExtensionManager} from '../../lib/tableau/ExtensionManager.mjs';
 import type {ExtensionManagerOwner} from '../../lib/tableau/ExtensionManager.mjs';
 import {HyperresolutionManager} from '../../lib/tableau/HyperresolutionManager.mjs';
 import type {HyperresolutionTableau} from '../../lib/tableau/HyperresolutionManager.mjs';
 import {DependencySetFactory} from '../../lib/tableau/DependencySetFactory.mjs';
-import {Node,NODE_TYPE} from '../../lib/tableau/Node.mjs';
+import {Node, NODE_TYPE} from '../../lib/tableau/Node.mjs';
 import type {NodeType} from '../../lib/tableau/Node.mjs';
 import {PERMANENT} from '../../lib/tableau/DependencySet.mjs';
 import {DLOntology} from '../../lib/model/DLOntology.mjs';

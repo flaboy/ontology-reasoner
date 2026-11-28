@@ -1,8 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createVariable, createIndividual, createAnonymousIndividual, createConstant, X, Y} from '../../lib/model/Term.mjs';
-import {THING, NOTHING, TOP_OBJECT_ROLE, XSD, EQUALITY, internAtomicConcept, internAtomicRole,
-  internAtLeastConcept, internDatatypeRestriction, internAtomicNegationDataRange} from '../../lib/model/DLPredicate.mjs';
+import {THING, NOTHING, TOP_OBJECT_ROLE, XSD, EQUALITY, internAtomicConcept, internAtomicRole, internAtLeastConcept, internDatatypeRestriction, internAtomicNegationDataRange} from '../../lib/model/DLPredicate.mjs';
 import {createAtom} from '../../lib/model/Atom.mjs';
 import {createDLClause} from '../../lib/model/DLClause.mjs';
 import {DLOntology} from '../../lib/model/DLOntology.mjs';

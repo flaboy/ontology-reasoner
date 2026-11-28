@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {Node,NODE_TYPE} from '../../lib/tableau/Node.mjs';
-import {BlockingSignature,SingleBlockingSignature,PairWiseBlockingSignature,stringHashCode} from '../../lib/blocking/BlockingSignature.mjs';
-import type {BlockingLabelElement,BlockingSignatureChecker,PairWiseLabelChecker} from '../../lib/blocking/BlockingSignature.mjs';
+import {Node, NODE_TYPE} from '../../lib/tableau/Node.mjs';
+import {BlockingSignature, SingleBlockingSignature, PairWiseBlockingSignature, stringHashCode} from '../../lib/blocking/BlockingSignature.mjs';
+import type {BlockingLabelElement, BlockingSignatureChecker, PairWiseLabelChecker} from '../../lib/blocking/BlockingSignature.mjs';
 import {BlockingSignatureCache} from '../../lib/blocking/BlockingSignatureCache.mjs';
 import {SetFactory} from '../../lib/blocking/SetFactory.mjs';
 import * as P from '../../lib/model/DLPredicate.mjs';

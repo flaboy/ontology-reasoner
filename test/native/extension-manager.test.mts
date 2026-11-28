@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {ExtensionManager,NOT_RDFS_LITERAL} from '../../lib/tableau/ExtensionManager.mjs';
+import {ExtensionManager, NOT_RDFS_LITERAL} from '../../lib/tableau/ExtensionManager.mjs';
 import type {ExtensionManagerOwner} from '../../lib/tableau/ExtensionManager.mjs';
-import {Node,NODE_TYPE} from '../../lib/tableau/Node.mjs';
-import {PERMANENT,getDependencySet} from '../../lib/tableau/DependencySet.mjs';
+import {Node, NODE_TYPE} from '../../lib/tableau/Node.mjs';
+import {PERMANENT, getDependencySet} from '../../lib/tableau/DependencySet.mjs';
 import * as P from '../../lib/model/DLPredicate.mjs';
 
 function fixture() {

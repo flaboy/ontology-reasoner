@@ -27,8 +27,5 @@
   },
   "include": [
     "src/**/*.mts"
-  ],
-  "exclude": [
-    "src/public-api.mts"
   ]
 }

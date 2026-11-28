@@ -2,7 +2,9 @@
 
 Maintained fork of [skaterqiang/dl-js-reasoner](https://github.com/skaterqiang/dl-js-reasoner), npm package identity `@flaboy/ontology-reasoner`. Original author attribution and LGPL-3.0-or-later license are retained. The inherited CLI executable remains `dl-js-reasoner`.
 
-The engine requires strict TypeScript implementation and implementation-generated declarations. 52 native modules implement foundational models, normalization, clausification, HermiT role automata, complex-role queries, generic hierarchy/search structures and deterministic/quasi-order classification, hierarchy rendering, output writers, model nodes, blocking signatures/cache/checkers/strategies and shared configuration constants, extension-table storage, assertion/clash dispatch and ground-disjunction/branching execution and hyperresolution joins/derivation, merging, nominal introduction and existential successor creation and creation/individual-reuse strategies; external parser reads are isolated in a TypeScript compatibility module. Universal restrictions and negative complex-role assertions use automaton expansion in the reasoning frontend. Finite Horn queries use a separate role-chain program over ground terms. 20 engine files and 32 test/script/entry files still contain handwritten JavaScript. The native-source gate fails until this remainder and the legacy declaration/CommonJS bridges are removed. Known datatype, completeness and portability limitations remain; this fork is not yet a validated complete replacement for HermiT.
+The engine, public API, tests, CLI and tools are implemented in strict TypeScript ESM. Runtime code and declarations are generated from the same implementation with `allowJs=false`, `strict=true`, `skipLibCheck=false` and checked indexed access. No handwritten JavaScript, manual declarations, CommonJS bridges or unchecked double assertions remain in the package's own sources. External parser objects are validated at a typed boundary.
+
+TypeScript migration is complete. Reasoning completeness remains under validation: this fork is not yet a complete replacement for HermiT.
 
 # DL-JS-REASONER
 
@@ -24,9 +26,9 @@ what their fixed rule sets allow. They cannot answer the questions that need a
 | Disjoint unions, keys and cardinality restrictions | Implemented constructors and reasoning paths; current source-test failures and pending cases remain visible. |
 | Anonymous-individual entailment | Implemented graph/tableau path; not a certification of arbitrary OWL 2 DL entailment. |
 | Conjunctive queries | Horn-mode joins over finite ground terms with a separate role-chain query program; no existential witness construction. Real-ontology smoke cases require the optional parser and sample resources. |
-| CLI | Implemented; a Windows-drive-path case fails on macOS. |
+| CLI | Async ESM entry; file loading uses the optional parser. Windows drive paths are recognized separately from URI schemes. |
 
-The source-derived suite covers 408 of 841 HermiT test methods and 732 configuration/parameter executions. Node/Bun agree on 630 passes, 82 assertion failures, 18 unsupported cases and 2 timeouts. Pending methods and unexpanded factories do not pass. These results do not establish complete HermiT replacement.
+The source-derived suite covers 408 of 841 HermiT test methods and 732 configuration/parameter executions. Node/Bun agree on 633 passes, 79 assertion failures, 18 unsupported cases and 2 timeouts. Pending methods and unexpanded factories do not pass. These results do not establish complete HermiT replacement.
 
 It consumes **protege-js-shaped objects** directly, so you can parse an ontology
 with protege-js and reason over it with this package.
@@ -51,9 +53,9 @@ Requires Node.js >=24.22.3 <25. No native modules, no WASM, no network access.
 
 ### With protege-js (parse a file)
 
-```js
-const protege = require('@skaterqiang/protege-js');
-const { reasonerFor } = require('@flaboy/ontology-reasoner');
+```ts
+import * as protege from '@skaterqiang/protege-js';
+import { reasonerFor } from '@flaboy/ontology-reasoner';
 
 const ontology = new protege.OntologyLoader().loadFromFile('sample/ontologies/bfo.owl');
 
@@ -73,8 +75,8 @@ strings** (or protege-js `OWLLiteral`s for data-property values).
 
 ### Without protege-js (build axioms in memory)
 
-```js
-const { createReasoner, E } = require('@flaboy/ontology-reasoner');
+```ts
+import { createReasoner, E } from '@flaboy/ontology-reasoner';
 
 const EX = 'http://example.org/#';
 const Person = E.owlClass(EX + 'Person');
@@ -106,8 +108,8 @@ Run `npm run demo` for a full guided tour.
 
 ## Public API
 
-```js
-const DL = require('@flaboy/ontology-reasoner');
+```ts
+import * as DL from '@flaboy/ontology-reasoner';
 ```
 
 ### Entry points
@@ -127,7 +129,7 @@ const DL = require('@flaboy/ontology-reasoner');
 | `ReducedABoxOnlyClausification`, `INDIVIDUAL_AXIOM_TYPES`, `INCREMENTAL_CLASS_EXPRESSION_TYPES` | Incremental ABox loading: the assertion-only clausifier and the shape whitelists `canProcessPendingChangesIncrementally()` gates on. |
 | `DatalogEngine`, `ConjunctiveQuery`, `QueryResultCollector`, `CollectingQueryResultCollector`, `buildQuerySpec`, `toAtom`, `toTerm`, `querySpecToString` | Conjunctive query answering. The everyday route is the spec-based one (`reasoner.query({ select, where })`); these are for hand-building atoms/terms or subclassing the collector. See [Conjunctive query answering](#conjunctive-query-answering). |
 | `createAtom`, `Term`, `Variable`, `Individual`, `Constant`, `createVariable`, `createIndividual`, `createConstant` | Term & atom factories, so a hand-built query needs no deep requires. |
-| `CommandLine`, `CliWriter`, `CliOptions` | The command-line front end: `main(argv, io)` returns an exit code, `parseArguments(argv)` returns the plan without loading, `CliWriter` has the `Writer`/`StringWriter`/`StreamWriter`/`FileWriter`/`openWriter` sinks, and `CliOptions` has `Getopt`, the option table and the help formatter. See [Command line](#command-line). |
+| `CommandLine`, `CliWriter`, `CliOptions` | The command-line front end: `main(argv, io)` returns `Promise<number>`, `parseArguments(argv)` returns the plan without loading, `CliWriter` has the `Writer`/`StringWriter`/`StreamWriter`/`FileWriter`/`openWriter` sinks, and `CliOptions` has `Getopt`, the option table and the help formatter. See [Command line](#command-line). |
 | `HierarchyDumperFSS`, `HierarchyPrinterFSS` | HermiT's functional-syntax hierarchy output — the flat `SubClassOf( <a> <b> )` dump and the indented, prefix-abbreviated `Ontology( … )` document. The everyday route is `reasoner.dumpHierarchies(out, …)` / `reasoner.printHierarchies(out, …)`. |
 | `Prefixes` | Abbreviated-IRI rendering. |
 | `REASONER_NAME`, `REASONER_VERSION` | `'DL-JS-REASONER'`, and the version read straight from `package.json` (currently `'0.3.0'`) — there is a single source of truth, mirroring HermiT's manifest lookup. |
@@ -178,7 +180,7 @@ See [Conjunctive query answering](#conjunctive-query-answering).
 
 ### Configuration
 
-```js
+```ts
 reasonerFor(ontology, {
   throwInconsistentOntologyException: false,  // default true
   bufferChanges: true,                        // default true
@@ -218,8 +220,8 @@ with a `TableauMonitorFork` so each hook reaches both (exactly as HermiT does).
 
 An unknown value throws rather than being silently ignored.
 
-```js
-const { createReasoner, CountingMonitor, TABLEAU_MONITOR_TYPE } = require('@flaboy/ontology-reasoner');
+```ts
+import { createReasoner, CountingMonitor, TABLEAU_MONITOR_TYPE } from '@flaboy/ontology-reasoner';
 
 // Built-in counting monitor, selected by enum:
 const r = createReasoner(ontology, { tableauMonitorType: TABLEAU_MONITOR_TYPE.TIMING });
@@ -327,7 +329,7 @@ A degraded core strategy is reported through `configuration.warningMonitor`
 rather than silently ignored, and an unknown value for any of the three enums
 **throws**:
 
-```js
+```ts
 const warnings = [];
 const r = createReasoner(ontology, {
   blockingStrategyType: 'SIMPLE_CORE',
@@ -380,8 +382,8 @@ expose no query API over it.
 
 The everyday route is the spec-based one:
 
-```js
-const { reasonerFor } = require('@flaboy/ontology-reasoner');
+```ts
+import { reasonerFor } from '@flaboy/ontology-reasoner';
 const r = reasonerFor(ontology);
 
 // Every person and the city they live in.
@@ -459,12 +461,12 @@ literal in the ABox.
 
 For full control, build atoms and terms by hand and drive the engine directly:
 
-```js
-const {
+```ts
+import {
   createReasoner, DatalogEngine, ConjunctiveQuery,
   CollectingQueryResultCollector, createAtom, createVariable,
   DLPredicate: P
-} = require('@flaboy/ontology-reasoner');
+} from '@flaboy/ontology-reasoner';
 
 const engine = new DatalogEngine(reasoner.getDLOntology());
 engine.materialize();                       // idempotent; false iff inconsistent
@@ -583,16 +585,16 @@ Semantics worth knowing:
 
 ### Using the CLI in-process
 
-`main(argv, io)` runs the whole front end without touching `process.argv` or
+`await main(argv, io)` runs the whole front end without touching `process.argv` or
 the real streams, and **returns the exit code** instead of calling
 `process.exit`. That is how the test suite drives it.
 
-```js
-const { CommandLine, CliWriter } = require('@flaboy/ontology-reasoner');
+```ts
+import { CommandLine, CliWriter } from '@flaboy/ontology-reasoner';
 
 const stdout = new CliWriter.StringWriter();
 const stderr = new CliWriter.StringWriter();
-const code = CommandLine.main(['-k', 'ogms.owl'], { stdout, stderr });
+const code = await CommandLine.main(['-k', 'ogms.owl'], { stdout, stderr });
 
 code;              // 0
 stdout.toString(); // 'http://www.w3.org/2002/07/owl#Thing is satisfiable.\n'
@@ -799,7 +801,7 @@ flowchart LR
 | `src/graph/` | `Graph` — anonymous-individual forest decomposition |
 | `src/reasoner/` | `Reasoner` (façade), `ObjectRoleQueries`, `Node`/`NodeSet`, `EntailmentChecker` |
 | `src/cli/` | `CommandLine` (the front end), `Options` (the option table + a GNU `getopt_long`), `Writer` (the output sinks) — see [Command line](#command-line) |
-| `src/adapter/` | `protege.js` — the protege-js interop layer |
+| `src/adapter/` | `protege.mts` — the protege-js interop layer |
 
 ### Design notes
 
@@ -911,7 +913,7 @@ is also documented at the point in the source where it happens.
     `Prefixes.java:54` registers the typo'd
     `http://www.w3.org/1999-02-22-rdf-syntax-ns#` (hyphens where the W3C has
     slashes). This port uses `1999/02/22-rdf-syntax-ns#`, matching
-    `src/model/DLPredicate.js`, `src/owl/OWLExpressions.js` and **all twelve**
+    `src/model/DLPredicate.mts`, `src/owl/OWLExpressions.mts` and **all twelve**
     occurrences across protege-js' parsers and writers. Copying HermiT's typo
     would make every `rdf:`-prefixed IRI fail to round-trip against the parser
     this package interoperates with.
@@ -938,45 +940,34 @@ says so in a comment, rather than being silently ignored.
 module (exported as `E` / `OWLExpressions`), the port's `OWLDataFactory`
 analogue — stateless, so shared across calls and reasoners.
 
-Datatype reasoning is a single `DatatypeReasoning.js` rather than HermiT's
-seven-file `DatatypeChecker` / `DatatypeRegistry` / `ValueSpaceSubset` stack, so
-it covers the common XSD datatypes but not the full value-space algebra.
+Datatype reasoning uses actual strict TypeScript implementations in
+`DatatypeReasoning.mts` and `DatatypeManager.mts`. Complete HermiT datatype
+value-space algebra remains unfinished.
 
-What that means concretely:
+- Finite inequality components constrain actual edges. Cliques use matching;
+  noncliques use candidate-pruned graph assignment. Only verified numeric and
+  Boolean value equality merges different spellings; binary, temporal and opaque
+  aliases remain over-approximated. Paths and even cycles may
+  reuse values on nonadjacent vertices. Boolean finite spaces contain two values.
+- Integer/decimal constant equality preserves arbitrary precision without
+  Number rounding. Float and double constant values retain separate HermiT
+  value spaces, binary32 rounding and signed-zero identity.
+- Opaque membership is three-valued. Positive filtering retains undecidable
+  candidates; negative filtering excludes only definite members. Opposite opaque
+  restrictions generate dependency-bearing, non-core inequalities from DELTA_OLD.
+- Value-space algebra, owl:rational, precise interval/facet arithmetic, safe
+  integer enumeration, fractional/exclusive bounds and intersection ordering
+  remain incomplete. Number-based enumeration can fail to terminate outside the
+  safe integer range. Constant equality does not establish correct float/double
+  membership or subsumption across all range operations.
+- String length facet typing, Unicode/pattern rules, date/time timezone and
+  lexical validation, binary/opaque value identity, fallback negative filtering
+  and mixed finite/infinite inequality graphs require further verification.
 
-- **Consistency checking is complete for the supported datatypes.** Disjoint
-  datatype groups clash, facet-restricted numeric ranges detect an empty
-  interval, enumerations are filtered against every other constraint, and
-  `Inequality` components are matched by Hall's condition.
-- **Over-approximation is directional, so it never invents a clash.** Where the
-  port lacks value-space knowledge — a datatype DEFINED by an axiom, an
-  unrecognised facet — membership is *undecidable* rather than guessed:
-  `constantMembership` returns `null`, and each caller resolves it the only way
-  that can keep a candidate alive. A positive test uses `constantSatisfies`
-  (`null := true`); a negative test uses `constantDefinitelySatisfies`
-  (`null := false`). Collapsing `null` to `true` in both directions — the old
-  two-valued behaviour — was sound for the positive tests but made every
-  negative test reject every candidate, reporting a spurious inconsistency for
-  e.g. `range(p) = {red,green}`, `range(p) = ¬MyDT`, `MyDT := xsd:string[unknownFacet]`.
-  Pinned by `test/datatype-constraints.test.js` and an end-to-end regression in
-  `test/datatype-definition.test.js`.
-- **`DatatypeDefinition` entailment works.** A datatype IS provably equal to the
-  range it is defined as — including a complement (`MyDT := ¬xsd:string`) and an
-  opaque user-defined datatype. This rests on the one rule that needs no
-  value-space knowledge: a concrete node holds one value, so a data range
-  together with its own negation is a contradiction.
-- **Still incomplete: equivalence between two DIFFERENT ranges denoting the same
-  value space.** `xsd:string ≡ xsd:string[minLength 0]` is not recognised,
-  because establishing that requires range *subsumption*, which the full
-  `ValueSpaceSubset` algebra provides and this port does not. The gap is sound
-  (it under-answers entailment, never over-answers) and is pinned by
-  `test/datatype-definition.test.js`.
-- **Unknown datatypes are permissive, never separating.** `groupOf` maps an
-  unrecognised datatype to `GROUP.OTHER` and `datatypesDisjoint` assumes it
-  overlaps everything, so an unknown datatype is never declared disjoint from a
-  known one. `checkFacetValue` returns `null` for an unrecognised facet. Both
-  err towards *satisfiable*, which is the sound direction for a consistency
-  check.
+The 17 native datatype regressions pass on Node and Bun. Original HermiT
+`testDecimalPlusInteger`, `testDifferentOneOfs` and `testFloatZeros` assertions
+also pass without changing their expectations. These results do not establish
+complete datatype consistency checking or HermiT equivalence.
 
 ---
 
@@ -1208,4 +1199,4 @@ npm run check:typescript-native    # exits nonzero while legacy files/boundaries
 npm run inventory:typescript-native # inventory only; does not certify completion
 ```
 
-The native test suite has 20 passing cases on Node and Bun, with 30 negative compile-time type oracles. Normalized axiom collections, expression transformations, expressivity scans, built-in property injection and SWRL normalization use actual TypeScript implementations. Its OWL contracts cover all 38 axiom tags and 25 expression tags in this model; this is type-contract coverage, not an OWL conformance claim. All 122 inherited runtime export names are retained. The complete inherited unit suite has 362 passing tests and one existing macOS/Windows-drive-path failure. HermiT source coverage, current strict failures and pending cases remain independently reported; migrating types does not establish reasoning completeness.
+The native suite has 187 passing cases on Node and Bun and 154 negative compile-time type oracles. All 363 inherited unit tests pass on both runtimes (550 total tests). The source gate reports no handwritten JavaScript or violations. All 64 inherited package-root runtime export names remain available; public and deep entry points use implementation-generated declarations. HermiT source coverage and reasoning failures remain independently reported.

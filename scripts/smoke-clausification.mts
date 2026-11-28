@@ -1,3 +1,4 @@
+import {errorValue} from '../test/helpers.mts';
 
 // ---------------------------------------------------------------------------
 // scripts/smoke-clausification.mts — exercises every clause shape produced by
@@ -34,7 +35,7 @@ function check(name: string, axioms: C.ClausificationInput, expectedClauses?: re
   try {
     r = clausesOf(axioms);
   } catch (err) {
-    const message = err instanceof Error ? err.message : String(err);
+    const message = err instanceof Error ? errorValue(err).message : String(err);
     console.log(`FAIL ${name}: threw ${message}`);
     fail++;
     return null;
@@ -69,7 +70,7 @@ function checkThrows(name: string, axioms: C.ClausificationInput, messageFragmen
     console.log(`FAIL ${name}: expected a throw`);
     fail++;
   } catch (err) {
-    const message = err instanceof Error ? err.message : String(err);
+    const message = err instanceof Error ? errorValue(err).message : String(err);
     if (!messageFragment || message.includes(messageFragment)) {
       console.log(`ok   ${name} (threw: ${message.split('\n')[0]})`);
       pass++;
@@ -200,82 +201,82 @@ check('A ⊑ ∀R.¬{i}',
 
 // ---- 15. simple role inclusions -------------------------------------------
 check('R ⊑ S',
-  [{ axiomType: E.AxiomType.SUB_OBJECT_PROPERTY_OF, subProperty: p('R'), superProperty: p('S') }],
+  [{ axiomType: "SubObjectPropertyOf" as const, subProperty: p('R'), superProperty: p('S') }],
   ['http://ex.org#S(X, Y) :- http://ex.org#R(X, Y)']);
 
 // `R ⊑ S⁻` swaps the arguments of the head atom.
 check('R ⊑ S⁻',
-  [{ axiomType: E.AxiomType.SUB_OBJECT_PROPERTY_OF, subProperty: p('R'), superProperty: E.objectInverseOf(p('S')) }],
+  [{ axiomType: "SubObjectPropertyOf" as const, subProperty: p('R'), superProperty: E.objectInverseOf(p('S')) }],
   ['http://ex.org#S(Y, X) :- http://ex.org#R(X, Y)']);
 
 // ---- 16. transitivity → role automaton --------------------------------------
 const transitiveResult = check('R transitive',
-  [{ axiomType: E.AxiomType.TRANSITIVE_OBJECT_PROPERTY, property: p('R') }],
+  [{ axiomType: "TransitiveObjectProperty" as const, property: p('R') }],
   []);
 checkAutomaton('transitive role automaton', transitiveResult, p('R'));
 
 // ---- 17. property chain ----------------------------------------------------
 const chainResult = check('R∘S ⊑ T',
-  [{ axiomType: E.AxiomType.SUB_PROPERTY_CHAIN_OF, propertyChain: [p('R'), p('S')], superProperty: p('T') }],
+  [{ axiomType: "SubObjectPropertyChainOf" as const, propertyChain: [p('R'), p('S')], superProperty: p('T') }],
   []);
 checkAutomaton('chain superproperty automaton', chainResult, p('T'));
 
 // ---- 18. asymmetric --------------------------------------------------------
 check('R asymmetric',
-  [{ axiomType: E.AxiomType.ASYMMETRIC_OBJECT_PROPERTY, property: p('R') }],
+  [{ axiomType: "AsymmetricObjectProperty" as const, property: p('R') }],
   [' :- http://ex.org#R(X, Y) ^ http://ex.org#R(Y, X)']);
 
 // ---- 19. reflexive ---------------------------------------------------------
 check('R reflexive',
-  [{ axiomType: E.AxiomType.REFLEXIVE_OBJECT_PROPERTY, property: p('R') }],
+  [{ axiomType: "ReflexiveObjectProperty" as const, property: p('R') }],
   ['http://ex.org#R(X, X) :- http://www.w3.org/2002/07/owl#Thing(X)']);
 
 // ---- 20. irreflexive -------------------------------------------------------
 check('R irreflexive',
-  [{ axiomType: E.AxiomType.IRREFLEXIVE_OBJECT_PROPERTY, property: p('R') }],
+  [{ axiomType: "IrreflexiveObjectProperty" as const, property: p('R') }],
   [' :- http://ex.org#R(X, X)']);
 
 // ---- 21. disjoint properties ----------------------------------------------
 check('R disjoint S',
-  [{ axiomType: E.AxiomType.DISJOINT_OBJECT_PROPERTIES, properties: [p('R'), p('S')] }],
+  [{ axiomType: "DisjointObjectProperties" as const, properties: [p('R'), p('S')] }],
   [' :- http://ex.org#R(X, Y) ^ http://ex.org#S(X, Y)']);
 
 // ---- 21b. functional / inverse-functional / symmetric ---------------------
 check('R functional',
-  [{ axiomType: E.AxiomType.FUNCTIONAL_OBJECT_PROPERTY, property: p('R') }],
+  [{ axiomType: "FunctionalObjectProperty" as const, property: p('R') }],
   ['=[1 http://ex.org#R http://www.w3.org/2002/07/owl#Thing](Y1, Y2, X) :- '
    + 'http://ex.org#R(X, Y1) ^ http://ex.org#R(X, Y2)']);
 
 check('R inverse-functional',
-  [{ axiomType: E.AxiomType.INVERSE_FUNCTIONAL_OBJECT_PROPERTY, property: p('R') }],
+  [{ axiomType: "InverseFunctionalObjectProperty" as const, property: p('R') }],
   ['=[1 inv(http://ex.org#R) http://www.w3.org/2002/07/owl#Thing](Y1, Y2, X) :- '
    + 'http://ex.org#R(Y1, X) ^ http://ex.org#R(Y2, X)']);
 
 check('R symmetric',
-  [{ axiomType: E.AxiomType.SYMMETRIC_OBJECT_PROPERTY, property: p('R') }],
+  [{ axiomType: "SymmetricObjectProperty" as const, property: p('R') }],
   ['http://ex.org#R(Y, X) :- http://ex.org#R(X, Y)']);
 
 // ---- 21c. domain / range --------------------------------------------------
 check('Domain(R, A)',
-  [{ axiomType: E.AxiomType.OBJECT_PROPERTY_DOMAIN, property: p('R'), domain: c('A') }],
+  [{ axiomType: "ObjectPropertyDomain" as const, property: p('R'), domain: c('A') }],
   ['http://ex.org#A(X) :- http://ex.org#R(X, Y)']);
 
 check('Range(R, A)',
-  [{ axiomType: E.AxiomType.OBJECT_PROPERTY_RANGE, property: p('R'), range: c('A') }],
+  [{ axiomType: "ObjectPropertyRange" as const, property: p('R'), range: c('A') }],
   ['http://ex.org#A(Y) :- http://ex.org#R(X, Y)']);
 
 // ---- 22. disjoint data properties -----------------------------------------
 check('d1 disjoint d2',
-  [{ axiomType: E.AxiomType.DISJOINT_DATA_PROPERTIES, properties: [dp('d1'), dp('d2')] }],
+  [{ axiomType: "DisjointDataProperties" as const, properties: [dp('d1'), dp('d2')] }],
   ['!=(Y, Z) :- http://ex.org#d1(X, Y) ^ http://ex.org#d2(X, Z)']);
 
 // ---- 23. data property inclusion ------------------------------------------
 check('d1 ⊑ d2',
-  [{ axiomType: E.AxiomType.SUB_DATA_PROPERTY_OF, subProperty: dp('d1'), superProperty: dp('d2') }],
+  [{ axiomType: "SubDataPropertyOf" as const, subProperty: dp('d1'), superProperty: dp('d2') }],
   ['http://ex.org#d2(X, Y) :- http://ex.org#d1(X, Y)']);
 
 check('d1 functional',
-  [{ axiomType: E.AxiomType.FUNCTIONAL_DATA_PROPERTY, property: dp('d1') }],
+  [{ axiomType: "FunctionalDataProperty" as const, property: dp('d1') }],
   ['=(Y1, Y2) :- http://ex.org#d1(X, Y1) ^ http://www.w3.org/2000/01/rdf-schema#Literal(Y1) '
    + '^ http://ex.org#d1(X, Y2) ^ http://www.w3.org/2000/01/rdf-schema#Literal(Y2)']);
 
@@ -309,7 +310,7 @@ check('A ⊑ ∀d.¬xsd:integer',
   ['not(http://www.w3.org/2001/XMLSchema#integer[])(Y) :- http://ex.org#d(X, Y) ^ http://ex.org#A(X)']);
 
 check('Range(d, xsd:integer)',
-  [{ axiomType: E.AxiomType.DATA_PROPERTY_RANGE, property: dp('d'), range: xsd('integer') }],
+  [{ axiomType: "DataPropertyRange" as const, property: dp('d'), range: xsd('integer') }],
   ['http://www.w3.org/2001/XMLSchema#integer[](Y) :- http://ex.org#d(X, Y)']);
 
 // ---- 25. datatype definition ----------------------------------------------
@@ -317,7 +318,7 @@ check('Range(d, xsd:integer)',
 // `axioms.dataRangeInclusions` (there is no data-range-inclusion axiom type).
 // Normalization emits two disjunctions, hence two clauses.
 check('DatatypeDefinition(MyDT, xsd:integer)',
-  [{ axiomType: E.AxiomType.DATATYPE_DEFINITION, datatype: E.datatype(EX + 'MyDT'), dataRange: xsd('integer') }],
+  [{ axiomType: "DatatypeDefinition" as const, datatype: E.datatype(EX + 'MyDT'), dataRange: xsd('integer') }],
   ['http://ex.org#MyDT(X) v not(http://www.w3.org/2001/XMLSchema#integer[])(X) :- '
    + 'http://www.w3.org/2000/01/rdf-schema#Literal(X)',
    'http://www.w3.org/2001/XMLSchema#integer[](X) :- http://ex.org#MyDT(X)']);
@@ -389,9 +390,9 @@ check('Key(⊤, d)',
 // guard on every abstract variable.
 check('SWRL rule A(?x) → B(?x)',
   [{
-    type: 'SWRLRule',
-    body: [{ type: 'ClassAtom', classExpression: c('A'), arg: { type: 'SWRLVariable', name: 'x' } }],
-    head: [{ type: 'ClassAtom', classExpression: c('B'), arg: { type: 'SWRLVariable', name: 'x' } }]
+    type: 'SWRLRule' as const,
+    body: [{ type: 'ClassAtom' as const, classExpression: c('A'), arg: { type: 'SWRLVariable' as const, name: 'x' } }],
+    head: [{ type: 'ClassAtom' as const, classExpression: c('B'), arg: { type: 'SWRLVariable' as const, name: 'x' } }]
   }, E.classAssertion(c('A'), ind('i'))],
   ['http://ex.org#B(x) :- http://ex.org#A(x) ^ internal:nam#Named(x)'],
   ['http://ex.org#A(<http://ex.org#i>)', 'internal:nam#Named(<http://ex.org#i>)']);
@@ -416,13 +417,13 @@ checkThrows('unsupported datatype throws',
 
 // ---- 30. irregular hierarchy ----------------------------------------------
 checkThrows('irregular hierarchy throws',
-  [{ axiomType: E.AxiomType.SUB_PROPERTY_CHAIN_OF, propertyChain: [p('R'), p('R'), p('R')], superProperty: p('R') }],
+  [{ axiomType: "SubObjectPropertyChainOf" as const, propertyChain: [p('R'), p('R'), p('R')], superProperty: p('R') }],
   'not regular');
 
 // ---- 31. non-simple role in a cardinality restriction ---------------------
 checkThrows('transitive in ≤1 R throws',
   [
-    { axiomType: E.AxiomType.TRANSITIVE_OBJECT_PROPERTY, property: p('R') },
+    { axiomType: "TransitiveObjectProperty" as const, property: p('R') },
     E.subclassOf(c('A'), E.objectMaxCardinality(1, p('R')))
   ],
   'Non-simple property');
@@ -447,10 +448,10 @@ checkThrows('transitive in ≤1 R throws',
 // ---- 33. signature completeness -------------------------------------------
 {
   const r = clausesOf([
-    { axiomType: E.AxiomType.DECLARATION, entity: c('Unused') },
-    { axiomType: E.AxiomType.DECLARATION, entity: p('UnusedR') },
-    { axiomType: E.AxiomType.DECLARATION, entity: dp('UnusedD') },
-    { axiomType: E.AxiomType.DECLARATION, entity: ind('UnusedI') },
+    { axiomType: "Declaration" as const, entity: c('Unused') },
+    { axiomType: "Declaration" as const, entity: p('UnusedR') },
+    { axiomType: "Declaration" as const, entity: dp('UnusedD') },
+    { axiomType: "Declaration" as const, entity: ind('UnusedI') },
     E.subclassOf(c('A'), c('B'))
   ]);
   const o = r.dlOntology;

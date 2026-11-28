@@ -19,10 +19,9 @@ export class JavaStream<T> {
 }
 export class SourceNode {
   private readonly actual:ResultNode;
-  constructor(actual:unknown){
-    const value=actual as Record<string,unknown>|null;
-    if(!value||!['getEntities','contains','isEmpty','getSize','getRepresentativeElement'].every(method=>typeof value[method]==='function'))throw new EngineContractMismatchError('HermiT source requires Node; fork returned '+(value&&typeof value.getFlattened==='function'?'NodeSet':'a different result shape'));
-    this.actual=actual as ResultNode;
+  constructor(actual:ResultNode|ResultNodeSet|null|undefined){
+    if(!actual||!('getEntities' in actual))throw new EngineContractMismatchError('HermiT source requires Node; fork returned '+(actual&&'getFlattened' in actual?'NodeSet':'a different result shape'));
+    this.actual=actual;
   }
   getEntities():Set<unknown>{return this.actual.getEntities();}
   entities():JavaStream<unknown>{return new JavaStream(this.actual.getEntities());}

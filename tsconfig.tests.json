@@ -1,19 +1,15 @@
 {
+  "extends": "./tsconfig.engine.json",
   "compilerOptions": {
-    "target": "ES2023",
-    "module": "NodeNext",
-    "moduleResolution": "NodeNext",
-    "strict": true,
-    "noUnusedLocals": true,
     "noEmit": true,
-    "allowImportingTsExtensions": true,
-    "types": [
-      "node"
-    ],
-    "skipLibCheck": false,
-    "erasableSyntaxOnly": true
+    "rootDir": ".",
+    "declarationMap": false,
+    "sourceMap": false,
+    "allowImportingTsExtensions": true
   },
   "include": [
-    "test/hermit-source/**/*.ts"
-  ]
+    "test/**/*.ts",
+    "test/**/*.mts"
+  ],
+  "exclude": []
 }

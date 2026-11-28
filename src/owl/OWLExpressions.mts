@@ -129,7 +129,6 @@ export const NON_LOGICAL_AXIOM_TYPES = new Set<AxiomKind>([
   AxiomType.ANNOTATION_PROPERTY_RANGE
 ]);
 
-
 export type EntityKind = typeof EntityType[keyof typeof EntityType];
 export type ExpressionKind = typeof ClassExpressionType[keyof typeof ClassExpressionType];
 export type AxiomKind = typeof AxiomType[keyof typeof AxiomType];

@@ -1,14 +1,12 @@
 // Source helper: NormalizationTest.getNormalizedAxioms/getNormalizedAxiomsString.
-import {createRequire} from 'node:module';
+import {OWLNormalization} from '../../../lib/structural/OWLNormalization.mjs';
+import {externalAxiom} from '../../../lib/owl/ExternalOntology.mjs';
 import {OWLAxioms} from '../../../lib/structural/OWLAxioms.mjs';
 import type {SourceModel} from './functional-model.ts';
 import {factory,AdapterNotSupportedError} from './model-factory.ts';
 import {owlApiAxiomText} from './owlapi-renderer.ts';
-type State = OWLAxioms;
-const require=createRequire(import.meta.url);
-const {OWLNormalization}=require('../../../lib/structural/OWLNormalization.mjs') as {OWLNormalization:new(state:State,index:number)=>{processOntology:(model:SourceModel)=>unknown}};
 export function normalizedState(model:SourceModel):OWLAxioms{
-  const state=new OWLAxioms();new OWLNormalization(state,0).processOntology(model);
+  const state=new OWLAxioms();new OWLNormalization(state,0).processOntology({getAxioms:()=>model.getAxioms().map(externalAxiom),getOntologyID:()=>model.getOntologyID()});
   return state;
 }
 export function normalizedAxiomStrings(model:SourceModel):Set<string>{

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {Node,NODE_TYPE,nextNodeID} from '../../lib/tableau/Node.mjs';
-import {PERMANENT,getDependencySet} from '../../lib/tableau/DependencySet.mjs';
+import {Node, NODE_TYPE, nextNodeID} from '../../lib/tableau/Node.mjs';
+import {PERMANENT, getDependencySet} from '../../lib/tableau/DependencySet.mjs';
 import * as P from '../../lib/model/DLPredicate.mjs';
 
 test('model node kinds retain merge precedence, domain and nominal-target flags', () => {

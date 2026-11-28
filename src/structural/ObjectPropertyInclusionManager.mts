@@ -22,7 +22,6 @@ type PropertyKeyMap = Map<string, Set<string>>;
 interface PropertyNode {expr: ObjectPropertyExpression; successors: Set<string>}
 export interface InversePropertiesMap extends PropertyKeyMap {exprOf: Map<string, ObjectPropertyExpression>}
 
-
 // ===========================================================================
 // A tiny directed graph over property expressions.
 //

@@ -15,11 +15,12 @@ const cardinalities=new Set(['ObjectMinCardinality','ObjectExactCardinality','Ob
 const binary=new Set(['ObjectSomeValuesFrom','ObjectAllValuesFrom','DataSomeValuesFrom','DataAllValuesFrom']);
 const prefixes:Record<string,string>={owl:'http://www.w3.org/2002/07/owl#',rdfs:'http://www.w3.org/2000/01/rdf-schema#',rdf:'http://www.w3.org/1999/02/22-rdf-syntax-ns#',xsd:'http://www.w3.org/2001/XMLSchema#',xml:'http://www.w3.org/XML/1998/namespace'};
 const compareText=(a:string,b:string)=>a<b?-1:a>b?1:0;
-function object(value:unknown):Value {if(!value||typeof value!=='object'||Array.isArray(value))throw new EngineContractMismatchError('OWL model object expected');return value as Value;}
+function isRecord(value:unknown):value is Value{return value!==null&&typeof value==='object'&&!Array.isArray(value);}
+function object(value:unknown):Value {if(!isRecord(value))throw new EngineContractMismatchError('OWL model object expected');return value;}
 function text(value:unknown):string {if(typeof value!=='string')throw new EngineContractMismatchError('OWL model string field expected');return value;}
 function list(value:unknown):Value[] {if(!Array.isArray(value))throw new EngineContractMismatchError('OWL operand array expected');return value.map(object);}
 function kind(value:Value):string{return 'lexicalValue' in value?'OWLLiteral':text(value.type);}
-const startRanges=[[0x41,0x5A],[0x61,0x7A],[0xC0,0xD6],[0xD8,0xF6],[0xF8,0x2FF],[0x370,0x37D],[0x37F,0x1FFF],[0x200C,0x200D],[0x2070,0x218F],[0x2C00,0x2FEF],[0x3001,0xD7FF],[0xF900,0xFDCF],[0xFDF0,0xFFFD],[0x10000,0xEFFFF]];
+const startRanges:readonly (readonly [number,number])[] =[[0x41,0x5A],[0x61,0x7A],[0xC0,0xD6],[0xD8,0xF6],[0xF8,0x2FF],[0x370,0x37D],[0x37F,0x1FFF],[0x200C,0x200D],[0x2070,0x218F],[0x2C00,0x2FEF],[0x3001,0xD7FF],[0xF900,0xFDCF],[0xFDF0,0xFFFD],[0x10000,0xEFFFF]];
 const ncStart=(point:number)=>point===0x5F||startRanges.some(([from,to])=>point>=from&&point<=to);
 const ncChar=(point:number)=>ncStart(point)||point===0x2D||point===0x2E||point>=0x30&&point<=0x39||point===0xB7||point>=0x300&&point<=0x36F||point>=0x203F&&point<=0x2040;
 export function owlApiIriParts(iri:string):[string,string]{
@@ -72,7 +73,7 @@ function components(value:Value):Component[]{
 }
 function compareComponent(a:Component,b:Component):number {
   if(Array.isArray(a)&&Array.isArray(b)){
-    for(let index=0;index<Math.min(a.length,b.length);index++){const difference=compareComponent(a[index],b[index]);if(difference)return difference;}
+    for(let index=0;index<Math.min(a.length,b.length);index++){const left=a[index],right=b[index];if(left===undefined||right===undefined)throw new EngineContractMismatchError('OWL comparison component missing');const difference=compareComponent(left,right);if(difference)return difference;}
     return a.length-b.length;
   }
   if(typeof a==='string'&&typeof b==='string')return compareText(a,b);

@@ -4,8 +4,9 @@ import type {SWRLRule} from '../owl/SWRLModel.mjs';
 export type NormalizationEntity = E.OWLClass | E.OWLObjectProperty | E.OWLDataProperty | E.OWLNamedIndividual | E.OWLDatatype | E.OWLEntity<'AnnotationProperty'>;
 type InverseFields = {firstProperty: E.ObjectPropertyExpression; secondProperty: E.ObjectPropertyExpression; property1?: E.ObjectPropertyExpression; property2?: E.ObjectPropertyExpression} | {firstProperty?: E.ObjectPropertyExpression; secondProperty?: E.ObjectPropertyExpression; property1: E.ObjectPropertyExpression; property2: E.ObjectPropertyExpression};
 type DataAssertionFields = {property: E.OWLDataProperty; subject: E.Individual} & ({literal: E.LiteralInput; object?: E.LiteralInput} | {object: E.LiteralInput; literal?: E.LiteralInput});
-type InputFields = Omit<E.AxiomFields, 'Declaration' | 'InverseObjectProperties' | 'DataPropertyAssertion' | 'NegativeDataPropertyAssertion'> & {
+type InputFields = Omit<E.AxiomFields, 'Declaration' | 'InverseObjectProperties' | 'DataPropertyAssertion' | 'NegativeDataPropertyAssertion' | 'HasKey'> & {
   Declaration: {entity: NormalizationEntity};
+  HasKey: E.AxiomFields['HasKey'] & {readonly objectPropertyExpressions?:readonly E.ObjectPropertyExpression[];readonly dataPropertyExpressions?:readonly E.OWLDataProperty[]};
   InverseObjectProperties: InverseFields;
   DataPropertyAssertion: DataAssertionFields;
   NegativeDataPropertyAssertion: DataAssertionFields;

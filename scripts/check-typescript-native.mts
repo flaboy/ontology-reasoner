@@ -1,3 +1,4 @@
+import {existsSync} from 'node:fs';
 import {readFile, readdir} from 'node:fs/promises';
 import {dirname, join, relative} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -55,7 +56,7 @@ async function scan(directory: string): Promise<void> {
     }
   }
 }
-for (const directory of sourceDirectories) await scan(join(root, directory));
+for (const directory of sourceDirectories) if(existsSync(join(root, directory)))await scan(join(root, directory));
 const inventoryOnly = process.argv.includes('--inventory');
 console.log(JSON.stringify({scope: '@flaboy/ontology-reasoner', compliant: violations.length === 0,
   inventoryOnly, implementationFiles, legacyJavaScriptFiles, violations}, null, 2));

@@ -202,5 +202,4 @@ export class OWLAxioms {
   }
 }
 
-
 function isPropertyArray(value: readonly ObjectPropertyExpression[] | ObjectPropertyExpression): value is readonly ObjectPropertyExpression[] { return Array.isArray(value); }

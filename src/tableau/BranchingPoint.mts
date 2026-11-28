@@ -87,4 +87,3 @@ export class DisjunctionBranchingPoint extends BranchingPoint {
   }
 }
 
-

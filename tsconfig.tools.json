@@ -1,6 +1,16 @@
 {
   "extends": "./tsconfig.engine.json",
-  "compilerOptions": {"noEmit": true, "rootDir": ".", "declarationMap": false, "sourceMap": false},
-  "include": ["scripts/**/*.mts"],
+  "compilerOptions": {
+    "noEmit": true,
+    "rootDir": ".",
+    "declarationMap": false,
+    "sourceMap": false,
+    "allowImportingTsExtensions": true
+  },
+  "include": [
+    "scripts/**/*.mts",
+    "bin/**/*.mts",
+    "examples/**/*.mts"
+  ],
   "exclude": []
 }

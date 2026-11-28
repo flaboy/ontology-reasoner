@@ -100,8 +100,7 @@ import {expressionWithType as typedExpressionVisitor} from '../../lib/structural
 // @ts-expect-error negative type oracle: a known class cannot be visited as a datatype
  typedExpressionVisitor(owlClass, OWL.ClassExpressionType.DATATYPE);
 
-import {SWRLVariable as TypedSWRLVariable, classAtom as typedClassAtom,
-  dataPropertyAtom as typedDataPropertyAtom} from '../../lib/structural/RuleNormalizer.mjs';
+import {SWRLVariable as TypedSWRLVariable, classAtom as typedClassAtom, dataPropertyAtom as typedDataPropertyAtom} from '../../lib/structural/RuleNormalizer.mjs';
 const ruleVariable = new TypedSWRLVariable('x');
 // @ts-expect-error negative type oracle: class atoms cannot contain literal arguments
  typedClassAtom(owlClass, OWL.literal('not-an-individual'));
@@ -166,7 +165,7 @@ declare const typedRoleQueryContext: ObjectRoleQueryContext;
 // @ts-expect-error negative type oracle: query arguments are OWL individuals rather than model variables
  typedRoleQuery(typedRoleQueryContext, createVariable('X'), OWL.objectProperty('urn:r'), OWL.namedIndividual('urn:b'));
 import {Node as QueryNode, NodeSet as QueryNodeSet} from '../../lib/reasoner/Node.mjs';
-import type {Reasoner as PublicReasoner} from '../../types/index.js';
+import type {Reasoner as PublicReasoner} from '../../lib/index.mjs';
 const stringNode = new QueryNode<string>('member');
 // @ts-expect-error negative type oracle: equivalence node members retain their entity type
 stringNode.add(1);
@@ -224,7 +223,7 @@ new QuasiOrderClassificationForRoles(quasiTableau,null,internAtomicConcept('urn:
 // @ts-expect-error negative type oracle: model nodes expose canonical dependency and lifecycle capabilities
 const incompleteClassificationNode:ClassificationNode={getCanonicalNode:() => modelClassificationNode};
 void incompleteClassificationNode;
-import {HierarchyDumperFSS as PublicHierarchyDumper, HierarchyPrinterFSS as PublicHierarchyPrinter, CliWriter} from '../../types/index.js';
+import {HierarchyDumperFSS as PublicHierarchyDumper, HierarchyPrinterFSS as PublicHierarchyPrinter, CliWriter} from '../../lib/index.mjs';
 import {IdentityTransformer} from '../../lib/hierarchy/HierarchyPrinterFSS.mjs';
 const outputMemory = new CliWriter.StringWriter();
 const publicDumper = new PublicHierarchyDumper(outputMemory);
@@ -268,7 +267,7 @@ SingleBlockingSignature.labelHash(new SetFactory<string>().getSet(['a']));
 // @ts-expect-error negative type oracle: activation requires a live node kind even though raw pool allocation permits null
 typedModelNode.initialize(2,null,null,0);
 import {ExtensionTable} from '../../lib/tableau/ExtensionTable.mjs';
-import type {BinaryTuple,ExtensionEntry} from '../../lib/tableau/ExtensionTable.mjs';
+import type {BinaryTuple, ExtensionEntry} from '../../lib/tableau/ExtensionTable.mjs';
 const typedExtensionTable=new ExtensionTable<BinaryTuple>(null,2);
 declare const typedExtensionEntry:ExtensionEntry<BinaryTuple>;
 // @ts-expect-error negative type oracle: a binary tuple table has exactly two tuple slots
@@ -299,8 +298,8 @@ typedManager.getExtensionTable(2).addTuple([internAtomicRole('urn:r'), typedMode
 // @ts-expect-error negative type oracle: clash derivations require an actual dependency set
 typedManager.setClash(new Set([1]));
 
-import {GroundDisjunction,getHeader} from '../../lib/tableau/GroundDisjunction.mjs';
-import {BranchingPoint,DisjunctionBranchingPoint} from '../../lib/tableau/BranchingPoint.mjs';
+import {GroundDisjunction, getHeader} from '../../lib/tableau/GroundDisjunction.mjs';
+import {BranchingPoint, DisjunctionBranchingPoint} from '../../lib/tableau/BranchingPoint.mjs';
 import type {BranchingPointTableau} from '../../lib/tableau/BranchingPoint.mjs';
 declare const branchingTableau: BranchingPointTableau;
 const typedGroundHeader=getHeader([{dlPredicate:internAtomicConcept('urn:a'),arity:1}]);
@@ -322,7 +321,7 @@ new BranchingPoint(branchingTableau).startNextChoice(branchingTableau,new Set([1
 // @ts-expect-error negative type oracle: rollback links connect ground disjunctions rather than tableau nodes
 typedGroundDisjunction.next=typedModelNode;
 
-import {HyperresolutionManager,DLClauseEvaluator,BodyAtomsSwapper,normalizeAtom} from '../../lib/tableau/HyperresolutionManager.mjs';
+import {HyperresolutionManager, DLClauseEvaluator, BodyAtomsSwapper, normalizeAtom} from '../../lib/tableau/HyperresolutionManager.mjs';
 import type {HyperresolutionTableau} from '../../lib/tableau/HyperresolutionManager.mjs';
 declare const hyperTableau: HyperresolutionTableau;
 const typedHyperClause=createDLClause([],[]);
@@ -348,7 +347,7 @@ new HyperresolutionManager(hyperTableau,[]).hasConsumersFor('urn:a');
 
 import * as ModelP from '../../lib/model/DLPredicate.mjs';
 import {MergingManager} from '../../lib/tableau/MergingManager.mjs';
-import {NominalIntroductionManager,NominalIntroductionBranchingPoint} from '../../lib/tableau/NominalIntroductionManager.mjs';
+import {NominalIntroductionManager, NominalIntroductionBranchingPoint} from '../../lib/tableau/NominalIntroductionManager.mjs';
 import type {MergingTableau} from '../../lib/tableau/MergingManager.mjs';
 import type {NominalIntroductionTableau} from '../../lib/tableau/NominalIntroductionManager.mjs';
 declare const mergingTableau: MergingTableau;
@@ -395,7 +394,7 @@ typedExpansion.expandedExistentials.push({existentialConcept:typedObjectRestrict
 // @ts-expect-error negative type oracle: node creation propagates a real DependencySet
 existentialTableau.createNewTreeNode(new Set([1]),typedModelNode);
 
-import {createBlockingStrategy,BlockingStrategy,DirectBlockingChecker,SingleDirectBlockingChecker,PairWiseDirectBlockingChecker} from '../../lib/tableau/BlockingStrategy.mjs';
+import {createBlockingStrategy, BlockingStrategy, DirectBlockingChecker, SingleDirectBlockingChecker, PairWiseDirectBlockingChecker} from '../../lib/tableau/BlockingStrategy.mjs';
 import type {BlockingTableau} from '../../lib/tableau/BlockingStrategy.mjs';
 import {DIRECT_BLOCKING_TYPE} from '../../lib/ConfigurationOptions.mjs';
 declare const blockingTableau: BlockingTableau;
@@ -422,8 +421,8 @@ new DirectBlockingChecker();
 // @ts-expect-error negative type oracle: a blocking strategy requires an implemented candidate policy
 new BlockingStrategy(new SingleDirectBlockingChecker());
 
-import {AbstractExpansionStrategy,CreationOrderStrategy,IndividualReuseStrategy} from '../../lib/tableau/ExpansionStrategy.mjs';
-import type {ExpansionTableau,Satisfaction} from '../../lib/tableau/ExpansionStrategy.mjs';
+import {AbstractExpansionStrategy, CreationOrderStrategy, IndividualReuseStrategy} from '../../lib/tableau/ExpansionStrategy.mjs';
+import type {ExpansionTableau, Satisfaction} from '../../lib/tableau/ExpansionStrategy.mjs';
 declare const expansionTableau: ExpansionTableau;
 const typedCreation=new CreationOrderStrategy(createBlockingStrategy({},false));typedCreation.initialize(expansionTableau);
 const typedReuse=new IndividualReuseStrategy(createBlockingStrategy({},false),true);typedReuse.initialize(expansionTableau);
@@ -446,3 +445,23 @@ const invalidSatisfaction:Satisfaction=77;
 void invalidSatisfaction;
 // @ts-expect-error negative type oracle: expansion strategy bases require an implemented concrete algorithm
 new AbstractExpansionStrategy(createBlockingStrategy({},false),true);
+
+import {DatatypeManager} from '../../lib/tableau/DatatypeManager.mjs';
+import {constantsEqual, checkConstraintsSatisfiable, enumerateFiniteSpace} from '../../lib/datatypes/DatatypeReasoning.mjs';
+const typedDatatypeManager=new DatatypeManager({extensionManager:typedManager});
+// @ts-expect-error negative type oracle: datatype owner requires a real extension manager
+new DatatypeManager({extensionManager:{}});
+// @ts-expect-error negative type oracle: constant equality compares actual constants rather than model nodes
+constantsEqual(typedModelNode,createConstant('1','http://www.w3.org/2001/XMLSchema#integer'));
+// @ts-expect-error negative type oracle: concrete constraints require positive data ranges, not object concepts
+checkConstraintsSatisfiable([{predicate:internAtomicConcept('urn:a'),positive:true}]);
+// @ts-expect-error negative type oracle: constraint polarity is boolean
+checkConstraintsSatisfiable([{predicate:ModelP.RDFS_LITERAL,positive:'true'}]);
+// @ts-expect-error negative type oracle: finite spaces are data ranges rather than role predicates
+enumerateFiniteSpace([internAtomicRole('urn:r')]);
+// @ts-expect-error negative type oracle: unknown registrations contain datatype restrictions
+ typedDatatypeManager.setUnknownDatatypeRestrictions(new Set([internAtomicConcept('urn:a')]));
+// @ts-expect-error negative type oracle: node collection uses real tableau nodes
+ typedDatatypeManager._collectConstraints(createIndividual('urn:i'));
+// @ts-expect-error negative type oracle: candidate spaces contain constants rather than nodes
+ typedDatatypeManager._hasConsistentAssignment([typedModelNode],[[typedModelNode]],new Map([[typedModelNode,new Set()]]));
