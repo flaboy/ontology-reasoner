@@ -1,70 +1,55 @@
-'use strict';
+import { InverseRole, NodeIDsAscendingOrEqual, NODE_ID_LESS_EQUAL_THAN, THING, INTERNAL_NAMED, RDFS_LITERAL } from '../model/DLPredicate.mjs';
+import type { Predicate } from '../model/DLPredicate.mjs';
+import { Variable } from '../model/Term.mjs';
+import type { ModelTerm } from '../model/Term.mjs';
+import { createAtom } from '../model/Atom.mjs';
+import type { Atom } from '../model/Atom.mjs';
+import { createDLClause } from '../model/DLClause.mjs';
+import type { DLClause } from '../model/DLClause.mjs';
+import { GroundDisjunction, getHeader } from './GroundDisjunction.mjs';
+import type { DisjunctShape, GroundDisjunctionTableau } from './GroundDisjunction.mjs';
+import { PERMANENT } from './DependencySet.mjs';
+import type { DependencySet } from './DependencySet.mjs';
+import type { ExtensionManager } from './ExtensionManager.mjs';
+import type { ExtensionTable, GroundTuple } from './ExtensionTable.mjs';
+import { Node } from './Node.mjs';
 
-// ---------------------------------------------------------------------------
-// tableau/HyperresolutionManager.js — the DL-clause engine.
-//
-// Mirrors org.semanticweb.HermiT.tableau.{HyperresolutionManager,
-// DLClauseEvaluator, BodyAtomsSwapper}.
-//
-// HermiT compiles each DL-clause into a small bytecode program (a chain of
-// Worker objects) for speed. The compilation is a pure performance device: its
-// observable behaviour is "match the body conjunction against the extension
-// tables, binding the delta tuple first, then derive the head". This module
-// implements exactly that behaviour with a direct recursive matcher instead of
-// a compiled program — same triggering discipline, same dependency-set algebra,
-// same head derivation, without the bytecode layer.
-//
-// === Triggering discipline (the heart of hypertableau) =======================
-//
-// For every DL-clause and *every* body atom that has an extension, HermiT
-// creates a variant of the clause with that atom moved to the front (the
-// "delta" atom) and the remaining atoms ordered by a goodness heuristic. The
-// variant is indexed by the delta atom's predicate. During saturation the
-// manager walks the DELTA_OLD window of each extension table (tuples added
-// before the previous propagation round) and fires every clause variant indexed
-// under that tuple's predicate, with the tuple pre-bound as the delta atom.
-//
-// This is what makes hypertableau terminate and stay fast:
-//   • every clause fires once per newly added relevant tuple (not per round),
-//   • the remaining body atoms are matched against EXTENSION_THIS (everything
-//     currently true), so one new tuple can complete many partial matches,
-//   • hyperresolution — whole conjunctions are resolved in one step, so no
-//     intermediate ground resolvents are ever materialised.
-//
-// === Head derivation =======================================================
-//
-//   head length 0 → the body is unsatisfiable: setClash(union of body dep sets)
-//   head length 1 → deterministic consequence: add the ground atom
-//   head length n → build a GroundDisjunction and hand it to the Tableau, which
-//                   will branch on it (only if not already satisfied)
-//
-// The derived dependency set is the union of the dependency sets of all *real*
-// body atoms; the ordering pseudo-atoms (NodeIDLessEqualThan,
-// NodeIDsAscendingOrEqual) have no extension and contribute nothing.
-// ---------------------------------------------------------------------------
-
-const {
-  AtomicRole,
-  InverseRole,
-  NodeIDLessEqualThan,
-  NodeIDsAscendingOrEqual,
-  NODE_ID_LESS_EQUAL_THAN,
-  THING,
-  INTERNAL_NAMED,
-  RDFS_LITERAL
-} = require('../../lib/model/DLPredicate.mjs');
-const { Variable } = require('../../lib/model/Term.mjs');
-const { createAtom } = require('../../lib/model/Atom.mjs');
-const { createDLClause } = require('../../lib/model/DLClause.mjs');
-const { GroundDisjunction, getHeader } = require('../../lib/tableau/GroundDisjunction.mjs');
-const { PERMANENT } = require('../../lib/tableau/DependencySet.mjs');
+export interface HyperresolutionTableau extends GroundDisjunctionTableau {
+  readonly extensionManager: ExtensionManager;
+  readonly termsToNodes?: ReadonlyMap<ModelTerm, Node> | null;
+  addGroundDisjunction(disjunction: GroundDisjunction): void;
+}
+export type ValuesBuffer = (Node | null)[];
+function _argument(atom: Atom, index: number): ModelTerm {
+  const term = atom.getArgument(index);
+  if (term === undefined) throw new RangeError(`Missing atom argument ${index}`);
+  return term;
+}
+function _bodyAtom(clause: DLClause, index: number): Atom {
+  const atom = clause.getBodyAtom(index);
+  if (atom === undefined) throw new RangeError(`Missing body atom ${index}`);
+  return atom;
+}
+function _headAtom(clause: DLClause, index: number): Atom {
+  const atom = clause.getHeadAtom(index);
+  if (atom === undefined) throw new RangeError(`Missing head atom ${index}`);
+  return atom;
+}
+function _hasBoundVariable(bound: ReadonlySet<Variable>, variable: Variable | null): boolean {
+  return variable !== null && bound.has(variable);
+}
+function _tupleNode(tuple: GroundTuple, index: number): Node {
+  const node = tuple[index + 1];
+  if (!(node instanceof Node)) throw new TypeError(`Missing delta tuple node ${index}`);
+  return node;
+}
 
 /**
  * Ordering pseudo-predicates have no extension: they are evaluated directly on
  * node IDs rather than looked up in a table, and therefore can never be the
  * delta atom of a clause.
  */
-function isPredicateWithExtension(dlPredicate) {
+export function isPredicateWithExtension(dlPredicate: Predicate) {
   return dlPredicate !== NODE_ID_LESS_EQUAL_THAN
     && !(dlPredicate instanceof NodeIDsAscendingOrEqual);
 }
@@ -80,41 +65,47 @@ function isPredicateWithExtension(dlPredicate) {
  * already bound) come first — this keeps the matcher's intermediate result sets
  * small.
  */
-class BodyAtomsSwapper {
-  constructor(dlClause) {
+export class BodyAtomsSwapper {
+  readonly dlClause: DLClause;
+  readonly nodeIDComparisonAtoms: Atom[];
+  readonly usedAtoms: boolean[];
+  readonly reorderedAtoms: Atom[];
+  readonly boundVariables: Set<Variable>;
+  constructor(dlClause: DLClause) {
     this.dlClause = dlClause;
     this.nodeIDComparisonAtoms = [];
-    this.usedAtoms = new Array(dlClause.getBodyLength()).fill(false);
+    this.usedAtoms = new Array<boolean>(dlClause.getBodyLength()).fill(false);
     this.reorderedAtoms = [];
-    this.boundVariables = new Set();
+    this.boundVariables = new Set<Variable>();
   }
 
-  getSwappedDLClause(bodyIndex) {
+  getSwappedDLClause(bodyIndex: number) {
     const clause = this.dlClause;
     this.nodeIDComparisonAtoms.length = 0;
     for (let i = this.usedAtoms.length - 1; i >= 0; --i) {
       this.usedAtoms[i] = false;
-      const atom = clause.getBodyAtom(i);
+      const atom = _bodyAtom(clause, i);
       if (atom.dlPredicate === NODE_ID_LESS_EQUAL_THAN) this.nodeIDComparisonAtoms.push(atom);
     }
     this.reorderedAtoms.length = 0;
     this.boundVariables.clear();
 
-    const first = clause.getBodyAtom(bodyIndex);
+    const first = _bodyAtom(clause, bodyIndex);
     _collectVariables(first, this.boundVariables);
     this.reorderedAtoms.push(first);
     this.usedAtoms[bodyIndex] = true;
 
     while (this.reorderedAtoms.length !== this.usedAtoms.length) {
-      let bestAtom = null, bestIndex = -1, bestGoodness = -Infinity;
+      let bestAtom: Atom | null = null, bestIndex = -1, bestGoodness = -Infinity;
       for (let i = this.usedAtoms.length - 1; i >= 0; --i) {
         if (this.usedAtoms[i]) continue;
-        const atom = clause.getBodyAtom(i);
+        const atom = _bodyAtom(clause, i);
         const goodness = this._getAtomGoodness(atom);
         if (goodness > bestGoodness) {
           bestAtom = atom; bestGoodness = goodness; bestIndex = i;
         }
       }
+      if (bestAtom === null) throw new Error('No remaining body atom to schedule');
       this.reorderedAtoms.push(bestAtom);
       this.usedAtoms[bestIndex] = true;
       _collectVariables(bestAtom, this.boundVariables);
@@ -132,34 +123,35 @@ class BodyAtomsSwapper {
    *                             unbound variable is constrained by a node-ID
    *                             comparison already in scope
    */
-  _getAtomGoodness(atom) {
+  _getAtomGoodness(atom: Atom): number {
     const pred = atom.dlPredicate;
     if (pred instanceof NodeIDsAscendingOrEqual) {
       let unbound = 0;
       for (let i = atom.getArity() - 1; i >= 0; --i) {
         const v = atom.getArgumentVariable(i);
-        if (v && !this.boundVariables.has(v)) unbound++;
+        if (v && !_hasBoundVariable(this.boundVariables, v)) unbound++;
       }
       return unbound > 0 ? -5000 : 5000;
     }
     if (pred === NODE_ID_LESS_EQUAL_THAN) {
-      return (this.boundVariables.has(atom.getArgumentVariable(0))
-        && this.boundVariables.has(atom.getArgumentVariable(1))) ? 1000 : -2000;
+      return (_hasBoundVariable(this.boundVariables, atom.getArgumentVariable(0))
+        && _hasBoundVariable(this.boundVariables, atom.getArgumentVariable(1))) ? 1000 : -2000;
     }
     let bound = 0, unbound = 0;
     for (let i = atom.getArity() - 1; i >= 0; --i) {
       const v = atom.getArgumentVariable(i);
-      if (v) { if (this.boundVariables.has(v)) bound++; else unbound++; }
+      if (v) { if (_hasBoundVariable(this.boundVariables, v)) bound++; else unbound++; }
     }
     let goodness = bound * 100 - unbound * 10;
     if (atom.getArity() === 2 && unbound === 1 && this.nodeIDComparisonAtoms.length > 0) {
       let unboundVariable = atom.getArgumentVariable(0);
-      if (this.boundVariables.has(unboundVariable)) unboundVariable = atom.getArgumentVariable(1);
+      if (_hasBoundVariable(this.boundVariables, unboundVariable)) unboundVariable = atom.getArgumentVariable(1);
       for (let i = this.nodeIDComparisonAtoms.length - 1; i >= 0; --i) {
         const cmp = this.nodeIDComparisonAtoms[i];
+        if (cmp === undefined) throw new Error('Missing comparison atom');
         const a0 = cmp.getArgumentVariable(0), a1 = cmp.getArgumentVariable(1);
-        if ((this.boundVariables.has(a0) || unboundVariable === a0)
-          && (this.boundVariables.has(a1) || unboundVariable === a1)) {
+        if ((_hasBoundVariable(this.boundVariables, a0) || unboundVariable === a0)
+          && (_hasBoundVariable(this.boundVariables, a1) || unboundVariable === a1)) {
           goodness += 5;
           break;
         }
@@ -169,7 +161,7 @@ class BodyAtomsSwapper {
   }
 }
 
-function _collectVariables(atom, into) {
+function _collectVariables(atom: Atom, into: Set<Variable>) {
   for (let i = 0; i < atom.getArity(); i++) {
     const v = atom.getArgumentVariable(i);
     if (v) into.add(v);
@@ -180,24 +172,33 @@ function _collectVariables(atom, into) {
 // DLClauseEvaluator — match one swapped clause body and derive its heads.
 // ===========================================================================
 
-class DLClauseEvaluator {
+export class DLClauseEvaluator {
+  readonly tableau: HyperresolutionTableau;
+  readonly extensionManager: ExtensionManager;
+  readonly bodyAtoms: readonly Atom[];
+  readonly headClauses: readonly DLClause[];
+  readonly deltaAtom: Atom | null;
+  readonly variables: Variable[];
+  readonly variableIndex: Map<Variable, number>;
+  numberOfRealAtoms: number;
+  readonly _tables: Map<number, ExtensionTable>;
   /**
    * @param {object} tableau
    * @param {DLClause} swappedDLClause  body[0] is the delta atom
    * @param {DLClause[]} headDLClauses  all clauses sharing this body
    */
-  constructor(tableau, swappedDLClause, headDLClauses) {
+  constructor(tableau: HyperresolutionTableau, swappedDLClause: DLClause, headDLClauses: readonly DLClause[]) {
     this.tableau = tableau;
     this.extensionManager = tableau.extensionManager;
     this.bodyAtoms = swappedDLClause.bodyAtoms;
     this.headClauses = headDLClauses;
-    this.deltaAtom = this.bodyAtoms[0];
+    this.deltaAtom = this.bodyAtoms[0] ?? null;
 
     // Variable → buffer index. Order is irrelevant to correctness; HermiT uses
     // it only to size the shared values buffer.
     this.variables = [];
-    this.variableIndex = new Map();
-    const addVar = (v) => {
+    this.variableIndex = new Map<Variable, number>();
+    const addVar = (v: Variable | null) => {
       if (v && !this.variableIndex.has(v)) {
         this.variableIndex.set(v, this.variables.length);
         this.variables.push(v);
@@ -205,7 +206,7 @@ class DLClauseEvaluator {
     };
     for (const atom of this.bodyAtoms) _forEachVariable(atom, addVar);
     for (const clause of headDLClauses) {
-      for (let i = 0; i < clause.getHeadLength(); i++) _forEachVariable(clause.getHeadAtom(i), addVar);
+      for (let i = 0; i < clause.getHeadLength(); i++) _forEachVariable(_headAtom(clause, i), addVar);
     }
 
     // Number of body atoms that actually contribute a dependency set.
@@ -215,10 +216,10 @@ class DLClauseEvaluator {
     }
 
     // Cache: arity → extension table (avoids a Map lookup per match step).
-    this._tables = new Map();
+    this._tables = new Map<number, ExtensionTable>();
   }
 
-  _tableFor(arity) {
+  _tableFor(arity: number): ExtensionTable {
     let t = this._tables.get(arity);
     if (!t) { t = this.extensionManager.getExtensionTable(arity); this._tables.set(arity, t); }
     return t;
@@ -228,16 +229,17 @@ class DLClauseEvaluator {
    * Fire this clause with `deltaTuple` (already in the extension table) bound
    * to the delta atom.
    */
-  evaluate(deltaTuple, deltaDependencySet) {
+  evaluate(deltaTuple: GroundTuple, deltaDependencySet: DependencySet): void {
     const atom = this.deltaAtom;
+    if (atom === null) throw new Error('Cannot evaluate a clause without a delta atom');
     const arity = atom.getArity();
-    const values = new Array(this.variables.length).fill(null);
+    const values: ValuesBuffer = new Array<Node | null>(this.variables.length).fill(null);
 
     for (let i = 0; i < arity; i++) {
-      const term = atom.getArgument(i);
-      const node = deltaTuple[i + 1];
+      const term = _argument(atom, i);
+      const node = _tupleNode(deltaTuple, i);
       if (term instanceof Variable) {
-        const idx = this.variableIndex.get(term);
+        const idx = this._variableSlot(term);
         if (values[idx] !== null) { if (values[idx] !== node) return; }
         else values[idx] = node;
       } else {
@@ -249,7 +251,7 @@ class DLClauseEvaluator {
   }
 
   /** Recursively match bodyAtoms[atomIndex..] against the extension tables. */
-  _match(atomIndex, values, depSets) {
+  _match(atomIndex: number, values: ValuesBuffer, depSets: DependencySet[]): void {
     if (this.extensionManager.containsClash()) return;
     if (atomIndex === this.bodyAtoms.length) {
       this._deriveHeads(values, depSets);
@@ -257,12 +259,13 @@ class DLClauseEvaluator {
     }
 
     const atom = this.bodyAtoms[atomIndex];
+    if (atom === undefined) throw new RangeError(`Missing match atom ${atomIndex}`);
     const pred = atom.dlPredicate;
 
     // ---- ordering pseudo-atom: nodeID(a) <= nodeID(b) --------------------
     if (pred === NODE_ID_LESS_EQUAL_THAN) {
-      const a = values[this.variableIndex.get(atom.getArgument(0))];
-      const b = values[this.variableIndex.get(atom.getArgument(1))];
+      const a = this._boundValue(_argument(atom, 0), values);
+      const b = this._boundValue(_argument(atom, 1), values);
       if (a && b && a.nodeID <= b.nodeID) this._match(atomIndex + 1, values, depSets);
       return;
     }
@@ -270,11 +273,11 @@ class DLClauseEvaluator {
     // ---- ordering pseudo-atom: strictly ascending XOR all equal ----------
     if (pred instanceof NodeIDsAscendingOrEqual) {
       const arity = atom.getArity();
-      let last = values[this.variableIndex.get(atom.getArgument(0))];
+      let last = this._boundValue(_argument(atom, 0), values);
       if (!last) return;
       let strictlyAscending = true, allEqual = true;
       for (let i = 1; i < arity; i++) {
-        const n = values[this.variableIndex.get(atom.getArgument(i))];
+        const n = this._boundValue(_argument(atom, i), values);
         if (!n) return;
         if (last.nodeID >= n.nodeID) strictlyAscending = false;
         if (n.nodeID !== last.nodeID) allEqual = false;
@@ -288,12 +291,12 @@ class DLClauseEvaluator {
 
     // ---- regular atom: retrieve all matching ground tuples ---------------
     const arity = atom.getArity();
-    const pattern = new Array(arity).fill(null);
-    const unboundPositions = [];
+    const pattern: (Node | null | undefined)[] = new Array<Node | null>(arity).fill(null);
+    const unboundPositions: number[] = [];
     for (let i = 0; i < arity; i++) {
-      const term = atom.getArgument(i);
+      const term = _argument(atom, i);
       if (term instanceof Variable) {
-        const idx = this.variableIndex.get(term);
+        const idx = this._variableSlot(term);
         if (values[idx] !== null) pattern[i] = values[idx];
         else unboundPositions.push(i);
       } else {
@@ -313,11 +316,13 @@ class DLClauseEvaluator {
       // clause through the delta-new window.
       if (!table.isTupleActive(entry.tuple)) continue;
 
-      const boundHere = [];
+      const boundHere: number[] = [];
       let ok = true;
       for (const pos of unboundPositions) {
-        const idx = this.variableIndex.get(atom.getArgument(pos));
-        const node = entry.tuple[pos + 1];
+        const variable = _argument(atom, pos);
+        if (!(variable instanceof Variable)) throw new Error('Unbound position is not a variable');
+        const idx = this._variableSlot(variable);
+        const node = _tupleNode(entry.tuple, pos);
         if (values[idx] !== null) {
           if (values[idx] !== node) { ok = false; break; }
         } else {
@@ -335,7 +340,7 @@ class DLClauseEvaluator {
   }
 
   /** Derive every head of every clause sharing this body. */
-  _deriveHeads(values, depSets) {
+  _deriveHeads(values: ValuesBuffer, depSets: readonly DependencySet[]): void {
     let dependencySet = PERMANENT;
     for (const ds of depSets) dependencySet = dependencySet.union(ds);
 
@@ -350,7 +355,7 @@ class DLClauseEvaluator {
 
       // Single head atom: a deterministic (Horn) consequence.
       if (headLength === 1) {
-        const atom = clause.getHeadAtom(0);
+        const atom = _headAtom(clause, 0);
         const nodes = this._resolveArguments(atom, values);
         if (nodes) this.extensionManager.addTuple([atom.dlPredicate, ...nodes], dependencySet, true);
         if (this.extensionManager.containsClash()) return;
@@ -359,14 +364,16 @@ class DLClauseEvaluator {
 
       // Disjunctive head: hand a GroundDisjunction to the Tableau, which will
       // branch on it. Skip if some disjunct already holds.
-      const disjuncts = [];
-      const args = [];
+      const disjuncts: DisjunctShape[] = [];
+      const args: Node[] = [];
       let complete = true;
       for (let i = 0; i < headLength; i++) {
-        const atom = clause.getHeadAtom(i);
+        const atom = _headAtom(clause, i);
         const nodes = this._resolveArguments(atom, values);
         if (!nodes) { complete = false; break; }
-        disjuncts.push({ dlPredicate: atom.dlPredicate, arity: atom.getArity() });
+        const predicate = atom.dlPredicate;
+        if (predicate instanceof InverseRole) throw new Error('Inverse role must be normalized before grounding disjunctions');
+        disjuncts.push({ dlPredicate: predicate, arity: atom.getArity() });
         for (const n of nodes) args.push(n);
       }
       if (!complete) continue;
@@ -379,13 +386,13 @@ class DLClauseEvaluator {
   }
 
   /** Resolve an atom's arguments to canonical nodes, or null if impossible. */
-  _resolveArguments(atom, values) {
+  _resolveArguments(atom: Atom, values: readonly (Node | null)[]): Node[] | null {
     const arity = atom.getArity();
-    const nodes = new Array(arity);
+    const nodes: Node[] = [];
     for (let i = 0; i < arity; i++) {
-      const term = atom.getArgument(i);
+      const term = _argument(atom, i);
       if (term instanceof Variable) {
-        const n = values[this.variableIndex.get(term)];
+        const n = values[this._variableSlot(term)];
         if (!n) return null;
         nodes[i] = n.getCanonicalNode();
       } else {
@@ -397,8 +404,17 @@ class DLClauseEvaluator {
     return nodes;
   }
 
+  _variableSlot(variable: Variable): number {
+    const slot = this.variableIndex.get(variable);
+    if (slot === undefined) throw new Error(`Unregistered clause variable ${variable}`);
+    return slot;
+  }
+  _boundValue(term: ModelTerm, values: readonly (Node | null)[]): Node | null {
+    return term instanceof Variable ? values[this._variableSlot(term)] ?? null : null;
+  }
+
   /** The canonical node a ground term (Individual/Constant) denotes, or null. */
-  _groundNode(term) {
+  _groundNode(term: ModelTerm): Node | null {
     const map = this.tableau.termsToNodes;
     if (!map) return null;
     const node = map.get(term);
@@ -406,7 +422,7 @@ class DLClauseEvaluator {
   }
 }
 
-function _forEachVariable(atom, fn) {
+function _forEachVariable(atom: Atom, fn: (variable: Variable | null) => void) {
   for (let i = 0; i < atom.getArity(); i++) fn(atom.getArgumentVariable(i));
 }
 
@@ -416,17 +432,17 @@ function _forEachVariable(atom, fn) {
  * InverseRole could never match. HermiT's clausifier performs the same swap in
  * `getRoleAtom`; doing it here makes the engine robust for hand-built clauses.
  */
-function _normalizeAtom(atom) {
+export function normalizeAtom(atom: Atom): Atom {
   if (atom.dlPredicate instanceof InverseRole) {
-    return createAtom(atom.dlPredicate.inverseRole, atom.getArgument(1), atom.getArgument(0));
+    return createAtom(atom.dlPredicate.inverseRole, _argument(atom, 1), _argument(atom, 0));
   }
   return atom;
 }
 
-function _normalizeClause(clause) {
+function _normalizeClause(clause: DLClause): DLClause {
   let changed = false;
-  const head = clause.headAtoms.map(a => { const n = _normalizeAtom(a); if (n !== a) changed = true; return n; });
-  const body = clause.bodyAtoms.map(a => { const n = _normalizeAtom(a); if (n !== a) changed = true; return n; });
+  const head = clause.headAtoms.map(a => { const n = normalizeAtom(a); if (n !== a) changed = true; return n; });
+  const body = clause.bodyAtoms.map(a => { const n = normalizeAtom(a); if (n !== a) changed = true; return n; });
   return changed ? createDLClause(head, body) : clause;
 }
 
@@ -434,22 +450,29 @@ function _normalizeClause(clause) {
 // HyperresolutionManager
 // ===========================================================================
 
-class HyperresolutionManager {
+export class HyperresolutionManager {
+  readonly tableau: HyperresolutionTableau;
+  readonly extensionManager: ExtensionManager;
+  readonly tupleConsumersByDeltaPredicate: Map<Predicate, DLClauseEvaluator[]>;
+  readonly deltaArities: number[];
+  readonly needsThingExtension: boolean;
+  readonly needsNamedExtension: boolean;
+  readonly needsRDFSLiteralExtension: boolean;
   /**
    * @param {object} tableau
    * @param {Set<DLClause>|DLClause[]} dlClauses
    */
-  constructor(tableau, dlClauses) {
+  constructor(tableau: HyperresolutionTableau, dlClauses: Iterable<DLClause>) {
     this.tableau = tableau;
     this.extensionManager = tableau.extensionManager;
 
     /** DLPredicate → DLClauseEvaluator[] (HermiT's linked CompiledDLClauseInfo chain) */
-    this.tupleConsumersByDeltaPredicate = new Map();
+    this.tupleConsumersByDeltaPredicate = new Map<Predicate, DLClauseEvaluator[]>();
     /** arities that have at least one delta predicate (sorted ascending) */
     this.deltaArities = [];
 
     // ---- group clauses by body (HermiT's DLClauseBodyKey) -----------------
-    const clausesByBody = new Map();
+    const clausesByBody = new Map<string, DLClause[]>();
     for (const rawClause of dlClauses) {
       const clause = _normalizeClause(rawClause);
       const key = _bodyKey(clause);
@@ -459,12 +482,13 @@ class HyperresolutionManager {
     }
 
     // ---- compile one evaluator per (body, delta atom position) ------------
-    const arities = new Set();
+    const arities = new Set<number>();
     for (const clauses of clausesByBody.values()) {
       const bodyClause = clauses[0];
+      if (bodyClause === undefined) throw new Error('Empty clause body group');
       const swapper = new BodyAtomsSwapper(bodyClause);
       for (let i = 0; i < bodyClause.getBodyLength(); i++) {
-        const deltaPredicate = bodyClause.getBodyAtom(i).dlPredicate;
+        const deltaPredicate = _bodyAtom(bodyClause, i).dlPredicate;
         if (!isPredicateWithExtension(deltaPredicate)) continue;
         const swapped = swapper.getSwappedDLClause(i);
         const evaluator = new DLClauseEvaluator(tableau, swapped, clauses);
@@ -511,7 +535,7 @@ class HyperresolutionManager {
   }
 
   /** True if any clause is triggered by `predicate` appearing in a tuple. */
-  hasConsumersFor(predicate) {
+  hasConsumersFor(predicate: Predicate) {
     return this.tupleConsumersByDeltaPredicate.has(predicate);
   }
 
@@ -529,22 +553,12 @@ class HyperresolutionManager {
 }
 
 /** Structural key for a clause body (HermiT's DLClauseBodyKey). */
-function _bodyKey(clause) {
+function _bodyKey(clause: DLClause) {
   let k = '';
   for (let i = 0; i < clause.getBodyLength(); i++) {
     if (i) k += '^';
-    k += clause.getBodyAtom(i).toString();
+    k += _bodyAtom(clause, i).toString();
   }
   return k;
 }
 
-module.exports = {
-  HyperresolutionManager,
-  DLClauseEvaluator,
-  BodyAtomsSwapper,
-  isPredicateWithExtension,
-  // Exported for `datalog/ConjunctiveQuery`: a query body is always hand-built,
-  // so nothing else normalizes its atoms the way the clausifier normalizes
-  // clause bodies.
-  normalizeAtom: _normalizeAtom
-};

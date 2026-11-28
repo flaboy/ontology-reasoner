@@ -17,6 +17,7 @@ const dependencies=new DependencySetFactory();
 import {createVariable, createIndividual, createConstant} from '../../lib/model/Term.mjs';
 import {internAtomicConcept, internAtLeastConcept, internAtomicRole} from '../../lib/model/DLPredicate.mjs';
 import {createAtom} from '../../lib/model/Atom.mjs';
+import {createDLClause} from '../../lib/model/DLClause.mjs';
 import {DLOntology} from '../../lib/model/DLOntology.mjs';
 // @ts-expect-error negative type oracle: variables require string names
 createVariable(123);
@@ -320,3 +321,27 @@ new DisjunctionBranchingPoint(branchingTableau,typedGroundDisjunction,['0','1'])
 new BranchingPoint(branchingTableau).startNextChoice(branchingTableau,new Set([1]));
 // @ts-expect-error negative type oracle: rollback links connect ground disjunctions rather than tableau nodes
 typedGroundDisjunction.next=typedModelNode;
+
+import {HyperresolutionManager,DLClauseEvaluator,BodyAtomsSwapper,normalizeAtom} from '../../lib/tableau/HyperresolutionManager.mjs';
+import type {HyperresolutionTableau} from '../../lib/tableau/HyperresolutionManager.mjs';
+declare const hyperTableau: HyperresolutionTableau;
+const typedHyperClause=createDLClause([],[]);
+const typedEvaluator=new DLClauseEvaluator(hyperTableau,typedHyperClause,[]);
+// @ts-expect-error negative type oracle: hyperresolution consumes model clauses rather than OWL axioms
+new HyperresolutionManager(hyperTableau,[OWL.subClassOf(OWL.cls('urn:a'),OWL.cls('urn:b'))]);
+// @ts-expect-error negative type oracle: inverse normalization consumes model atoms rather than OWL expressions
+normalizeAtom(OWL.cls('urn:a'));
+// @ts-expect-error negative type oracle: delta tuple nodes are model nodes rather than OWL individuals
+typedEvaluator.evaluate([internAtomicConcept('urn:a'),OWL.namedIndividual('urn:i')],dependencies.emptySet());
+// @ts-expect-error negative type oracle: delta derivations are actual dependency sets
+typedEvaluator.evaluate([internAtomicConcept('urn:a'),typedModelNode],new Set([1]));
+// @ts-expect-error negative type oracle: body scheduling consumes actual DLClause instances
+new BodyAtomsSwapper(OWL.cls('urn:a'));
+// @ts-expect-error negative type oracle: term maps resolve to actual model nodes
+new HyperresolutionManager({...hyperTableau,termsToNodes:new Map([[createVariable('bad'),OWL.namedIndividual('urn:i')]])},[]);
+// @ts-expect-error negative type oracle: matching buffers contain model nodes or null rather than node IDs
+typedEvaluator._match(0,[1,2],[]);
+// @ts-expect-error negative type oracle: argument resolution cannot consume model variables as bound nodes
+typedEvaluator._resolveArguments(createAtom(internAtomicConcept('urn:a'),createVariable('bad')),[createVariable('bad')]);
+// @ts-expect-error negative type oracle: consumer lookup requires a model predicate rather than a string
+new HyperresolutionManager(hyperTableau,[]).hasConsumersFor('urn:a');

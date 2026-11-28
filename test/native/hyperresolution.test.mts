@@ -1,0 +1,91 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {HyperresolutionManager,DLClauseEvaluator,BodyAtomsSwapper,isPredicateWithExtension,normalizeAtom} from '../../lib/tableau/HyperresolutionManager.mjs';
+import type {HyperresolutionTableau} from '../../lib/tableau/HyperresolutionManager.mjs';
+import {ExtensionManager} from '../../lib/tableau/ExtensionManager.mjs';
+import type {ExtensionManagerOwner} from '../../lib/tableau/ExtensionManager.mjs';
+import {DependencySetFactory} from '../../lib/tableau/DependencySetFactory.mjs';
+import {Node,NODE_TYPE} from '../../lib/tableau/Node.mjs';
+import {PERMANENT,getDependencySet} from '../../lib/tableau/DependencySet.mjs';
+import {createAtom} from '../../lib/model/Atom.mjs';
+import {createDLClause} from '../../lib/model/DLClause.mjs';
+import {createVariable,createIndividual} from '../../lib/model/Term.mjs';
+import type {ModelTerm} from '../../lib/model/Term.mjs';
+import type {GroundDisjunction} from '../../lib/tableau/GroundDisjunction.mjs';
+import * as P from '../../lib/model/DLPredicate.mjs';
+const a=P.internAtomicConcept('urn:hr:A'),b=P.internAtomicConcept('urn:hr:B'),c=P.internAtomicConcept('urn:hr:C'),d=P.internAtomicConcept('urn:hr:D'),r=P.internAtomicRole('urn:hr:r');
+const x=createVariable('hrX'),y=createVariable('hrY'),z=createVariable('hrZ');
+function fixture() {
+  const owner:ExtensionManagerOwner={needsThingExtension:false,needsRDFSLiteralExtension:false,getCurrentBranchingPoint:()=>({level:0}),mergingManager:{mergeNodes:()=>false},nominalIntroduction:null};
+  const extensionManager=new ExtensionManager(owner),termsToNodes=new Map<ModelTerm,Node>(),disjunctions:GroundDisjunction[]=[];
+  const tableau:HyperresolutionTableau={extensionManager,termsToNodes,dependencySetFactory:new DependencySetFactory(),
+    addCanonicalNodeDependencySet:(node,dependency)=>node.addCanonicalNodeDependencySet(dependency),addGroundDisjunction:(disjunction)=>{disjunctions.push(disjunction);}};
+  return {tableau,extensionManager,termsToNodes,disjunctions};
+}
+test('native clause atom normalization swaps inverse endpoints exactly once and preserves ordinary identity',()=>{
+  const inverse=createAtom(r.getInverse(),x,y),normalized=normalizeAtom(inverse);
+  assert.equal(normalized,createAtom(r,y,x));assert.equal(normalizeAtom(normalized),normalized);
+  assert.equal(isPredicateWithExtension(P.NODE_ID_LESS_EQUAL_THAN),false);assert.equal(isPredicateWithExtension(new P.NodeIDsAscendingOrEqual(3)),false);assert.equal(isPredicateWithExtension(a),true);
+});
+test('native body swapping keeps heads and schedules bound comparison atoms before regular joins',()=>{
+  const role=createAtom(r,x,y),comparison=createAtom(P.NODE_ID_LESS_EQUAL_THAN,x,y),unary=createAtom(a,x);
+  const clause=createDLClause([createAtom(b,y)],[unary,role,comparison]),swapper=new BodyAtomsSwapper(clause),swapped=swapper.getSwappedDLClause(1);
+  assert.deepEqual(swapped.bodyAtoms,[role,comparison,unary]);assert.deepEqual(swapped.headAtoms,clause.headAtoms);
+  assert.equal(swapper.getSwappedDLClause(0).bodyAtoms[0],unary);
+});
+test('native delta consumers join real extension tables and union both derivations',()=>{
+  const {tableau,extensionManager:em}=fixture(),root=new Node(1,NODE_TYPE.NAMED_NODE),target=new Node(2,NODE_TYPE.NAMED_NODE);
+  const manager=new HyperresolutionManager(tableau,[createDLClause([createAtom(b,y)],[createAtom(a,x),createAtom(r,x,y)])]);
+  em.addConceptAssertion(a,root,getDependencySet([2]));em.addRoleAssertion(r,root,target,getDependencySet([4]));
+  manager.applyDLClauses();assert.equal(em.containsConceptAssertion(b,target),false);em.propagateDeltaNew();manager.applyDLClauses();
+  assert.deepEqual(em.getConceptAssertionDependencySet(b,target)?.levels,[2,4]);assert.equal(manager.numberOfEvaluators,2);assert.equal(manager.hasConsumersFor(a),true);assert.equal(manager.hasConsumersFor(c),false);
+  em.propagateDeltaNew();manager.applyDLClauses();assert.equal(em.binaryTable.getTuplesByPredicate(b).length,1);manager.clear();
+});
+test('native recursive matching unwinds bindings after rejected repeated-variable candidates',()=>{
+  const {tableau,extensionManager:em}=fixture(),root=new Node(1,NODE_TYPE.NAMED_NODE),first=new Node(2,NODE_TYPE.NAMED_NODE),second=new Node(3,NODE_TYPE.NAMED_NODE);
+  em.addRoleAssertion(r,root,first,getDependencySet([2]));em.addRoleAssertion(r,root,second,getDependencySet([3]));em.addRoleAssertion(r,second,second,getDependencySet([4]));
+  const clause=createDLClause([createAtom(b,y)],[createAtom(a,x),createAtom(r,x,y),createAtom(r,y,y)]);
+  const evaluator=new DLClauseEvaluator(tableau,clause,[clause]);evaluator.evaluate([a,root],getDependencySet([1]));
+  assert.equal(em.containsConceptAssertion(b,first),false);assert.deepEqual(em.getConceptAssertionDependencySet(b,second)?.levels,[1,3,4]);
+});
+test('native ground-term matching resolves canonical nodes and ignores unknown or unbound arguments',()=>{
+  const {tableau,extensionManager:em,termsToNodes}=fixture(),root=new Node(1,NODE_TYPE.NAMED_NODE),original=new Node(2,NODE_TYPE.TREE_NODE),target=new Node(3,NODE_TYPE.NAMED_NODE),term=createIndividual('urn:hr:individual');
+  original.mergedInto=root;original.mergedIntoDependencySet=getDependencySet([7]);termsToNodes.set(term,original);
+  const clause=createDLClause([createAtom(b,y)],[createAtom(r,term,y)]),evaluator=new DLClauseEvaluator(tableau,clause,[clause]);
+  evaluator.evaluate([r,root,target],getDependencySet([1]));assert.equal(em.containsConceptAssertion(b,target),true);
+  const unknown=createIndividual('urn:hr:missing'),missing=createDLClause([createAtom(c,y)],[createAtom(r,unknown,y)]);
+  new DLClauseEvaluator(tableau,missing,[missing]).evaluate([r,root,target],PERMANENT);assert.equal(em.containsConceptAssertion(c,target),false);
+  const unsafe=createDLClause([createAtom(d,z)],[createAtom(a,x)]);new DLClauseEvaluator(tableau,unsafe,[unsafe]).evaluate([a,root],PERMANENT);assert.equal(em.binaryTable.getTuplesByPredicate(d).length,0);
+});
+test('native node-id pseudo atoms admit strict ascending or all equal bindings without adding dependencies',()=>{
+  for(const [ids,expected] of [[[1,2,3],true],[[2,2,2],true],[[1,1,2],false],[[3,2,1],false]] satisfies [number[],boolean][]) {
+    const {tableau,extensionManager:em}=fixture(),byId=new Map<number,Node>(),nodes=ids.map(id=>{let node=byId.get(id);if(!node){node=new Node(id,NODE_TYPE.NAMED_NODE);byId.set(id,node);}return node;});const n0=nodes[0],n1=nodes[1],n2=nodes[2];assert(n0&&n1&&n2);
+    em.addRoleAssertion(r,n1,n2,getDependencySet([2]));
+    const clause=createDLClause([createAtom(b,z)],[createAtom(r,x,y),createAtom(r,y,z),createAtom(new P.NodeIDsAscendingOrEqual(3),x,y,z),createAtom(P.NODE_ID_LESS_EQUAL_THAN,x,z)]);
+    new DLClauseEvaluator(tableau,clause,[clause]).evaluate([r,n0,n1],getDependencySet([1]));assert.equal(em.containsConceptAssertion(b,n2),expected);
+    if(expected)assert.deepEqual(em.getConceptAssertionDependencySet(b,n2)?.levels,[1,2]);
+  }
+});
+test('native shared-body compilation derives Horn heads and unsatisfied ground disjunctions from one evaluator',()=>{
+  const {tableau,extensionManager:em,disjunctions}=fixture(),root=new Node(1,NODE_TYPE.NAMED_NODE),body=[createAtom(a,x)];
+  const manager=new HyperresolutionManager(tableau,new Set([createDLClause([createAtom(b,x)],body),createDLClause([createAtom(c,x),createAtom(d,x)],body)]));
+  em.addConceptAssertion(a,root,getDependencySet([3]));em.propagateDeltaNew();manager.applyDLClauses();assert.equal(manager.numberOfEvaluators,1);
+  assert.equal(em.containsConceptAssertion(b,root),true);assert.equal(disjunctions.length,1);assert.deepEqual(disjunctions[0]?.getDependencySet().levels,[3]);
+  assert.equal(disjunctions[0]?.getArgument(0,0),root);assert.equal(disjunctions[0]?.getDLPredicate(1),d);
+  em.addConceptAssertion(c,root,PERMANENT);manager.applyDLClauses();assert.equal(disjunctions.length,1);
+});
+test('native empty-head consequences produce the original dependency clash and stop later heads',()=>{
+  const {tableau,extensionManager:em}=fixture(),root=new Node(1,NODE_TYPE.NAMED_NODE),clause=createDLClause([],[createAtom(a,x)]);
+  const evaluator=new DLClauseEvaluator(tableau,clause,[clause,createDLClause([createAtom(b,x)],clause.bodyAtoms)]);
+  evaluator.evaluate([a,root],getDependencySet([5]));assert.deepEqual(em.getClashDependencySet()?.levels,[5]);assert.equal(em.containsConceptAssertion(b,root),false);
+});
+test('native delta application skips inactive tuple nodes and accepts later active windows',()=>{
+  const {tableau,extensionManager:em}=fixture(),pruned=new Node(1,NODE_TYPE.TREE_NODE),live=new Node(2,NODE_TYPE.NAMED_NODE);
+  const manager=new HyperresolutionManager(tableau,[createDLClause([createAtom(b,x)],[createAtom(a,x)])]);
+  em.addConceptAssertion(a,pruned,PERMANENT);em.propagateDeltaNew();pruned.pruned=true;manager.applyDLClauses();assert.equal(em.binaryTable.getTuplesByPredicate(b).length,0);
+  em.addConceptAssertion(a,live,PERMANENT);em.propagateDeltaNew();manager.applyDLClauses();assert.equal(em.containsConceptAssertion(b,live),true);
+});
+test('native extension-demand flags reflect builtin delta consumers',()=>{
+  const {tableau}=fixture(),manager=new HyperresolutionManager(tableau,[P.THING,P.INTERNAL_NAMED,P.RDFS_LITERAL].map(predicate=>createDLClause([createAtom(a,x)],[createAtom(predicate,x)])));
+  assert.equal(manager.needsThingExtension,true);assert.equal(manager.needsNamedExtension,true);assert.equal(manager.needsRDFSLiteralExtension,true);assert.deepEqual(manager.deltaArities,[2]);
+});

@@ -41,7 +41,7 @@
 // ---------------------------------------------------------------------------
 
 const { DLClauseEvaluator, BodyAtomsSwapper, isPredicateWithExtension, normalizeAtom } =
-  require('../tableau/HyperresolutionManager');
+  require('../../lib/tableau/HyperresolutionManager.mjs');
 const { Variable } = require('../../lib/model/Term.mjs');
 const { createDLClause } = require('../../lib/model/DLClause.mjs');
 

@@ -304,6 +304,14 @@
     "./src/tableau/BranchingPoint.js": {
       "types": "./lib/tableau/BranchingPoint.d.mts",
       "default": "./lib/tableau/BranchingPoint.mjs"
+    },
+    "./src/tableau/HyperresolutionManager": {
+      "types": "./lib/tableau/HyperresolutionManager.d.mts",
+      "default": "./lib/tableau/HyperresolutionManager.mjs"
+    },
+    "./src/tableau/HyperresolutionManager.js": {
+      "types": "./lib/tableau/HyperresolutionManager.d.mts",
+      "default": "./lib/tableau/HyperresolutionManager.mjs"
     }
   },
   "scripts": {
