@@ -1,6 +1,6 @@
 # Ontology Reasoner
 
-Maintained fork of [skaterqiang/dl-js-reasoner](https://github.com/skaterqiang/dl-js-reasoner), published package identity `@flaboy/ontology-reasoner`. Original author attribution and LGPL-3.0-or-later license are retained. The inherited CLI executable remains `dl-js-reasoner`.
+Maintained fork of [skaterqiang/dl-js-reasoner](https://github.com/skaterqiang/dl-js-reasoner), npm package identity `@flaboy/ontology-reasoner`. Original author attribution and LGPL-3.0-or-later license are retained. The inherited CLI executable remains `dl-js-reasoner`.
 
 This integration preserves the upstream algorithms. Known parsing, datatype precision, completeness and portability limitations are not resolved by the package rename. Current source is JavaScript; TypeScript migration and typed production integration are separate work. This fork is not yet a validated complete replacement for HermiT.
 
