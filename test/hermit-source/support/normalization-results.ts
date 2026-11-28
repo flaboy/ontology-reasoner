@@ -6,7 +6,7 @@ import {factory,AdapterNotSupportedError} from './model-factory.ts';
 import {owlApiAxiomText} from './owlapi-renderer.ts';
 type State = OWLAxioms;
 const require=createRequire(import.meta.url);
-const {OWLNormalization}=require('../../../src/structural/OWLNormalization.js') as {OWLNormalization:new(state:State,index:number)=>{processOntology:(model:SourceModel)=>unknown}};
+const {OWLNormalization}=require('../../../lib/structural/OWLNormalization.mjs') as {OWLNormalization:new(state:State,index:number)=>{processOntology:(model:SourceModel)=>unknown}};
 export function normalizedState(model:SourceModel):OWLAxioms{
   const state=new OWLAxioms();new OWLNormalization(state,0).processOntology(model);
   return state;

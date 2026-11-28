@@ -1,7 +1,6 @@
-'use strict';
 
 // ---------------------------------------------------------------------------
-// structural/OWLNormalization.js — the structural transformation.
+// structural/OWLNormalization.mts — the structural transformation.
 //
 // Port of org.semanticweb.HermiT.structural.OWLNormalization (1388 lines of
 // Java, six inner visitors). It rewrites an OWL 2 ontology into the flat,
@@ -22,10 +21,19 @@
 // they are clausified more efficiently than their expanded forms.
 // ---------------------------------------------------------------------------
 
-const E = require('../../lib/owl/OWLExpressions.mjs');
-const EM = require('../../lib/structural/ExpressionManager.mjs');
-const { RuleNormalizer, Rule2FactConverter } = require('../../lib/structural/RuleNormalizer.mjs');
+import * as E from '../owl/OWLExpressions.mjs';
+import * as EM from './ExpressionManager.mjs';
+import {RuleNormalizer, Rule2FactConverter} from './RuleNormalizer.mjs';
+import type {DefinitionResult} from './RuleNormalizer.mjs';
+import type {ClassExpression, DataRange, OWLClass, OWLDatatype, OWLObjectOneOf, Individual, OWLDataProperty, ObjectPropertyExpression, ObjectPropertyReference} from '../owl/OWLExpressions.mjs';
+import type {SWRLRule} from '../owl/SWRLModel.mjs';
+import type {OWLAxioms, Fact} from './OWLAxioms.mjs';
+import {hasExpressionType, expressionWithType} from './expression-kind.mjs';
+import {isAxiomArray, isRule, axiomWithType, axiomKindOf, hasEntityType} from './normalization-model.mjs';
+import type {NormalizationEntity, InputAxiom, NormalizationState, OntologyInput, OntologyDocument} from './normalization-model.mjs';
+type Expression = ClassExpression | DataRange;
 
+const NON_LOGICAL_TYPES: ReadonlySet<string> = E.NON_LOGICAL_AXIOM_TYPES;
 const T = E.ClassExpressionType;
 const AT = E.AxiomType;
 
@@ -34,36 +42,36 @@ const AT = E.AxiomType;
 // ===========================================================================
 
 /** `C` or `¬C` — the only class expressions that need no definition. */
-function isSimple(d) {
+export function isSimple(d: Expression | null): boolean {
   const t = E.exprType(d);
   if (t === T.OWL_CLASS) return true;
-  return t === T.OBJECT_COMPLEMENT_OF && E.exprType(E.operandOf(d)) === T.OWL_CLASS;
+  return d !== null && hasExpressionType(d, T.OBJECT_COMPLEMENT_OF) && E.exprType(E.operandOf(d)) === T.OWL_CLASS;
 }
 
-function isAtomicDataRange(dr) {
+export function isAtomicDataRange(dr: Expression): boolean {
   const t = E.exprType(dr);
   return t === T.DATATYPE || t === T.DATATYPE_RESTRICTION || t === T.DATA_ONE_OF;
 }
-function isNegatedAtomicDataRange(dr) {
-  return E.exprType(dr) === T.DATA_COMPLEMENT_OF && isAtomicDataRange(E.operandOf(dr));
+export function isNegatedAtomicDataRange(dr: Expression): boolean {
+  return hasExpressionType(dr, T.DATA_COMPLEMENT_OF) && isAtomicDataRange(E.operandOf(dr));
 }
-function isLiteralDataRange(dr) {
+export function isLiteralDataRange(dr: Expression): boolean {
   return isAtomicDataRange(dr) || isNegatedAtomicDataRange(dr);
 }
-function isNominal(d) { return E.exprType(d) === T.OBJECT_ONE_OF; }
-function isNegatedOneNominal(d) {
-  if (E.exprType(d) !== T.OBJECT_COMPLEMENT_OF) return false;
+export function isNominal(d: ClassExpression): d is OWLObjectOneOf { return hasExpressionType(d, T.OBJECT_ONE_OF); }
+export function isNegatedOneNominal(d: ClassExpression): boolean {
+  if (!hasExpressionType(d, T.OBJECT_COMPLEMENT_OF)) return false;
   const operand = E.operandOf(d);
-  return E.exprType(operand) === T.OBJECT_ONE_OF && E.operandsOf(operand).length === 1;
+  return hasExpressionType(operand, T.OBJECT_ONE_OF) && E.operandsOf(operand).length === 1;
 }
 
-function isAnonymousIndividual(ind) {
+export function isAnonymousIndividual(ind: Individual | null): boolean {
   if (!ind) return false;
   if (typeof ind.isAnonymous === 'function') return !!ind.isAnonymous();
-  return ind.nodeId !== undefined;
+  return 'nodeId' in ind && ind.nodeId !== undefined;
 }
 
-function containsAnonymousIndividuals(individuals) {
+export function containsAnonymousIndividuals(individuals: readonly Individual[]): boolean {
   return individuals.some(isAnonymousIndividual);
 }
 
@@ -76,13 +84,13 @@ function containsAnonymousIndividuals(individuals) {
 // Horn-ish. This matters for the determinism of the resulting calculus.
 // ===========================================================================
 
-function isPositivePolarity(d) {
+export function isPositivePolarity(d: ClassExpression): boolean {
   switch (E.exprType(d)) {
     case T.OWL_CLASS:
       return !E.isOWLThing(d) && !E.isOWLNothing(d);
     case T.OBJECT_INTERSECTION_OF:
     case T.OBJECT_UNION_OF:
-      return E.operandsOf(d).some(isPositivePolarity);
+      return E.operandsOf(expressionWithType(d, T.OBJECT_INTERSECTION_OF, T.OBJECT_UNION_OF)).some(isPositivePolarity);
     case T.OBJECT_COMPLEMENT_OF:
       return false;
     case T.OBJECT_ONE_OF:
@@ -91,14 +99,14 @@ function isPositivePolarity(d) {
     case T.OBJECT_HAS_SELF:
       return true;
     case T.OBJECT_ALL_VALUES_FROM:
-      return isPositivePolarity(d.filler);
+      return isPositivePolarity(expressionWithType(d, T.OBJECT_ALL_VALUES_FROM).filler);
     case T.OBJECT_MIN_CARDINALITY:
-      return d.cardinality > 0;
+      return expressionWithType(d, T.OBJECT_MIN_CARDINALITY).cardinality > 0;
     case T.OBJECT_MAX_CARDINALITY:
     case T.OBJECT_EXACT_CARDINALITY:
-      return d.cardinality > 0
+      return expressionWithType(d, T.OBJECT_MAX_CARDINALITY, T.OBJECT_EXACT_CARDINALITY).cardinality > 0
         ? true
-        : isPositivePolarity(EM.getComplementNNF(E.cardinalityFiller(d, false)));
+        : isPositivePolarity(EM.getComplementNNF(E.cardinalityFiller(expressionWithType(d, T.OBJECT_MAX_CARDINALITY, T.OBJECT_EXACT_CARDINALITY), false)));
     case T.DATA_SOME_VALUES_FROM:
     case T.DATA_ALL_VALUES_FROM:
     case T.DATA_HAS_VALUE:
@@ -115,7 +123,12 @@ function isPositivePolarity(d) {
 // OWLNormalization
 // ===========================================================================
 
-class OWLNormalization {
+export class OWLNormalization {
+  readonly axioms: OWLAxioms;
+  readonly firstReplacementIndex: number;
+  readonly definitions = new Map<string, ClassExpression>();
+  readonly definitionsForNegativeNominals = new Map<string, OWLClass>();
+  readonly dataRangeDefinitions = new Map<string, OWLDatatype>();
   /**
    * @param {import('./OWLAxioms').OWLAxioms} axioms target accumulator
    * @param {number} [firstReplacementIndex] offset for fresh `internal:def#N`
@@ -123,15 +136,12 @@ class OWLNormalization {
    *        set, or when the reasoner needs to add its own definitions later
    *        (e.g. `ObjectPropertyInclusionManager.rewriteNegativeObjectPropertyAssertions`).
    */
-  constructor(axioms, firstReplacementIndex = 0) {
+  constructor(axioms: OWLAxioms, firstReplacementIndex = 0) {
     this.axioms = axioms;
     this.firstReplacementIndex = firstReplacementIndex;
     /** structuralKey(expr) → the expression that defines it */
-    this.definitions = new Map();
     /** structuralKey(OWLObjectOneOf) → OWLClass */
-    this.definitionsForNegativeNominals = new Map();
     /** structuralKey(dataRange) → OWLDatatype */
-    this.dataRangeDefinitions = new Map();
   }
 
   /** Number of fresh definitions introduced so far. */
@@ -143,7 +153,7 @@ class OWLNormalization {
    * @param {object} ontology a protege-js OWLOntology (or anything with
    *        getAxioms()/getClassesInSignature()/…)
    */
-  processOntology(ontology) {
+  processOntology(ontology: OntologyInput): this {
     for (const c of _signature(ontology, 'getClassesInSignature')) this.axioms.classes.add(c);
     for (const p of _signature(ontology, 'getObjectPropertiesInSignature')) this.axioms.objectProperties.add(p);
     for (const p of _signature(ontology, 'getDataPropertiesInSignature')) this.axioms.dataProperties.add(p);
@@ -156,20 +166,19 @@ class OWLNormalization {
     return this;
   }
 
-  _noteEntity(entity) {
-    const et = entity.entityType || (entity.getEntityType && entity.getEntityType());
-    if (et === E.EntityType.CLASS) this.axioms.classes.add(entity);
-    else if (et === E.EntityType.OBJECT_PROPERTY) this.axioms.objectProperties.add(entity);
-    else if (et === E.EntityType.DATA_PROPERTY) this.axioms.dataProperties.add(entity);
-    else if (et === E.EntityType.NAMED_INDIVIDUAL) this.axioms.namedIndividuals.add(entity);
+  _noteEntity(entity: NormalizationEntity): void {
+    if (hasEntityType(entity, E.EntityType.CLASS)) this.axioms.classes.add(entity);
+    else if (hasEntityType(entity, E.EntityType.OBJECT_PROPERTY)) this.axioms.objectProperties.add(entity);
+    else if (hasEntityType(entity, E.EntityType.DATA_PROPERTY)) this.axioms.dataProperties.add(entity);
+    else if (hasEntityType(entity, E.EntityType.NAMED_INDIVIDUAL)) this.axioms.namedIndividuals.add(entity);
   }
 
   /**
    * @param {Iterable<object>} axioms
    * @param {Iterable<object>} [extraOntologies] already-loaded imports
    */
-  processAxioms(axioms) {
-    const state = {
+  processAxioms(axioms: Iterable<InputAxiom>): this {
+    const state: NormalizationState = {
       classInclusions: [],   // worklist of class-expression disjunctions
       dataRangeInclusions: [], // worklist of data-range disjunctions
       rules: []              // raw SWRL rules
@@ -191,10 +200,10 @@ class OWLNormalization {
 
   // ---- NNF/simplification shorthands ---------------------------------------
 
-  positive(d) { return EM.positive(d); }
-  negative(d) { return EM.negative(d); }
-  positiveDataRange(dr) { return EM.getDataRangeNNF(EM.getDataRangeSimplified(dr)); }
-  negativeDataRange(dr) { return EM.getDataRangeComplementNNF(EM.getDataRangeSimplified(dr)); }
+  positive(d: ClassExpression): ClassExpression { return EM.positive(d); }
+  negative(d: ClassExpression): ClassExpression { return EM.negative(d); }
+  positiveDataRange(dr: DataRange): DataRange { return EM.getDataRangeNNF(EM.getDataRangeSimplified(dr)); }
+  negativeDataRange(dr: DataRange): DataRange { return EM.getDataRangeComplementNNF(EM.getDataRangeSimplified(dr)); }
 
   // ---- definition introduction ---------------------------------------------
 
@@ -209,7 +218,7 @@ class OWLNormalization {
    *        OWLClass (never a complement) — used by `getClassFor`.
    * @returns {{definition:object, alreadyExists:boolean, definingInclusion:(object[]|null)}}
    */
-  getDefinitionFor(description, forcePositive = false) {
+  getDefinitionFor(description: ClassExpression, forcePositive = false): DefinitionResult<ClassExpression, ClassExpression> {
     const key = E.structuralKey(description);
     let definition = this.definitions.get(key);
     if (definition === undefined || (forcePositive && !E.isNamedClass(definition))) {
@@ -231,16 +240,19 @@ class OWLNormalization {
    * Positive-only variant: always returns a named OWLClass.
    * Mirrors `getClassFor`.
    */
-  getClassFor(description) {
+  getClassFor(description: ClassExpression): DefinitionResult<OWLClass, ClassExpression> {
     const r = this.getDefinitionFor(description, true);
-    return { definition: r.definition, alreadyExists: r.alreadyExists, definingInclusion: r.definingInclusion };
+    if (!E.isNamedClass(r.definition)) throw new TypeError('Positive definition must be a named class');
+    return r.alreadyExists
+      ? {definition: r.definition, alreadyExists: true, definingInclusion: null}
+      : {definition: r.definition, alreadyExists: false, definingInclusion: r.definingInclusion};
   }
 
   /**
    * Return (creating if necessary) the datatype that *is* `dataRange` by
    * definition. Mirrors `getDefinitionFor(OWLDataRange, boolean[])`.
    */
-  getDefinitionForDataRange(dataRange) {
+  getDefinitionForDataRange(dataRange: DataRange): DefinitionResult<OWLDatatype, DataRange> {
     const key = E.structuralKey(dataRange);
     let definition = this.dataRangeDefinitions.get(key);
     if (definition === undefined) {
@@ -260,7 +272,7 @@ class OWLNormalization {
    * The individuals are asserted to be instances of the fresh class, and the
    * expression `¬{…}` becomes `¬C` — a plain negated atomic concept.
    */
-  getDefinitionForNegativeNominal(nominal) {
+  getDefinitionForNegativeNominal(nominal: OWLObjectOneOf) {
     const key = E.structuralKey(nominal);
     let definition = this.definitionsForNegativeNominals.get(key);
     if (definition === undefined) {
@@ -280,21 +292,21 @@ class OWLNormalization {
    * @param {object[][]} inclusions class-expression disjunctions (consumed)
    * @param {object[][]} dataRangeInclusions data-range disjunctions (consumed)
    */
-  normalizeInclusions(inclusions, dataRangeInclusions) {
+  normalizeInclusions(inclusions: ClassExpression[][], dataRangeInclusions: DataRange[][]): void {
     // ---- class expressions ----
     while (inclusions.length > 0) {
-      const raw = inclusions.pop();
+      const raw = inclusions.pop()!;
       const simplified = EM.getNNF(EM.getSimplified(E.objectUnionOf(raw)));
       if (E.isOWLThing(simplified)) continue;
 
-      if (E.exprType(simplified) === T.OBJECT_UNION_OF) {
+      if (hasExpressionType(simplified, T.OBJECT_UNION_OF)) {
         const descriptions = E.operandsOf(simplified).slice();
         if (!this._distributeUnionOverAnd(descriptions, inclusions, false)
           && !this._optimizedNegativeOneOfTranslation(descriptions, this.axioms.facts)) {
           const normalized = descriptions.map(d => this.normalizeClassExpression(d, inclusions, dataRangeInclusions));
           this.axioms.conceptInclusions.push(normalized);
         }
-      } else if (E.exprType(simplified) === T.OBJECT_INTERSECTION_OF) {
+      } else if (hasExpressionType(simplified, T.OBJECT_INTERSECTION_OF)) {
         for (const conjunct of E.operandsOf(simplified)) inclusions.push([conjunct]);
       } else {
         this.axioms.conceptInclusions.push(
@@ -310,17 +322,17 @@ class OWLNormalization {
     // `m_axioms.m_dataRangeInclusions`, which loops forever. The corrected
     // behaviour is implemented below.
     while (dataRangeInclusions.length > 0) {
-      const raw = dataRangeInclusions.pop();
+      const raw = dataRangeInclusions.pop()!;
       const simplified = EM.getDataRangeNNF(EM.getDataRangeSimplified(E.dataUnionOf(raw)));
       if (E.isTopDatatype(simplified)) continue;
 
-      if (E.exprType(simplified) === T.DATA_UNION_OF) {
+      if (hasExpressionType(simplified, T.DATA_UNION_OF)) {
         const descriptions = E.operandsOf(simplified).slice();
         if (!this._distributeUnionOverAnd(descriptions, dataRangeInclusions, true)) {
           const normalized = descriptions.map(d => this.normalizeDataRange(d, dataRangeInclusions));
           this.axioms.dataRangeInclusions.push(normalized);
         }
-      } else if (E.exprType(simplified) === T.DATA_INTERSECTION_OF) {
+      } else if (hasExpressionType(simplified, T.DATA_INTERSECTION_OF)) {
         for (const conjunct of E.operandsOf(simplified)) dataRangeInclusions.push([conjunct]);
       } else {
         this.axioms.dataRangeInclusions.push([this.normalizeDataRange(simplified, dataRangeInclusions)]);
@@ -336,10 +348,12 @@ class OWLNormalization {
    * @returns {boolean} true if the distribution was applied (caller must then
    *          discard `descriptions`).
    */
-  _distributeUnionOverAnd(descriptions, inclusions, isDataSide) {
+  _distributeUnionOverAnd(descriptions: ClassExpression[], inclusions: ClassExpression[][], isDataSide: false): boolean;
+  _distributeUnionOverAnd(descriptions: DataRange[], inclusions: DataRange[][], isDataSide: true): boolean;
+  _distributeUnionOverAnd(descriptions: Expression[], inclusions: Expression[][], isDataSide: boolean): boolean {
     let andIndex = -1;
     for (let index = 0; index < descriptions.length; index++) {
-      const description = descriptions[index];
+      const description = descriptions[index]!;
       const simple = isDataSide ? isLiteralDataRange(description) : isSimple(description);
       if (!simple) {
         const andType = isDataSide ? T.DATA_INTERSECTION_OF : T.OBJECT_INTERSECTION_OF;
@@ -352,7 +366,8 @@ class OWLNormalization {
       }
     }
     if (andIndex === -1) return false;
-    const conjuncts = E.operandsOf(descriptions[andIndex]);
+    const conjunction = expressionWithType(descriptions[andIndex]!, T.DATA_INTERSECTION_OF, T.OBJECT_INTERSECTION_OF);
+    const conjuncts = E.operandsOf(conjunction);
     for (const conjunct of conjuncts) {
       const newDescriptions = descriptions.slice();
       newDescriptions[andIndex] = conjunct;
@@ -367,20 +382,22 @@ class OWLNormalization {
    *
    * @returns {boolean} true if the translation was applied.
    */
-  _optimizedNegativeOneOfTranslation(descriptions, facts) {
+  _optimizedNegativeOneOfTranslation(descriptions: ClassExpression[], facts: Fact[]): boolean {
     if (descriptions.length !== 2) return false;
-    let nominal = null;
-    let other = null;
+    let nominal: OWLObjectOneOf | null = null;
+    let other: ClassExpression | null = null;
     for (let i = 0; i < 2; i++) {
-      const d = descriptions[i];
-      if (E.exprType(d) === T.OBJECT_COMPLEMENT_OF && E.exprType(E.operandOf(d)) === T.OBJECT_ONE_OF) {
-        nominal = E.operandOf(d);
-        other = descriptions[1 - i];
+      const d = descriptions[i]!;
+      if (hasExpressionType(d, T.OBJECT_COMPLEMENT_OF) && isNominal(E.operandOf(d))) {
+        const operand = E.operandOf(d);
+        if (!isNominal(operand)) continue;
+        nominal = operand;
+        other = descriptions[1 - i]!;
         break;
       }
     }
     if (nominal === null) return false;
-    if (!isSimple(other)) return false;
+    if (other === null || !isSimple(other)) return false;
     for (const individual of E.operandsOf(nominal)) {
       facts.push(E.classAssertion(other, individual));
       this.axioms.namedIndividuals.add(individual);
@@ -400,13 +417,13 @@ class OWLNormalization {
    * @param {object[][]} newInclusions class-expression worklist
    * @param {object[][]} newDataRangeInclusions data-range worklist
    */
-  normalizeClassExpression(object, newInclusions, newDataRangeInclusions) {
-    const define = (expr) => {
+  normalizeClassExpression(object: ClassExpression, newInclusions: ClassExpression[][], newDataRangeInclusions: DataRange[][]): ClassExpression {
+    const define = (expr: ClassExpression) => {
       const r = this.getDefinitionFor(expr);
       if (!r.alreadyExists) newInclusions.push(r.definingInclusion);
       return r.definition;
     };
-    const defineDataRange = (dr) => {
+    const defineDataRange = (dr: DataRange) => {
       const r = this.getDefinitionForDataRange(dr);
       if (!r.alreadyExists) newDataRangeInclusions.push(r.definingInclusion);
       return r.definition;
@@ -417,12 +434,13 @@ class OWLNormalization {
         return object;
 
       case T.OBJECT_INTERSECTION_OF: {
+        const view = expressionWithType(object, T.OBJECT_INTERSECTION_OF);
         // HermiT queues one inclusion per conjunct: `D ⊑ Ci` for each i, i.e.
         // `{¬D, Ci}`. Combined with the `{D, ¬C1, …, ¬Cn}` direction produced
         // by `getDefinitionFor`'s polarity handling this yields `D ≡ C1⊓…⊓Cn`.
         const r = this.getDefinitionFor(object);
         if (!r.alreadyExists) {
-          for (const description of E.operandsOf(object)) {
+          for (const description of E.operandsOf(view)) {
             newInclusions.push([this.negative(r.definition), description]);
           }
         }
@@ -433,7 +451,8 @@ class OWLNormalization {
         throw new Error('OR should be broken down at the outermost level');
 
       case T.OBJECT_COMPLEMENT_OF: {
-        const operand = E.operandOf(object);
+        const view = expressionWithType(object, T.OBJECT_COMPLEMENT_OF);
+        const operand = E.operandOf(view);
         if (isNominal(operand)) {
           const { definition, alreadyExists } = this.getDefinitionForNegativeNominal(operand);
           if (!alreadyExists) {
@@ -448,7 +467,8 @@ class OWLNormalization {
       }
 
       case T.OBJECT_ONE_OF: {
-        for (const ind of E.operandsOf(object)) {
+        const view = expressionWithType(object, T.OBJECT_ONE_OF);
+        for (const ind of E.operandsOf(view)) {
           if (isAnonymousIndividual(ind)) {
             throw new Error(
               `Error: The class expression ${object} contains anonymous individuals, `
@@ -460,77 +480,88 @@ class OWLNormalization {
       }
 
       case T.OBJECT_SOME_VALUES_FROM: {
-        this.axioms.objectPropertiesOccurringInOWLAxioms.add(E.namedPropertyOf(object.property));
-        const filler = object.filler;
+        const view = expressionWithType(object, T.OBJECT_SOME_VALUES_FROM);
+        this.axioms.objectPropertiesOccurringInOWLAxioms.add(E.namedPropertyOf(view.property));
+        const filler = view.filler;
         // Keeping ObjectOneOf fillers intact is an optimization: they clausify
         // into a disjunction of role atoms instead of an existential.
         if (isSimple(filler) || isNominal(filler)) return object;
-        return E.objectSomeValuesFrom(object.property, define(filler));
+        return E.objectSomeValuesFrom(view.property, define(filler));
       }
 
       case T.OBJECT_ALL_VALUES_FROM: {
-        this.axioms.objectPropertiesOccurringInOWLAxioms.add(E.namedPropertyOf(object.property));
-        const filler = object.filler;
+        const view = expressionWithType(object, T.OBJECT_ALL_VALUES_FROM);
+        this.axioms.objectPropertiesOccurringInOWLAxioms.add(E.namedPropertyOf(view.property));
+        const filler = view.filler;
         if (isSimple(filler) || isNominal(filler) || isNegatedOneNominal(filler)) return object;
-        return E.objectAllValuesFrom(object.property, define(filler));
+        return E.objectAllValuesFrom(view.property, define(filler));
       }
 
       case T.OBJECT_HAS_VALUE:
         throw new Error('Internal error: object value restrictions should have been simplified.');
 
-      case T.OBJECT_HAS_SELF:
-        this.axioms.objectPropertiesOccurringInOWLAxioms.add(E.namedPropertyOf(object.property));
+      case T.OBJECT_HAS_SELF: {
+        const view = expressionWithType(object, T.OBJECT_HAS_SELF);
+        this.axioms.objectPropertiesOccurringInOWLAxioms.add(E.namedPropertyOf(view.property));
         return object;
 
+      }
+
       case T.OBJECT_MIN_CARDINALITY: {
-        this.axioms.objectPropertiesOccurringInOWLAxioms.add(E.namedPropertyOf(object.property));
-        const filler = E.cardinalityFiller(object, false);
+        const view = expressionWithType(object, T.OBJECT_MIN_CARDINALITY);
+        this.axioms.objectPropertiesOccurringInOWLAxioms.add(E.namedPropertyOf(view.property));
+        const filler = E.cardinalityFiller(view, false);
         if (isSimple(filler)) return object;
-        return E.objectMinCardinality(object.cardinality, object.property, define(filler));
+        return E.objectMinCardinality(view.cardinality, view.property, define(filler));
       }
 
       case T.OBJECT_MAX_CARDINALITY: {
-        this.axioms.objectPropertiesOccurringInOWLAxioms.add(E.namedPropertyOf(object.property));
-        const filler = E.cardinalityFiller(object, false);
+        const view = expressionWithType(object, T.OBJECT_MAX_CARDINALITY);
+        this.axioms.objectPropertiesOccurringInOWLAxioms.add(E.namedPropertyOf(view.property));
+        const filler = E.cardinalityFiller(view, false);
         if (isSimple(filler)) return object;
         // ≤n.C is normalized via ¬C so that the definition is introduced in the
         // polarity that keeps the clause deterministic.
         const complementDescription = EM.getComplementNNF(filler);
         const definition = define(complementDescription);
-        return E.objectMaxCardinality(object.cardinality, object.property, EM.getComplementNNF(definition));
+        return E.objectMaxCardinality(view.cardinality, view.property, EM.getComplementNNF(definition));
       }
 
       case T.OBJECT_EXACT_CARDINALITY:
         throw new Error('Internal error: exact object cardinality restrictions should have been simplified.');
 
       case T.DATA_SOME_VALUES_FROM: {
-        this._checkTopDataPropertyUse(object.property, object);
-        const filler = object.filler;
-        if (isLiteralDataRange(filler)) return E.dataSomeValuesFrom(object.property, filler);
-        return E.dataSomeValuesFrom(object.property, defineDataRange(filler));
+        const view = expressionWithType(object, T.DATA_SOME_VALUES_FROM);
+        this._checkTopDataPropertyUse(view.property, object);
+        const filler = view.filler;
+        if (isLiteralDataRange(filler)) return E.dataSomeValuesFrom(view.property, filler);
+        return E.dataSomeValuesFrom(view.property, defineDataRange(filler));
       }
 
       case T.DATA_ALL_VALUES_FROM: {
-        this._checkTopDataPropertyUse(object.property, object);
-        const filler = object.filler;
-        if (isLiteralDataRange(filler)) return E.dataAllValuesFrom(object.property, filler);
-        return E.dataAllValuesFrom(object.property, defineDataRange(filler));
+        const view = expressionWithType(object, T.DATA_ALL_VALUES_FROM);
+        this._checkTopDataPropertyUse(view.property, object);
+        const filler = view.filler;
+        if (isLiteralDataRange(filler)) return E.dataAllValuesFrom(view.property, filler);
+        return E.dataAllValuesFrom(view.property, defineDataRange(filler));
       }
 
       case T.DATA_HAS_VALUE:
         throw new Error('Internal error: data value restrictions should have been simplified.');
 
       case T.DATA_MIN_CARDINALITY: {
-        this._checkTopDataPropertyUse(object.property, object);
-        const filler = E.cardinalityFiller(object, true);
-        if (isLiteralDataRange(filler)) return E.dataMinCardinality(object.cardinality, object.property, filler);
-        return E.dataMinCardinality(object.cardinality, object.property, defineDataRange(filler));
+        const view = expressionWithType(object, T.DATA_MIN_CARDINALITY);
+        this._checkTopDataPropertyUse(view.property, object);
+        const filler = E.cardinalityFiller(view, true);
+        if (isLiteralDataRange(filler)) return E.dataMinCardinality(view.cardinality, view.property, filler);
+        return E.dataMinCardinality(view.cardinality, view.property, defineDataRange(filler));
       }
 
       case T.DATA_MAX_CARDINALITY: {
-        this._checkTopDataPropertyUse(object.property, object);
-        const filler = E.cardinalityFiller(object, true);
-        if (isLiteralDataRange(filler)) return E.dataMaxCardinality(object.cardinality, object.property, filler);
+        const view = expressionWithType(object, T.DATA_MAX_CARDINALITY);
+        this._checkTopDataPropertyUse(view.property, object);
+        const filler = E.cardinalityFiller(view, true);
+        if (isLiteralDataRange(filler)) return E.dataMaxCardinality(view.cardinality, view.property, filler);
         // ≤n.D  becomes  ≤n.¬T  with  T ⊑ ¬D.
         //
         // NOTE: this deliberately differs from HermiT, which defines T for
@@ -543,7 +574,7 @@ class OWLNormalization {
         // does) is both sound and equisatisfiable — interpret T as exactly ¬D.
         const complementDescription = EM.getDataRangeComplementNNF(filler);
         const definition = defineDataRange(complementDescription);
-        return E.dataMaxCardinality(object.cardinality, object.property, EM.getDataRangeComplementNNF(definition));
+        return E.dataMaxCardinality(view.cardinality, view.property, EM.getDataRangeComplementNNF(definition));
       }
 
       case T.DATA_EXACT_CARDINALITY:
@@ -558,7 +589,7 @@ class OWLNormalization {
   // DataRangeNormalizer
   // ===========================================================================
 
-  normalizeDataRange(node, newDataRangeInclusions) {
+  normalizeDataRange(node: DataRange, newDataRangeInclusions: DataRange[][]): DataRange {
     switch (E.exprType(node)) {
       case T.DATATYPE:
       case T.DATA_COMPLEMENT_OF:
@@ -566,9 +597,10 @@ class OWLNormalization {
       case T.DATATYPE_RESTRICTION:
         return node;
       case T.DATA_INTERSECTION_OF: {
+        const view = expressionWithType(node, T.DATA_INTERSECTION_OF);
         const r = this.getDefinitionForDataRange(node);
         if (!r.alreadyExists) {
-          for (const description of E.operandsOf(node)) {
+          for (const description of E.operandsOf(view)) {
             newDataRangeInclusions.push([this.negativeDataRange(r.definition), description]);
           }
         }
@@ -585,18 +617,18 @@ class OWLNormalization {
   // AxiomVisitor
   // ===========================================================================
 
-  _visitAxiom(axiom, state) {
+  _visitAxiom(axiom: InputAxiom, state: NormalizationState): void {
     const classInclusions = state.classInclusions;
     const dataRangeInclusions = state.dataRangeInclusions;
     const axioms = this.axioms;
 
     // SWRL rules have no axiomType in protege-js; detect them structurally.
-    if (Array.isArray(axiom.body) && Array.isArray(axiom.head)) {
+    if (isRule(axiom)) {
       this._visitSWRLRule(axiom, state);
       return;
     }
 
-    const type = axiom.axiomType || (axiom.getAxiomType && axiom.getAxiomType());
+    const type = axiomKindOf(axiom);
     switch (type) {
       // ---- semantics-less axioms ----
       case AT.DECLARATION:
@@ -605,36 +637,34 @@ class OWLNormalization {
       case AT.ANNOTATION_PROPERTY_DOMAIN:
       case AT.ANNOTATION_PROPERTY_RANGE:
       case 'ImportsDeclaration':
-        if (type === AT.DECLARATION && axiom.entity) {
-          const ent = axiom.entity;
-          const et = ent.entityType || (ent.getEntityType && ent.getEntityType());
-          if (et === E.EntityType.CLASS) axioms.classes.add(ent);
-          else if (et === E.EntityType.OBJECT_PROPERTY) axioms.objectProperties.add(ent);
-          else if (et === E.EntityType.DATA_PROPERTY) axioms.dataProperties.add(ent);
-          else if (et === E.EntityType.NAMED_INDIVIDUAL) axioms.namedIndividuals.add(ent);
-        }
+        if (type === AT.DECLARATION) this._noteEntity(axiomWithType(axiom, AT.DECLARATION).entity);
         return;
 
       // ---- class axioms ----
-      case AT.SUBCLASS_OF:
-        classInclusions.push([this.negative(axiom.subClass), this.positive(axiom.superClass)]);
+      case AT.SUBCLASS_OF: {
+        const view = axiomWithType(axiom, AT.SUBCLASS_OF);
+        classInclusions.push([this.negative(view.subClass), this.positive(view.superClass)]);
         return;
 
+      }
+
       case AT.EQUIVALENT_CLASSES: {
-        const ces = axiom.classExpressions;
+        const view = axiomWithType(axiom, AT.EQUIVALENT_CLASSES);
+        const ces = view.classExpressions;
         if (ces.length > 1) {
-          let last = ces[0];
+          let last = ces[0]!;
           for (let i = 1; i < ces.length; i++) {
-            classInclusions.push([this.negative(last), this.positive(ces[i])]);
-            last = ces[i];
+            classInclusions.push([this.negative(last), this.positive(ces[i]!)]);
+            last = ces[i]!;
           }
-          classInclusions.push([this.negative(last), this.positive(ces[0])]);
+          classInclusions.push([this.negative(last), this.positive(ces[0]!)]);
         }
         return;
       }
 
       case AT.DISJOINT_CLASSES: {
-        const ces = axiom.classExpressions;
+        const view = axiomWithType(axiom, AT.DISJOINT_CLASSES);
+        const ces = view.classExpressions;
         if (ces.length <= 1) {
           throw new Error(
             `Error: Parsed ${axiom}. A DisjointClasses axiom in OWL 2 DL must have `
@@ -643,16 +673,17 @@ class OWLNormalization {
         const descriptions = ces.map(d => EM.getComplementNNF(d));
         for (let i = 0; i < descriptions.length; i++) {
           for (let j = i + 1; j < descriptions.length; j++) {
-            classInclusions.push([descriptions[i], descriptions[j]]);
+            classInclusions.push([descriptions[i]!, descriptions[j]!]);
           }
         }
         return;
       }
 
       case AT.DISJOINT_UNION: {
+        const view = axiomWithType(axiom, AT.DISJOINT_UNION);
         // DisjointUnion(C CE1 … CEn)
-        const ces = axiom.classExpressions;
-        const cls = axiom.owlClass;
+        const ces = view.classExpressions;
+        const cls = view.owlClass;
         // 1. C ⊑ CE1 ⊔ … ⊔ CEn, i.e. {¬C, CE1, …, CEn}
         classInclusions.push([EM.getComplementNNF(cls), ...ces]);
         // 2. CEi ⊑ C, i.e. {¬CEi, C}
@@ -663,7 +694,7 @@ class OWLNormalization {
         const descriptions = ces.map(d => EM.getComplementNNF(d));
         for (let i = 0; i < descriptions.length; i++) {
           for (let j = i + 1; j < descriptions.length; j++) {
-            classInclusions.push([descriptions[i], descriptions[j]]);
+            classInclusions.push([descriptions[i]!, descriptions[j]!]);
           }
         }
         return;
@@ -671,8 +702,9 @@ class OWLNormalization {
 
       // ---- object property axioms ----
       case AT.SUB_OBJECT_PROPERTY_OF: {
-        const sub = axiom.subProperty;
-        const sup = axiom.superProperty;
+        const view = axiomWithType(axiom, AT.SUB_OBJECT_PROPERTY_OF);
+        const sub = view.subProperty;
+        const sup = view.superProperty;
         if (!E.isBottomObjectProperty(sub) && !E.isTopObjectProperty(sup)) {
           axioms.addObjectPropertyInclusion(sub, sup);
         }
@@ -684,13 +716,14 @@ class OWLNormalization {
       }
 
       case AT.SUB_PROPERTY_CHAIN_OF: {
-        const chain = axiom.propertyChain;
-        const sup = axiom.superProperty;
+        const view = axiomWithType(axiom, AT.SUB_PROPERTY_CHAIN_OF);
+        const chain = view.propertyChain;
+        const sup = view.superProperty;
         if (!chain.some(E.isBottomObjectProperty) && !E.isTopObjectProperty(sup)) {
           if (chain.length === 1) {
-            axioms.addObjectPropertyInclusion(chain[0], sup);
+            axioms.addObjectPropertyInclusion(chain[0]!, sup);
           } else if (chain.length === 2
-            && E.exprEquals(chain[0], sup) && E.exprEquals(chain[1], sup)) {
+            && E.exprEquals(chain[0]!, sup) && E.exprEquals(chain[1]!, sup)) {
             axioms.makeTransitive(sup);
           } else if (chain.length === 0) {
             throw new Error(
@@ -711,14 +744,15 @@ class OWLNormalization {
       }
 
       case AT.EQUIVALENT_OBJECT_PROPERTIES: {
-        const props = axiom.properties;
+        const view = axiomWithType(axiom, AT.EQUIVALENT_OBJECT_PROPERTIES);
+        const props = view.properties;
         if (props.length > 1) {
-          let last = props[0];
+          let last = props[0]!;
           for (let i = 1; i < props.length; i++) {
-            axioms.addObjectPropertyInclusion(last, props[i]);
-            last = props[i];
+            axioms.addObjectPropertyInclusion(last, props[i]!);
+            last = props[i]!;
           }
-          axioms.addObjectPropertyInclusion(last, props[0]);
+          axioms.addObjectPropertyInclusion(last, props[0]!);
         }
         for (const p of props) {
           axioms.objectPropertiesOccurringInOWLAxioms.add(E.namedPropertyOf(p));
@@ -728,7 +762,8 @@ class OWLNormalization {
       }
 
       case AT.DISJOINT_OBJECT_PROPERTIES: {
-        const props = axiom.properties.slice();
+        const view = axiomWithType(axiom, AT.DISJOINT_OBJECT_PROPERTIES);
+        const props = view.properties.slice();
         for (const p of props) {
           axioms.objectPropertiesOccurringInOWLAxioms.add(E.namedPropertyOf(p));
           axioms.objectProperties.add(E.namedPropertyOf(p));
@@ -738,10 +773,12 @@ class OWLNormalization {
       }
 
       case AT.INVERSE_OBJECT_PROPERTIES: {
+        const view = axiomWithType(axiom, AT.INVERSE_OBJECT_PROPERTIES);
         // protege-js names the fields property1/property2; OWL API uses
         // getFirstProperty()/getSecondProperty().
-        const first = axiom.firstProperty !== undefined ? axiom.firstProperty : axiom.property1;
-        const second = axiom.secondProperty !== undefined ? axiom.secondProperty : axiom.property2;
+        const first = view.firstProperty !== undefined ? view.firstProperty : view.property1;
+        const second = view.secondProperty !== undefined ? view.secondProperty : view.property2;
+        if (first === undefined || second === undefined) throw new TypeError('Inverse object properties require two properties');
         axioms.addObjectPropertyInclusion(first, E.inversePropertyOf(second));
         axioms.addObjectPropertyInclusion(second, E.inversePropertyOf(first));
         axioms.objectPropertiesOccurringInOWLAxioms.add(E.namedPropertyOf(first));
@@ -751,69 +788,97 @@ class OWLNormalization {
         return;
       }
 
-      case AT.OBJECT_PROPERTY_DOMAIN:
+      case AT.OBJECT_PROPERTY_DOMAIN: {
+        const view = axiomWithType(axiom, AT.OBJECT_PROPERTY_DOMAIN);
         // Domain(R, C) ≡ ⊤ ⊑ ∀R.¬C ⊔ C  →  {C, ∀R.⊥}
         classInclusions.push([
-          this.positive(axiom.domain),
-          E.objectAllValuesFrom(axiom.property, E.owlNothing())
+          this.positive(view.domain),
+          E.objectAllValuesFrom(view.property, E.owlNothing())
         ]);
-        axioms.objectPropertiesOccurringInOWLAxioms.add(E.namedPropertyOf(axiom.property));
-        axioms.objectProperties.add(E.namedPropertyOf(axiom.property));
+        axioms.objectPropertiesOccurringInOWLAxioms.add(E.namedPropertyOf(view.property));
+        axioms.objectProperties.add(E.namedPropertyOf(view.property));
         return;
 
-      case AT.OBJECT_PROPERTY_RANGE:
-        classInclusions.push([E.objectAllValuesFrom(axiom.property, this.positive(axiom.range))]);
-        axioms.objectPropertiesOccurringInOWLAxioms.add(E.namedPropertyOf(axiom.property));
-        axioms.objectProperties.add(E.namedPropertyOf(axiom.property));
+      }
+
+      case AT.OBJECT_PROPERTY_RANGE: {
+        const view = axiomWithType(axiom, AT.OBJECT_PROPERTY_RANGE);
+        classInclusions.push([E.objectAllValuesFrom(view.property, this.positive(view.range))]);
+        axioms.objectPropertiesOccurringInOWLAxioms.add(E.namedPropertyOf(view.property));
+        axioms.objectProperties.add(E.namedPropertyOf(view.property));
         return;
 
-      case AT.FUNCTIONAL_OBJECT_PROPERTY:
-        classInclusions.push([E.objectMaxCardinality(1, axiom.property)]);
-        axioms.objectPropertiesOccurringInOWLAxioms.add(E.namedPropertyOf(axiom.property));
-        axioms.objectProperties.add(E.namedPropertyOf(axiom.property));
+      }
+
+      case AT.FUNCTIONAL_OBJECT_PROPERTY: {
+        const view = axiomWithType(axiom, AT.FUNCTIONAL_OBJECT_PROPERTY);
+        classInclusions.push([E.objectMaxCardinality(1, view.property)]);
+        axioms.objectPropertiesOccurringInOWLAxioms.add(E.namedPropertyOf(view.property));
+        axioms.objectProperties.add(E.namedPropertyOf(view.property));
         return;
 
-      case AT.INVERSE_FUNCTIONAL_OBJECT_PROPERTY:
-        classInclusions.push([E.objectMaxCardinality(1, E.inversePropertyOf(axiom.property))]);
-        axioms.objectPropertiesOccurringInOWLAxioms.add(E.namedPropertyOf(axiom.property));
-        axioms.objectProperties.add(E.namedPropertyOf(axiom.property));
+      }
+
+      case AT.INVERSE_FUNCTIONAL_OBJECT_PROPERTY: {
+        const view = axiomWithType(axiom, AT.INVERSE_FUNCTIONAL_OBJECT_PROPERTY);
+        classInclusions.push([E.objectMaxCardinality(1, E.inversePropertyOf(view.property))]);
+        axioms.objectPropertiesOccurringInOWLAxioms.add(E.namedPropertyOf(view.property));
+        axioms.objectProperties.add(E.namedPropertyOf(view.property));
         return;
 
-      case AT.REFLEXIVE_OBJECT_PROPERTY:
-        axioms.makeReflexive(axiom.property);
-        axioms.objectPropertiesOccurringInOWLAxioms.add(E.namedPropertyOf(axiom.property));
-        axioms.objectProperties.add(E.namedPropertyOf(axiom.property));
+      }
+
+      case AT.REFLEXIVE_OBJECT_PROPERTY: {
+        const view = axiomWithType(axiom, AT.REFLEXIVE_OBJECT_PROPERTY);
+        axioms.makeReflexive(view.property);
+        axioms.objectPropertiesOccurringInOWLAxioms.add(E.namedPropertyOf(view.property));
+        axioms.objectProperties.add(E.namedPropertyOf(view.property));
         return;
 
-      case AT.IRREFLEXIVE_OBJECT_PROPERTY:
-        axioms.makeIrreflexive(axiom.property);
-        axioms.objectPropertiesOccurringInOWLAxioms.add(E.namedPropertyOf(axiom.property));
-        axioms.objectProperties.add(E.namedPropertyOf(axiom.property));
+      }
+
+      case AT.IRREFLEXIVE_OBJECT_PROPERTY: {
+        const view = axiomWithType(axiom, AT.IRREFLEXIVE_OBJECT_PROPERTY);
+        axioms.makeIrreflexive(view.property);
+        axioms.objectPropertiesOccurringInOWLAxioms.add(E.namedPropertyOf(view.property));
+        axioms.objectProperties.add(E.namedPropertyOf(view.property));
         return;
 
-      case AT.SYMMETRIC_OBJECT_PROPERTY:
-        axioms.addObjectPropertyInclusion(axiom.property, E.inversePropertyOf(axiom.property));
-        axioms.objectPropertiesOccurringInOWLAxioms.add(E.namedPropertyOf(axiom.property));
-        axioms.objectProperties.add(E.namedPropertyOf(axiom.property));
+      }
+
+      case AT.SYMMETRIC_OBJECT_PROPERTY: {
+        const view = axiomWithType(axiom, AT.SYMMETRIC_OBJECT_PROPERTY);
+        axioms.addObjectPropertyInclusion(view.property, E.inversePropertyOf(view.property));
+        axioms.objectPropertiesOccurringInOWLAxioms.add(E.namedPropertyOf(view.property));
+        axioms.objectProperties.add(E.namedPropertyOf(view.property));
         return;
 
-      case AT.ASYMMETRIC_OBJECT_PROPERTY:
-        axioms.makeAsymmetric(axiom.property);
-        axioms.objectPropertiesOccurringInOWLAxioms.add(E.namedPropertyOf(axiom.property));
-        axioms.objectProperties.add(E.namedPropertyOf(axiom.property));
+      }
+
+      case AT.ASYMMETRIC_OBJECT_PROPERTY: {
+        const view = axiomWithType(axiom, AT.ASYMMETRIC_OBJECT_PROPERTY);
+        axioms.makeAsymmetric(view.property);
+        axioms.objectPropertiesOccurringInOWLAxioms.add(E.namedPropertyOf(view.property));
+        axioms.objectProperties.add(E.namedPropertyOf(view.property));
         return;
 
-      case AT.TRANSITIVE_OBJECT_PROPERTY:
-        axioms.makeTransitive(axiom.property);
-        axioms.objectPropertiesOccurringInOWLAxioms.add(E.namedPropertyOf(axiom.property));
-        axioms.objectProperties.add(E.namedPropertyOf(axiom.property));
+      }
+
+      case AT.TRANSITIVE_OBJECT_PROPERTY: {
+        const view = axiomWithType(axiom, AT.TRANSITIVE_OBJECT_PROPERTY);
+        axioms.makeTransitive(view.property);
+        axioms.objectPropertiesOccurringInOWLAxioms.add(E.namedPropertyOf(view.property));
+        axioms.objectProperties.add(E.namedPropertyOf(view.property));
         return;
 
       // ---- data property axioms ----
+      }
+
       case AT.SUB_DATA_PROPERTY_OF: {
-        const sub = axiom.subProperty;
+        const view = axiomWithType(axiom, AT.SUB_DATA_PROPERTY_OF);
+        const sub = view.subProperty;
         this._checkTopDataPropertyUse(sub, axiom);
-        const sup = axiom.superProperty;
+        const sup = view.superProperty;
         if (!E.isBottomDataProperty(sub) && !E.isTopDataProperty(sup)) {
           axioms.addDataPropertyInclusion(sub, sup);
         }
@@ -823,22 +888,24 @@ class OWLNormalization {
       }
 
       case AT.EQUIVALENT_DATA_PROPERTIES: {
-        const props = axiom.properties;
+        const view = axiomWithType(axiom, AT.EQUIVALENT_DATA_PROPERTIES);
+        const props = view.properties;
         for (const p of props) this._checkTopDataPropertyUse(p, axiom);
         if (props.length > 1) {
-          let last = props[0];
+          let last = props[0]!;
           for (let i = 1; i < props.length; i++) {
-            axioms.addDataPropertyInclusion(last, props[i]);
-            last = props[i];
+            axioms.addDataPropertyInclusion(last, props[i]!);
+            last = props[i]!;
           }
-          axioms.addDataPropertyInclusion(last, props[0]);
+          axioms.addDataPropertyInclusion(last, props[0]!);
         }
         for (const p of props) axioms.dataProperties.add(p);
         return;
       }
 
       case AT.DISJOINT_DATA_PROPERTIES: {
-        const props = axiom.properties.slice();
+        const view = axiomWithType(axiom, AT.DISJOINT_DATA_PROPERTIES);
+        const props = view.properties.slice();
         for (const p of props) this._checkTopDataPropertyUse(p, axiom);
         axioms.disjointDataProperties.push(props);
         for (const p of props) axioms.dataProperties.add(p);
@@ -846,10 +913,11 @@ class OWLNormalization {
       }
 
       case AT.DATA_PROPERTY_DOMAIN: {
-        const dp = axiom.property;
+        const view = axiomWithType(axiom, AT.DATA_PROPERTY_DOMAIN);
+        const dp = view.property;
         this._checkTopDataPropertyUse(dp, axiom);
         classInclusions.push([
-          this.positive(axiom.domain),
+          this.positive(view.domain),
           E.dataAllValuesFrom(dp, E.dataComplementOf(E.topDatatype()))
         ]);
         axioms.dataProperties.add(dp);
@@ -857,15 +925,17 @@ class OWLNormalization {
       }
 
       case AT.DATA_PROPERTY_RANGE: {
-        const dp = axiom.property;
+        const view = axiomWithType(axiom, AT.DATA_PROPERTY_RANGE);
+        const dp = view.property;
         this._checkTopDataPropertyUse(dp, axiom);
-        classInclusions.push([E.dataAllValuesFrom(dp, this.positiveDataRange(axiom.range))]);
+        classInclusions.push([E.dataAllValuesFrom(dp, this.positiveDataRange(view.range))]);
         axioms.dataProperties.add(dp);
         return;
       }
 
       case AT.FUNCTIONAL_DATA_PROPERTY: {
-        const dp = axiom.property;
+        const view = axiomWithType(axiom, AT.FUNCTIONAL_DATA_PROPERTY);
+        const dp = view.property;
         this._checkTopDataPropertyUse(dp, axiom);
         classInclusions.push([E.dataMaxCardinality(1, dp)]);
         axioms.dataProperties.add(dp);
@@ -873,40 +943,47 @@ class OWLNormalization {
       }
 
       // ---- assertions ----
-      case AT.SAME_INDIVIDUAL:
-        if (containsAnonymousIndividuals(axiom.individuals)) {
+      case AT.SAME_INDIVIDUAL: {
+        const view = axiomWithType(axiom, AT.SAME_INDIVIDUAL);
+        if (containsAnonymousIndividuals(view.individuals)) {
           throw new Error(`The axiom ${axiom} contains anonymous individuals, which is not allowed in OWL 2.`);
         }
-        for (const ind of axiom.individuals) axioms.namedIndividuals.add(ind);
-        axioms.facts.push(E.sameIndividual(axiom.individuals));
+        for (const ind of view.individuals) axioms.namedIndividuals.add(ind);
+        axioms.facts.push(E.sameIndividual(view.individuals));
         return;
 
-      case AT.DIFFERENT_INDIVIDUALS:
-        if (containsAnonymousIndividuals(axiom.individuals)) {
+      }
+
+      case AT.DIFFERENT_INDIVIDUALS: {
+        const view = axiomWithType(axiom, AT.DIFFERENT_INDIVIDUALS);
+        if (containsAnonymousIndividuals(view.individuals)) {
           throw new Error(`The axiom ${axiom} contains anonymous individuals, which is not allowed in OWL 2.`);
         }
-        for (const ind of axiom.individuals) axioms.namedIndividuals.add(ind);
-        axioms.facts.push(E.differentIndividuals(axiom.individuals));
+        for (const ind of view.individuals) axioms.namedIndividuals.add(ind);
+        axioms.facts.push(E.differentIndividuals(view.individuals));
         return;
+
+      }
 
       case AT.CLASS_ASSERTION: {
-        const ce = axiom.classExpression;
+        const view = axiomWithType(axiom, AT.CLASS_ASSERTION);
+        const ce = view.classExpression;
         // DataHasValue(a) as a class assertion is just a data property assertion.
-        if (E.exprType(ce) === T.DATA_HAS_VALUE) {
+        if (hasExpressionType(ce, T.DATA_HAS_VALUE)) {
           axioms.dataProperties.add(ce.property);
-          axioms.namedIndividuals.add(axiom.individual);
+          axioms.namedIndividuals.add(view.individual);
           axioms.facts.push(E.dataPropertyAssertion(
-            ce.property, axiom.individual, E.literal(ce.value !== undefined ? ce.value : ce.filler)));
+            ce.property, view.individual, E.literal(ce.value !== undefined ? ce.value : ce.filler)));
           return;
         }
         // ∃dp.{v}(a) likewise.
-        if (E.exprType(ce) === T.DATA_SOME_VALUES_FROM) {
+        if (hasExpressionType(ce, T.DATA_SOME_VALUES_FROM)) {
           const filler = ce.filler;
-          if (E.exprType(filler) === T.DATA_ONE_OF && E.operandsOf(filler).length === 1) {
+          if (hasExpressionType(filler, T.DATA_ONE_OF) && E.operandsOf(filler).length === 1) {
             axioms.dataProperties.add(ce.property);
-            axioms.namedIndividuals.add(axiom.individual);
+            axioms.namedIndividuals.add(view.individual);
             axioms.facts.push(E.dataPropertyAssertion(
-              ce.property, axiom.individual, E.literal(E.operandsOf(filler)[0])));
+              ce.property, view.individual, E.literal(E.operandsOf(filler)[0]!)));
             return;
           }
         }
@@ -916,65 +993,75 @@ class OWLNormalization {
           if (!r.alreadyExists) classInclusions.push(r.definingInclusion);
           classExpression = r.definition;
         }
-        axioms.namedIndividuals.add(axiom.individual);
-        axioms.facts.push(E.classAssertion(classExpression, axiom.individual));
+        axioms.namedIndividuals.add(view.individual);
+        axioms.facts.push(E.classAssertion(classExpression, view.individual));
         return;
       }
 
-      case AT.OBJECT_PROPERTY_ASSERTION:
-        axioms.facts.push(E.objectPropertyAssertion(axiom.property, axiom.subject, axiom.object));
-        axioms.objectPropertiesOccurringInOWLAxioms.add(E.namedPropertyOf(axiom.property));
-        axioms.objectProperties.add(E.namedPropertyOf(axiom.property));
-        axioms.namedIndividuals.add(axiom.subject);
-        axioms.namedIndividuals.add(axiom.object);
+      case AT.OBJECT_PROPERTY_ASSERTION: {
+        const view = axiomWithType(axiom, AT.OBJECT_PROPERTY_ASSERTION);
+        axioms.facts.push(E.objectPropertyAssertion(view.property, view.subject, view.object));
+        axioms.objectPropertiesOccurringInOWLAxioms.add(E.namedPropertyOf(view.property));
+        axioms.objectProperties.add(E.namedPropertyOf(view.property));
+        axioms.namedIndividuals.add(view.subject);
+        axioms.namedIndividuals.add(view.object);
         return;
 
-      case AT.NEGATIVE_OBJECT_PROPERTY_ASSERTION:
-        if (isAnonymousIndividual(axiom.subject) || isAnonymousIndividual(axiom.object)) {
+      }
+
+      case AT.NEGATIVE_OBJECT_PROPERTY_ASSERTION: {
+        const view = axiomWithType(axiom, AT.NEGATIVE_OBJECT_PROPERTY_ASSERTION);
+        if (isAnonymousIndividual(view.subject) || isAnonymousIndividual(view.object)) {
           throw new Error(`The axiom ${axiom} contains anonymous individuals, which is not allowed in OWL 2 DL.`);
         }
-        axioms.facts.push(E.negativeObjectPropertyAssertion(axiom.property, axiom.subject, axiom.object));
-        axioms.objectPropertiesOccurringInOWLAxioms.add(E.namedPropertyOf(axiom.property));
-        axioms.objectProperties.add(E.namedPropertyOf(axiom.property));
-        axioms.namedIndividuals.add(axiom.subject);
-        axioms.namedIndividuals.add(axiom.object);
+        axioms.facts.push(E.negativeObjectPropertyAssertion(view.property, view.subject, view.object));
+        axioms.objectPropertiesOccurringInOWLAxioms.add(E.namedPropertyOf(view.property));
+        axioms.objectProperties.add(E.namedPropertyOf(view.property));
+        axioms.namedIndividuals.add(view.subject);
+        axioms.namedIndividuals.add(view.object);
         return;
 
+      }
+
       case AT.DATA_PROPERTY_ASSERTION: {
-        this._checkTopDataPropertyUse(axiom.property, axiom);
-        const lit = E.literal(E.assertionLiteral(axiom));
-        axioms.dataProperties.add(axiom.property);
-        axioms.namedIndividuals.add(axiom.subject);
-        axioms.facts.push(E.dataPropertyAssertion(axiom.property, axiom.subject, lit));
+        const view = axiomWithType(axiom, AT.DATA_PROPERTY_ASSERTION);
+        this._checkTopDataPropertyUse(view.property, axiom);
+        const lit = E.literal(E.assertionLiteral(view));
+        axioms.dataProperties.add(view.property);
+        axioms.namedIndividuals.add(view.subject);
+        axioms.facts.push(E.dataPropertyAssertion(view.property, view.subject, lit));
         return;
       }
 
       case AT.NEGATIVE_DATA_PROPERTY_ASSERTION: {
-        this._checkTopDataPropertyUse(axiom.property, axiom);
-        if (isAnonymousIndividual(axiom.subject)) {
+        const view = axiomWithType(axiom, AT.NEGATIVE_DATA_PROPERTY_ASSERTION);
+        this._checkTopDataPropertyUse(view.property, axiom);
+        if (isAnonymousIndividual(view.subject)) {
           throw new Error(`The axiom ${axiom} contains anonymous individuals, which is not allowed in OWL 2 DL.`);
         }
-        const lit = E.literal(E.assertionLiteral(axiom));
-        axioms.dataProperties.add(axiom.property);
-        axioms.namedIndividuals.add(axiom.subject);
-        axioms.facts.push(E.negativeDataPropertyAssertion(axiom.property, axiom.subject, lit));
+        const lit = E.literal(E.assertionLiteral(view));
+        axioms.dataProperties.add(view.property);
+        axioms.namedIndividuals.add(view.subject);
+        axioms.facts.push(E.negativeDataPropertyAssertion(view.property, view.subject, lit));
         return;
       }
 
       // ---- datatype definitions ----
       case AT.DATATYPE_DEFINITION: {
-        const dtIri = E.iriString(axiom.datatype.iri || axiom.datatype.getIRI());
+        const view = axiomWithType(axiom, AT.DATATYPE_DEFINITION);
+        const dtIri = E.iriString(view.datatype.iri || view.datatype.getIRI());
         axioms.definedDatatypesIRIs.add(dtIri);
-        dataRangeInclusions.push([this.negativeDataRange(axiom.datatype), this.positiveDataRange(axiom.dataRange)]);
-        dataRangeInclusions.push([this.negativeDataRange(axiom.dataRange), this.positiveDataRange(axiom.datatype)]);
+        dataRangeInclusions.push([this.negativeDataRange(view.datatype), this.positiveDataRange(view.dataRange)]);
+        dataRangeInclusions.push([this.negativeDataRange(view.dataRange), this.positiveDataRange(view.datatype)]);
         return;
       }
 
       // ---- keys ----
       case AT.HAS_KEY: {
-        const objectProps = [];
-        const dataProps = [];
-        for (const p of axiom.propertyExpressions) {
+        const view = axiomWithType(axiom, AT.HAS_KEY);
+        const objectProps: ObjectPropertyExpression[] = [];
+        const dataProps: OWLDataProperty[] = [];
+        for (const p of view.propertyExpressions) {
           if (E.isDataProperty(p)) {
             this._checkTopDataPropertyUse(p, axiom);
             dataProps.push(p);
@@ -985,7 +1072,7 @@ class OWLNormalization {
             axioms.objectProperties.add(E.namedPropertyOf(p));
           }
         }
-        let description = this.positive(axiom.classExpression);
+        let description = this.positive(view.classExpression);
         if (!isSimple(description)) {
           const r = this.getDefinitionFor(description);
           if (!r.alreadyExists) classInclusions.push(r.definingInclusion);
@@ -1000,7 +1087,7 @@ class OWLNormalization {
     }
   }
 
-  _visitSWRLRule(rule, state) {
+  _visitSWRLRule(rule: SWRLRule, state: NormalizationState): void {
     for (const atom of [...rule.body, ...rule.head]) {
       if (atom && atom.type === 'DataPropertyAtom') {
         this._checkTopDataPropertyUse(atom.property, rule);
@@ -1015,7 +1102,7 @@ class OWLNormalization {
     }
   }
 
-  _checkTopDataPropertyUse(dataPropertyExpression, axiom) {
+  _checkTopDataPropertyUse(dataPropertyExpression: OWLDataProperty, axiom: InputAxiom | ClassExpression): void {
     if (E.isTopDataProperty(dataPropertyExpression)) {
       throw new Error(
         'Error: In OWL 2 DL, owl:topDataProperty is only allowed to occur in the '
@@ -1035,13 +1122,14 @@ class OWLNormalization {
  * @param {boolean} [includeDeclarations] when true, Declaration axioms are kept
  *        (they have no semantics but are used to complete the signature).
  */
-function logicalAxiomsOf(ontology, includeDeclarations = false) {
-  const keep = (a) => {
-    const t = a.axiomType || (a.getAxiomType && a.getAxiomType());
+export function logicalAxiomsOf(ontology: OntologyInput, includeDeclarations = false): Iterable<InputAxiom> {
+  const keep = (a: InputAxiom) => {
+    if (isRule(a)) return true;
+    const t = axiomKindOf(a);
     if (includeDeclarations && t === E.AxiomType.DECLARATION) return true;
-    return !E.NON_LOGICAL_AXIOM_TYPES.has(t);
+    return t === undefined || !NON_LOGICAL_TYPES.has(t);
   };
-  if (Array.isArray(ontology)) return ontology.filter(keep);
+  if (isAxiomArray(ontology)) return ontology.filter(keep);
   if (!includeDeclarations && typeof ontology.getLogicalAxioms === 'function') {
     return ontology.getLogicalAxioms();
   }
@@ -1052,25 +1140,23 @@ function logicalAxiomsOf(ontology, includeDeclarations = false) {
   return (Array.isArray(all) ? all : [...all]).filter(keep);
 }
 
-function _signature(ontology, method) {
-  if (Array.isArray(ontology)) return [];
-  if (typeof ontology[method] !== 'function') return [];
-  return ontology[method]() || [];
+function _signature(ontology: OntologyInput, method: 'getClassesInSignature'): Iterable<OWLClass>;
+function _signature(ontology: OntologyInput, method: 'getObjectPropertiesInSignature'): Iterable<ObjectPropertyReference>;
+function _signature(ontology: OntologyInput, method: 'getDataPropertiesInSignature'): Iterable<OWLDataProperty>;
+function _signature(ontology: OntologyInput, method: 'getIndividualsInSignature'): Iterable<Individual>;
+function _signature(ontology: OntologyInput, method: keyof Pick<OntologyDocument, 'getClassesInSignature' | 'getObjectPropertiesInSignature' | 'getDataPropertiesInSignature' | 'getIndividualsInSignature'>): Iterable<OWLClass | ObjectPropertyReference | OWLDataProperty | Individual> {
+  if (isAxiomArray(ontology)) return [];
+  return ontology[method]?.() || [];
 }
 
 /** The ontology IRI as a string, or null for an anonymous ontology. */
-function ontologyIRIOf(ontology) {
-  if (!ontology || Array.isArray(ontology)) return null;
+export function ontologyIRIOf(ontology: OntologyInput | null): string | null {
+  if (!ontology || isAxiomArray(ontology)) return null;
   const id = typeof ontology.getOntologyID === 'function' ? ontology.getOntologyID() : ontology.id;
   if (!id) return null;
-  const iri = id.ontologyIRI !== undefined ? id.ontologyIRI : id;
+  const iri = typeof id === 'object' && 'ontologyIRI' in id && id.ontologyIRI !== undefined ? id.ontologyIRI : id;
+  if (iri === null) return null;
+  if (typeof iri === 'object' && !('_iri' in iri) && !('getIRI' in iri)) return null;
   return E.iriString(iri);
 }
 
-module.exports = {
-  OWLNormalization,
-  isSimple, isNominal, isNegatedOneNominal,
-  isAtomicDataRange, isNegatedAtomicDataRange, isLiteralDataRange,
-  isPositivePolarity, isAnonymousIndividual, containsAnonymousIndividuals,
-  logicalAxiomsOf, ontologyIRIOf
-};

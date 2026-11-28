@@ -30,7 +30,7 @@
 const E = require('../../lib/owl/OWLExpressions.mjs');
 
 const { OWLAxioms } = require('../../lib/structural/OWLAxioms.mjs');
-const { OWLNormalization, ontologyIRIOf } = require('./OWLNormalization');
+const { OWLNormalization, ontologyIRIOf } = require('../../lib/structural/OWLNormalization.mjs');
 const { BuiltInPropertyManager } = require('../../lib/structural/BuiltInPropertyManager.mjs');
 const { ObjectPropertyInclusionManager } = require('./ObjectPropertyInclusionManager');
 const { OWLAxiomsExpressivity } = require('../../lib/structural/OWLAxiomsExpressivity.mjs');

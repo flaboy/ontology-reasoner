@@ -144,6 +144,14 @@
     "./src/structural/RuleNormalizer.js": {
       "types": "./lib/structural/RuleNormalizer.d.mts",
       "default": "./lib/structural/RuleNormalizer.mjs"
+    },
+    "./src/structural/OWLNormalization": {
+      "types": "./lib/structural/OWLNormalization.d.mts",
+      "default": "./lib/structural/OWLNormalization.mjs"
+    },
+    "./src/structural/OWLNormalization.js": {
+      "types": "./lib/structural/OWLNormalization.d.mts",
+      "default": "./lib/structural/OWLNormalization.mjs"
     }
   },
   "scripts": {

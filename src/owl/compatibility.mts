@@ -1,3 +1,4 @@
+import type {LiteralInput} from './OWLExpressions.mjs';
 /** Boundary readers for local OWL models and external parser objects. */
 import {ClassExpressionType as T, EntityType, OWLLiteral, IRI_THING, IRI_NOTHING,
   IRI_RDFS_LITERAL, IRI_TOP_OBJECT_PROPERTY, IRI_BOTTOM_OBJECT_PROPERTY,
@@ -192,6 +193,7 @@ export function exprEquals(a: unknown, b: unknown): boolean {
   return structuralKey(a) === structuralKey(b);
 }
 export function assertionLiteral(value: Axiom<'DataPropertyAssertion' | 'NegativeDataPropertyAssertion'>): OWLLiteral;
+export function assertionLiteral(value: {readonly literal: LiteralInput; readonly object?: LiteralInput} | {readonly object: LiteralInput; readonly literal?: LiteralInput}): LiteralInput;
 export function assertionLiteral(value: unknown): unknown;
 export function assertionLiteral(value: unknown): unknown {
   const literal = read(value, 'literal'); return literal !== undefined ? literal : read(value, 'object');

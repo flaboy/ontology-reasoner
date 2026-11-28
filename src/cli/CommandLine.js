@@ -56,7 +56,7 @@ const {
 } = require('../Configuration');
 const { Reasoner, REASONER_NAME, REASONER_VERSION } = require('../reasoner/Reasoner');
 const { EntailmentChecker } = require('../reasoner/EntailmentChecker');
-const { logicalAxiomsOf } = require('../structural/OWLNormalization');
+const { logicalAxiomsOf } = require('../../lib/structural/OWLNormalization.mjs');
 const { Timer } = require('../monitor/Timer');
 const { StringWriter, StreamWriter, openWriter } = require('./Writer');
 const {

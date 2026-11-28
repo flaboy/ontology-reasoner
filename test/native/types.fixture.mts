@@ -110,3 +110,12 @@ const ruleVariable = new TypedSWRLVariable('x');
  typedClassAtom(owlClass, {name: 'x', toString: () => '?x'});
 // @ts-expect-error negative type oracle: datatype definitions cannot register datatype objects as classes
  normalized.classes.add(OWL.datatype(OWL.XSD_NS + 'integer'));
+
+import {OWLNormalization as TypedNormalization} from '../../lib/structural/OWLNormalization.mjs';
+const typedNormalization = new TypedNormalization(normalized);
+// @ts-expect-error negative type oracle: datatype ranges cannot be class definitions
+ typedNormalization.getClassFor(OWL.datatype(OWL.XSD_NS + 'integer'));
+// @ts-expect-error negative type oracle: malformed subclass fields are rejected
+ typedNormalization.processAxioms([{axiomType: 'SubClassOf', subClass: OWL.literal(1), superClass: owlClass}]);
+// @ts-expect-error negative type oracle: class and data worklists cannot be swapped
+ typedNormalization.normalizeInclusions([[OWL.datatype(OWL.XSD_NS + 'integer')]], []);
