@@ -26,9 +26,9 @@ const assert = require('node:assert/strict');
 const { Reasoner, Configuration } = require('../src/index');
 const E = require('../lib/owl/OWLExpressions.mjs');
 const P = require('../lib/model/DLPredicate.mjs');
-const { QuasiOrderClassification } = require('../src/hierarchy/QuasiOrderClassification');
+const { QuasiOrderClassification } = require('../lib/hierarchy/QuasiOrderClassification.mjs');
 const { QuasiOrderClassificationForRoles } =
-  require('../src/hierarchy/QuasiOrderClassificationForRoles');
+  require('../lib/hierarchy/QuasiOrderClassificationForRoles.mjs');
 const { EX, ontology, declaration } = require('./helpers');
 
 const AT = E.AxiomType;

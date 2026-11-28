@@ -200,6 +200,30 @@
     "./src/hierarchy/HierarchySearch.js": {
       "types": "./lib/hierarchy/HierarchySearch.d.mts",
       "default": "./lib/hierarchy/HierarchySearch.mjs"
+    },
+    "./src/hierarchy/DeterministicClassification": {
+      "types": "./lib/hierarchy/DeterministicClassification.d.mts",
+      "default": "./lib/hierarchy/DeterministicClassification.mjs"
+    },
+    "./src/hierarchy/DeterministicClassification.js": {
+      "types": "./lib/hierarchy/DeterministicClassification.d.mts",
+      "default": "./lib/hierarchy/DeterministicClassification.mjs"
+    },
+    "./src/hierarchy/QuasiOrderClassification": {
+      "types": "./lib/hierarchy/QuasiOrderClassification.d.mts",
+      "default": "./lib/hierarchy/QuasiOrderClassification.mjs"
+    },
+    "./src/hierarchy/QuasiOrderClassification.js": {
+      "types": "./lib/hierarchy/QuasiOrderClassification.d.mts",
+      "default": "./lib/hierarchy/QuasiOrderClassification.mjs"
+    },
+    "./src/hierarchy/QuasiOrderClassificationForRoles": {
+      "types": "./lib/hierarchy/QuasiOrderClassificationForRoles.d.mts",
+      "default": "./lib/hierarchy/QuasiOrderClassificationForRoles.mjs"
+    },
+    "./src/hierarchy/QuasiOrderClassificationForRoles.js": {
+      "types": "./lib/hierarchy/QuasiOrderClassificationForRoles.d.mts",
+      "default": "./lib/hierarchy/QuasiOrderClassificationForRoles.mjs"
     }
   },
   "scripts": {

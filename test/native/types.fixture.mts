@@ -196,3 +196,30 @@ findPosition({doesSubsume:(_parent:string,_child:string) => true}, 1, typedHiera
 hierarchySearch<number>({getSuccessorElements:() => ['invalid'],getPredecessorElements:() => [],trueOf:() => true}, [1], null);
 // @ts-expect-error negative type oracle: sorted hierarchy sets retain their comparator element type
 new SortedSet<number>((a,b) => a-b).add('invalid');
+import {DeterministicClassification, GraphNode as ClassificationGraphNode} from '../../lib/hierarchy/DeterministicClassification.mjs';
+import type {ClassificationNode, ClassificationBinaryEntry, DeterministicClassificationTableau} from '../../lib/hierarchy/DeterministicClassification.mjs';
+import {QuasiOrderClassification} from '../../lib/hierarchy/QuasiOrderClassification.mjs';
+import {QuasiOrderClassificationForRoles} from '../../lib/hierarchy/QuasiOrderClassificationForRoles.mjs';
+import type {QuasiOrderClassificationTableau} from '../../lib/hierarchy/QuasiOrderClassification.mjs';
+declare const classificationTableau: DeterministicClassificationTableau;
+declare const quasiTableau: QuasiOrderClassificationTableau;
+declare const modelClassificationNode: ClassificationNode;
+// @ts-expect-error negative type oracle: raw classification graphs preserve one element type
+new ClassificationGraphNode<number>(1,new Set(['invalid']));
+// @ts-expect-error negative type oracle: deterministic classification takes concepts rather than role predicates
+new DeterministicClassification(classificationTableau,null,internAtomicRole('urn:type:r'),internAtomicConcept('urn:type:bottom'),new Set());
+// @ts-expect-error negative type oracle: satisfiability inputs contain model atoms rather than OWL axioms
+classificationTableau.isSatisfiable({loadPermanentABox:true,perTestPositiveFactsNoDependency:[OWL.subclassOf(OWL.owlClass('urn:a'),OWL.owlClass('urn:b'))],reasoningTaskDescription:'type oracle'});
+// @ts-expect-error negative type oracle: classification mappings use model individuals rather than OWL named individuals
+classificationTableau.isSatisfiable({loadPermanentABox:true,perTestPositiveFactsNoDependency:[],nodesForIndividuals:new Map([[OWL.namedIndividual('urn:a'),modelClassificationNode]]),reasoningTaskDescription:'type oracle'});
+// @ts-expect-error negative type oracle: binary classification tuples contain model nodes rather than model constants
+const invalidClassificationEntry:ClassificationBinaryEntry={tuple:[internAtomicConcept('urn:a'),createConstant('value',null)]};
+void invalidClassificationEntry;
+const typedQuasi = new QuasiOrderClassification(quasiTableau,null,internAtomicConcept('urn:top'),internAtomicConcept('urn:bottom'),new Set());
+// @ts-expect-error negative type oracle: known subsumption graphs relate concepts rather than role predicates
+typedQuasi.addKnownSubsumption(internAtomicConcept('urn:a'),internAtomicRole('urn:r'));
+// @ts-expect-error negative type oracle: role proxy maps must map roles to concepts in the declared direction
+new QuasiOrderClassificationForRoles(quasiTableau,null,internAtomicConcept('urn:top'),internAtomicConcept('urn:bottom'),new Set(),true,new Map([[internAtomicConcept('urn:a'),internAtomicRole('urn:r')]]),new Map());
+// @ts-expect-error negative type oracle: model nodes expose canonical dependency and lifecycle capabilities
+const incompleteClassificationNode:ClassificationNode={getCanonicalNode:() => modelClassificationNode};
+void incompleteClassificationNode;

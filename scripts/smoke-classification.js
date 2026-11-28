@@ -23,10 +23,10 @@ const { createBlockingStrategy } = require('../src/tableau/BlockingStrategy');
 const { Graph } = require('../lib/graph/Graph.mjs');
 const { Hierarchy, HierarchyNode } = require('../lib/hierarchy/Hierarchy.mjs');
 const { findPosition } = require('../lib/hierarchy/HierarchySearch.mjs');
-const { DeterministicClassification } = require('../src/hierarchy/DeterministicClassification');
-const { QuasiOrderClassification } = require('../src/hierarchy/QuasiOrderClassification');
+const { DeterministicClassification } = require('../lib/hierarchy/DeterministicClassification.mjs');
+const { QuasiOrderClassification } = require('../lib/hierarchy/QuasiOrderClassification.mjs');
 const { QuasiOrderClassificationForRoles } =
-  require('../src/hierarchy/QuasiOrderClassificationForRoles');
+  require('../lib/hierarchy/QuasiOrderClassificationForRoles.mjs');
 
 // ---------------------------------------------------------------------------
 // helpers

@@ -1,61 +1,65 @@
-'use strict';
-/**
- * Classification for non-deterministic (non-Horn) tableaux.
- *
- * Port of `org.semanticweb.HermiT.hierarchy.QuasiOrderClassification`.
- *
- * When the ontology is not Horn there is no single model to read subsumption
- * off, so each pair has to be tested by a tableau run:
- * `C ⊑ D` iff `C(fresh) ∧ ¬D(fresh)` is unsatisfiable. Doing that for all
- * O(n²) pairs is far too slow, so HermiT maintains two graphs:
- *
- *   - `knownSubsumptions`    — pairs already proven (edges point UPWARD);
- *   - `possibleSubsumptions` — pairs not yet ruled out.
- *
- * A model built for one concept yields information about MANY pairs at once:
- * every concept asserted on an unblocked node is a *possible* subsumer of every
- * concept asserted on that node, and every concept asserted on the root node
- * under an empty dependency set is a *known* subsumer. The "leaf node strategy"
- * walks the hierarchy bottom-up, building one model per leaf, which prunes the
- * possible-subsumer graph very quickly. Only what survives then needs an actual
- * subsumption test.
- */
+// Reference: HermiT 94bdca96647789de51d9f8c47a20f4b0bb22d076; LGPL-3.0-or-later.
+import {Graph} from '../graph/Graph.mjs';
+import {Hierarchy} from './Hierarchy.mjs';
+import type {HierarchyNode} from './HierarchyNode.mjs';
+import type {Relation} from './HierarchySearch.mjs';
+import {DeterministicClassification, GraphNode} from './DeterministicClassification.mjs';
+import type {ClassificationNode, ClassificationProgressMonitor, ClassificationBinaryEntry, ClassificationBinaryTable, ClassificationExtensionManager, ClassificationSatisfiabilityOptions, DeterministicClassificationTableau} from './DeterministicClassification.mjs';
+import {createAnonymousIndividual} from '../model/Term.mjs';
+import type {Individual} from '../model/Term.mjs';
+import {createAtom} from '../model/Atom.mjs';
+import type {Atom} from '../model/Atom.mjs';
+import {AtomicConcept} from '../model/DLPredicate.mjs';
+import type {DLClause} from '../model/DLClause.mjs';
+import type {DLOntology} from '../model/DLOntology.mjs';
+import type {DependencySet} from '../tableau/DependencySet.mjs';
 
-const { Graph } = require('../../lib/graph/Graph.mjs');
-const { Hierarchy } = require('../../lib/hierarchy/Hierarchy.mjs');
-const { DeterministicClassification, GraphNode } = require('./DeterministicClassification');
-const { createAnonymousIndividual } = require('../../lib/model/Term.mjs');
-const { createAtom } = require('../../lib/model/Atom.mjs');
-const { AtomicConcept } = require('../../lib/model/DLPredicate.mjs');
+export interface QuasiClassificationBinaryEntry extends ClassificationBinaryEntry { readonly dependencySet: DependencySet }
+export interface QuasiClassificationBinaryTable extends ClassificationBinaryTable {
+  retrieve(predicate: null, bindings: readonly [ClassificationNode]): Iterable<QuasiClassificationBinaryEntry>;
+  getAllEntries(): Iterable<QuasiClassificationBinaryEntry>;
+}
+export interface QuasiClassificationExtensionManager extends ClassificationExtensionManager {
+  getExtensionTable(arity: 2): QuasiClassificationBinaryTable;
+  containsConceptAssertion(concept: AtomicConcept, node: ClassificationNode): boolean;
+}
+export interface QuasiClassificationSatisfiabilityOptions extends ClassificationSatisfiabilityOptions {
+  readonly perTestNegativeFactsDummyDependency?: readonly Atom[];
+}
+export interface QuasiOrderClassificationTableau extends DeterministicClassificationTableau {
+  isSatisfiable(options: QuasiClassificationSatisfiabilityOptions): boolean;
+  getExtensionManager(): QuasiClassificationExtensionManager;
+  getPermanentDLOntology(): DLOntology;
+}
 
-class QuasiOrderClassification {
-  /**
-   * @param {object} tableau
-   * @param {{elementClassified: (element: *) => void}} progressMonitor
-   * @param {AtomicConcept} topElement
-   * @param {AtomicConcept} bottomElement
-   * @param {Set<AtomicConcept>} elements  must include top and bottom
-   */
-  constructor(tableau, progressMonitor, topElement, bottomElement, elements) {
+export class QuasiOrderClassification {
+  readonly tableau: QuasiOrderClassificationTableau;
+  readonly progressMonitor: ClassificationProgressMonitor;
+  readonly topElement: AtomicConcept;
+  readonly bottomElement: AtomicConcept;
+  readonly elements: ReadonlySet<AtomicConcept>;
+  readonly knownSubsumptions: Graph<AtomicConcept>;
+  readonly possibleSubsumptions: Graph<AtomicConcept>;
+
+  constructor(tableau: QuasiOrderClassificationTableau, progressMonitor: ClassificationProgressMonitor | null | undefined, topElement: AtomicConcept, bottomElement: AtomicConcept, elements: ReadonlySet<AtomicConcept>) {
     this.tableau = tableau;
     this.progressMonitor = progressMonitor || { elementClassified() {} };
     this.topElement = topElement;
     this.bottomElement = bottomElement;
     this.elements = elements;
-    this.knownSubsumptions = new Graph();
-    this.possibleSubsumptions = new Graph();
+    this.knownSubsumptions = new Graph<AtomicConcept>();
+    this.possibleSubsumptions = new Graph<AtomicConcept>();
   }
 
-  /** @returns {Hierarchy<AtomicConcept>} */
-  classify() {
+  classify(): Hierarchy<AtomicConcept> {
     const self = this;
-    const relation = {
+    const relation: Relation<AtomicConcept> = {
       doesSubsume(parent, child) {
         if (self.getAllKnownSubsumers(child).has(parent)) return true;
         if (!self.possibleSubsumptions.getSuccessors(child).has(parent)) return false;
 
         const freshIndividual = createAnonymousIndividual('fresh-individual');
-        const nodesForIndividuals = new Map([[freshIndividual, null]]);
+        const nodesForIndividuals = new Map<Individual, ClassificationNode | null>([[freshIndividual, null]]);
         const isSubsumedBy = !self.tableau.isSatisfiable({
           loadPermanentABox: true,
           perTestPositiveFactsNoDependency: [createAtom(child, freshIndividual)],
@@ -74,14 +78,7 @@ class QuasiOrderClassification {
     return this.buildHierarchy(relation);
   }
 
-  /**
-   * The main driver: seed the graphs, run the leaf-node strategy, then resolve
-   * whatever is still unknown with enhanced traversal.
-   *
-   * @param {{doesSubsume: (parent: *, child: *) => boolean}} hierarchyRelation
-   * @returns {Hierarchy}
-   */
-  buildHierarchy(hierarchyRelation) {
+  buildHierarchy(hierarchyRelation: Relation<AtomicConcept>): Hierarchy<AtomicConcept> {
     const totalNumberOfTasks = this.elements.size;
     this.makeConceptUnsatisfiable(this.bottomElement);
     this.initialiseKnownSubsumptionsUsingToldSubsumers();
@@ -89,7 +86,7 @@ class QuasiOrderClassification {
 
     // Unlike Shearer's paper, `possibleSubsumptions` holds only the STILL
     // UNKNOWN candidates, so known subsumers are subtracted here.
-    const unclassifiedElements = new Set();
+    const unclassifiedElements = new Set<AtomicConcept>();
     for (const element of this.elements) {
       if (!this.isUnsatisfiable(element)) {
         const possible = this.possibleSubsumptions.mutableSuccessors(element);
@@ -98,9 +95,9 @@ class QuasiOrderClassification {
       }
     }
 
-    const classifiedElements = new Set();
+    const classifiedElements = new Set<AtomicConcept>();
     while (unclassifiedElements.size > 0) {
-      let unclassifiedElement = null;
+      let unclassifiedElement: AtomicConcept | null = null;
       for (const element of unclassifiedElements) {
         const possible = this.possibleSubsumptions.mutableSuccessors(element);
         for (const k of this.getAllKnownSubsumers(element)) possible.delete(k);
@@ -116,6 +113,7 @@ class QuasiOrderClassification {
       }
       for (const e of classifiedElements) unclassifiedElements.delete(e);
       if (unclassifiedElements.size === 0) break;
+      if (unclassifiedElement === null) throw new TypeError("Unclassified concept selection is empty");
 
       const unknownPossibleSubsumers =
         this.possibleSubsumptions.mutableSuccessors(unclassifiedElement);
@@ -130,12 +128,8 @@ class QuasiOrderClassification {
     return this.buildTransitivelyReducedHierarchy(this.knownSubsumptions, this.elements);
   }
 
-  /**
-   * A throw-away hierarchy over just the unknown candidates, used to order the
-   * enhanced traversal so that few subsumption tests are needed.
-   */
-  buildHierarchyOfUnknownPossible(unknownSubsumers) {
-    const smallKnownSubsumptions = new Graph();
+  buildHierarchyOfUnknownPossible(unknownSubsumers: ReadonlySet<AtomicConcept>): Hierarchy<AtomicConcept> {
+    const smallKnownSubsumptions = new Graph<AtomicConcept>();
     for (const unknownSubsumer0 of unknownSubsumers) {
       smallKnownSubsumptions.addEdge(this.bottomElement, unknownSubsumer0);
       smallKnownSubsumptions.addEdge(unknownSubsumer0, this.topElement);
@@ -152,23 +146,15 @@ class QuasiOrderClassification {
     return this.buildTransitivelyReducedHierarchy(smallKnownSubsumptions, withTopBottom);
   }
 
-  /**
-   * The leaf-node strategy: build a model for each concept, starting from the
-   * ones closest to the bottom of the current (partial) hierarchy, and harvest
-   * known + possible subsumptions from it.
-   *
-   * @param {number} totalNumberOfTasks
-   * @returns {number} how many progress ticks were consumed
-   */
-  updateSubsumptionsUsingLeafNodeStrategy(totalNumberOfTasks) {
+  updateSubsumptionsUsingLeafNodeStrategy(totalNumberOfTasks: number): number {
     let conceptsProcessed = 0;
     const hierarchy = this.buildTransitivelyReducedHierarchy(
       this.knownSubsumptions, this.elements);
     const toProcess = [...hierarchy.getBottomNode().getParentNodes()];
-    const unsatHierarchyNodes = new Set();
+    const unsatHierarchyNodes = new Set<HierarchyNode<AtomicConcept>>();
 
     while (toProcess.length > 0) {
-      const currentHierarchyElement = toProcess.pop();
+      const currentHierarchyElement = toProcess.pop()!;
       const currentHierarchyConcept = currentHierarchyElement.getRepresentative();
       if (conceptsProcessed < Math.ceil(totalNumberOfTasks * 0.85)) {
         this.progressMonitor.elementClassified(currentHierarchyConcept);
@@ -184,10 +170,10 @@ class QuasiOrderClassification {
         unsatHierarchyNodes.add(currentHierarchyElement);
         for (const p of currentHierarchyElement.getParentNodes()) toProcess.push(p);
 
-        const visited = new Set();
+        const visited = new Set<HierarchyNode<AtomicConcept>>();
         const toVisit = [...currentHierarchyElement.getChildNodes()];
         while (toVisit.length > 0) {
-          const current = toVisit.shift();
+          const current = toVisit.shift()!;
           if (!visited.has(current) && !unsatHierarchyNodes.has(current)) {
             visited.add(current);
             for (const c of current.getChildNodes()) toVisit.push(c);
@@ -213,47 +199,38 @@ class QuasiOrderClassification {
     return conceptsProcessed;
   }
 
-  conceptHasBeenProcessedAlready(atomicConcept) {
+  conceptHasBeenProcessedAlready(atomicConcept: AtomicConcept): boolean {
     return this.possibleSubsumptions.getSuccessors(atomicConcept).size > 0
       || this.isUnsatisfiable(atomicConcept);
   }
 
-  /**
-   * Build a model for `concept` alone (no ABox — a TBox-only run is cheaper and
-   * sufficient here).
-   *
-   * @returns {object|null} the node representing the fresh individual, or null
-   *          when the concept is unsatisfiable
-   */
-  buildModelForConcept(concept) {
+  buildModelForConcept(concept: AtomicConcept): ClassificationNode | null {
     const freshIndividual = createAnonymousIndividual('fresh-individual');
-    const nodesForIndividuals = new Map([[freshIndividual, null]]);
+    const nodesForIndividuals = new Map<Individual, ClassificationNode | null>([[freshIndividual, null]]);
     if (this.tableau.isSatisfiable({
       loadPermanentABox: false,
       perTestPositiveFactsNoDependency: [createAtom(concept, freshIndividual)],
       nodesForIndividuals,
       reasoningTaskDescription: this.getSatTestDescription(concept)
     })) {
-      return nodesForIndividuals.get(freshIndividual);
+      const root = nodesForIndividuals.get(freshIndividual);
+      if (root === null || root === undefined) throw new TypeError("Satisfiable classification test did not return its root node");
+      return root;
     }
     return null;
   }
 
-  makeConceptUnsatisfiable(concept) {
+  makeConceptUnsatisfiable(concept: AtomicConcept): void {
     this.addKnownSubsumption(concept, this.bottomElement);
     this.possibleSubsumptions.mutableSuccessors(concept).clear();
   }
 
-  isUnsatisfiable(concept) {
+  isUnsatisfiable(concept: AtomicConcept): boolean {
     return this.knownSubsumptions.getSuccessors(concept).has(this.bottomElement);
   }
 
-  /**
-   * Harvest KNOWN subsumers of `subconcept` from a completed model: every
-   * atomic concept asserted on the (canonical) root node under an EMPTY
-   * dependency set holds in every branch, so the subsumption is proven.
-   */
-  readKnownSubsumersFromRootNode(subconcept, checkedNode) {
+  readKnownSubsumersFromRootNode(subconcept: AtomicConcept, checkedNode: ClassificationNode | null | undefined): void {
+    if (checkedNode === null || checkedNode === undefined) throw new TypeError("Classification test did not return its root node");
     if (!checkedNode.getCanonicalNodeDependencySet().isEmpty()) return;
     const canonical = checkedNode.getCanonicalNode();
     const binaryTable = this.tableau.getExtensionManager().getExtensionTable(2);
@@ -267,12 +244,7 @@ class QuasiOrderClassification {
     }
   }
 
-  /**
-   * Harvest POSSIBLE subsumers from every unblocked node of the current model:
-   * if `A` and `B` are both asserted on some unblocked node then `A ⊑ B` is not
-   * refuted by this model, so `B` stays a candidate subsumer of `A`.
-   */
-  updatePossibleSubsumers() {
+  updatePossibleSubsumers(): void {
     const binaryTable = this.tableau.getExtensionManager().getExtensionTable(2);
     for (const entry of binaryTable.getAllEntries()) {
       const conceptObject = entry.tuple[0];
@@ -288,8 +260,7 @@ class QuasiOrderClassification {
     }
   }
 
-  /** Drop candidates that this model refutes (node lacks the assertion). */
-  prunePossibleSubsumers() {
+  prunePossibleSubsumers(): void {
     const binaryTable = this.tableau.getExtensionManager().getExtensionTable(2);
     for (const entry of binaryTable.getAllEntries()) {
       const conceptObject = entry.tuple[0];
@@ -301,7 +272,7 @@ class QuasiOrderClassification {
     }
   }
 
-  prunePossibleSubsumersOfConcept(atomicConcept, node) {
+  prunePossibleSubsumersOfConcept(atomicConcept: AtomicConcept, node: ClassificationNode): void {
     const extensionManager = this.tableau.getExtensionManager();
     const possible = this.possibleSubsumptions.mutableSuccessors(atomicConcept);
     for (const candidate of [...possible]) {
@@ -309,7 +280,7 @@ class QuasiOrderClassification {
     }
   }
 
-  readPossibleSubsumersFromNodeLabel(atomicConcept, node) {
+  readPossibleSubsumersFromNodeLabel(atomicConcept: AtomicConcept, node: ClassificationNode): void {
     const binaryTable = this.tableau.getExtensionManager().getExtensionTable(2);
     for (const entry of binaryTable.retrieve(null, [node])) {
       const concept = entry.tuple[0];
@@ -319,14 +290,8 @@ class QuasiOrderClassification {
     }
   }
 
-  /**
-   * Condense a known-subsumption graph into a hierarchy.
-   *
-   * Every element gets `topElement` and itself among its subsumers; the bottom
-   * element is subsumed by everything (so it sinks to the bottom node).
-   */
-  buildTransitivelyReducedHierarchy(knownSubsumptions, elements) {
-    const allSubsumers = new Map();
+  buildTransitivelyReducedHierarchy(knownSubsumptions: Graph<AtomicConcept>, elements: ReadonlySet<AtomicConcept>): Hierarchy<AtomicConcept> {
+    const allSubsumers = new Map<AtomicConcept, GraphNode<AtomicConcept>>();
     for (const element of elements) {
       const extendedSubs = new Set(knownSubsumptions.getSuccessors(element));
       extendedSubs.add(this.topElement);
@@ -338,13 +303,12 @@ class QuasiOrderClassification {
       this.topElement, this.bottomElement, allSubsumers);
   }
 
-  /** Seed the known graph from the syntactic `A(X) :- B(X)` clauses. */
-  initialiseKnownSubsumptionsUsingToldSubsumers(dlClauses) {
+  initialiseKnownSubsumptionsUsingToldSubsumers(dlClauses?: Iterable<DLClause> | null): void {
     const clauses = dlClauses || this.tableau.getPermanentDLOntology().dlClauses;
     for (const dlClause of clauses) {
       if (dlClause.getHeadLength() === 1 && dlClause.getBodyLength() === 1) {
-        const headPredicate = dlClause.getHeadAtom(0).dlPredicate;
-        const bodyPredicate = dlClause.getBodyAtom(0).dlPredicate;
+        const headPredicate = dlClause.getHeadAtom(0)!.dlPredicate;
+        const bodyPredicate = dlClause.getBodyAtom(0)!.dlPredicate;
         if (headPredicate instanceof AtomicConcept && bodyPredicate instanceof AtomicConcept) {
           if (this.elements.has(headPredicate) && this.elements.has(bodyPredicate)) {
             this.addKnownSubsumption(bodyPredicate, headPredicate);
@@ -354,17 +318,11 @@ class QuasiOrderClassification {
     }
   }
 
-  /**
-   * Walk down the small hierarchy of unknown candidates, testing subsumption
-   * only where it can still make a difference. A positive answer at a node
-   * immediately proves it for the whole equivalence class and lets the search
-   * descend; a negative answer prunes the entire subtree.
-   */
-  checkUnknownSubsumersUsingEnhancedTraversal(hierarchyRelation, startNode, pickedElement) {
+  checkUnknownSubsumersUsingEnhancedTraversal(hierarchyRelation: Relation<AtomicConcept>, startNode: HierarchyNode<AtomicConcept>, pickedElement: AtomicConcept): void {
     const visited = new Set([startNode]);
     const toProcess = [startNode];
     while (toProcess.length > 0) {
-      const current = toProcess.shift();
+      const current = toProcess.shift()!;
       for (const subordinateElement of [...current.getChildNodes()]) {
         const element = subordinateElement.getRepresentative();
         if (visited.has(subordinateElement)) continue;
@@ -381,27 +339,20 @@ class QuasiOrderClassification {
     }
   }
 
-  /**
-   * Batch test: when only a handful of candidates remain, ask in ONE tableau
-   * run whether the element is subsumed by their disjunction. If it is not,
-   * none of them is a subsumer and no further tests are needed.
-   *
-   * @returns {boolean} true iff the batch test proved no candidate subsumes
-   */
-  isEveryPossibleSubsumerNonSubsumer(unknownPossibleSubsumers, pickedElement, lowerBound, upperBound) {
+  isEveryPossibleSubsumerNonSubsumer(unknownPossibleSubsumers: ReadonlySet<AtomicConcept>, pickedElement: AtomicConcept, lowerBound: number, upperBound: number): boolean {
     const size = unknownPossibleSubsumers.size;
     if (size <= lowerBound || size >= upperBound) return false;
 
     const freshIndividual = createAnonymousIndividual('fresh-individual');
     const subconceptAssertion = createAtom(pickedElement, freshIndividual);
-    const superconceptAssertions = [];
-    const superconcepts = [];
+    const superconceptAssertions: Atom[] = [];
+    const superconcepts: AtomicConcept[] = [];
     for (const unknownSupNode of unknownPossibleSubsumers) {
       const atom = createAtom(unknownSupNode, freshIndividual);
       superconceptAssertions.push(atom);
-      superconcepts.push(atom.dlPredicate);
+      superconcepts.push(unknownSupNode);
     }
-    const nodesForIndividuals = new Map([[freshIndividual, null]]);
+    const nodesForIndividuals = new Map<Individual, ClassificationNode | null>([[freshIndividual, null]]);
     const isSubsumedBy = !this.tableau.isSatisfiable({
       loadPermanentABox: false,
       perTestPositiveFactsNoDependency: [subconceptAssertion],
@@ -420,7 +371,7 @@ class QuasiOrderClassification {
     return !isSubsumedBy;
   }
 
-  getAllKnownSubsumers(child) {
+  getAllKnownSubsumers(child: AtomicConcept): Set<AtomicConcept> {
     return this.knownSubsumptions.getReachableSuccessors(child);
   }
 
@@ -433,32 +384,28 @@ class QuasiOrderClassification {
   // role subclass overrides them to return
   // `ReasoningTaskDescription.isRoleSatisfiable(...)` etc.
 
-  /** Description for the `is C satisfiable?` test. */
-  getSatTestDescription(atomicConcept) {
+  getSatTestDescription(atomicConcept: AtomicConcept): string {
     return `isConceptSatisfiable(${atomicConcept})`;
   }
 
-  /** Description for the `is sub ⊑ super?` test. */
-  getSubsumptionTestDescription(subConcept, superConcept) {
+  getSubsumptionTestDescription(subConcept: AtomicConcept, superConcept: AtomicConcept): string {
     return `isConceptSubsumedBy(${subConcept}, ${superConcept})`;
   }
 
-  /** Description for the batched `is sub ⊑ (super₁ ⊔ … ⊔ superₙ)?` test. */
-  getSubsumedByListTestDescription(subConcept, superConcepts) {
+  getSubsumedByListTestDescription(subConcept: AtomicConcept, superConcepts: readonly AtomicConcept[]): string {
     return `isConceptSubsumedByList(${subConcept}, [${superConcepts.join(', ')}])`;
   }
 
-  addKnownSubsumption(subConcept, superConcept) {
+  addKnownSubsumption(subConcept: AtomicConcept, superConcept: AtomicConcept): void {
     this.knownSubsumptions.addEdge(subConcept, superConcept);
   }
 
-  addKnownSubsumptions(subConcept, superConcepts) {
+  addKnownSubsumptions(subConcept: AtomicConcept, superConcepts: Iterable<AtomicConcept>): void {
     this.knownSubsumptions.addEdges(subConcept, superConcepts);
   }
 
-  addPossibleSubsumption(subConcept, superConcept) {
+  addPossibleSubsumption(subConcept: AtomicConcept, superConcept: AtomicConcept): void {
     this.possibleSubsumptions.addEdge(subConcept, superConcept);
   }
 }
 
-module.exports = { QuasiOrderClassification };

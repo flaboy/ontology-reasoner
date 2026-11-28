@@ -68,9 +68,9 @@ const { HierarchyPrinterFSS } = require('../hierarchy/HierarchyPrinterFSS');
 // `require('dl-js-reasoner').EntailmentChecker` does.
 const { EntailmentChecker } = require('./EntailmentChecker');
 const HierarchySearch = require('../../lib/hierarchy/HierarchySearch.mjs');
-const { DeterministicClassification } = require('../hierarchy/DeterministicClassification');
-const { QuasiOrderClassification } = require('../hierarchy/QuasiOrderClassification');
-const { QuasiOrderClassificationForRoles } = require('../hierarchy/QuasiOrderClassificationForRoles');
+const { DeterministicClassification } = require('../../lib/hierarchy/DeterministicClassification.mjs');
+const { QuasiOrderClassification } = require('../../lib/hierarchy/QuasiOrderClassification.mjs');
+const { QuasiOrderClassificationForRoles } = require('../../lib/hierarchy/QuasiOrderClassificationForRoles.mjs');
 const { OWLClausification } = require('../../lib/structural/OWLClausification.mjs');
 const { isObjectRoleRelationshipEntailed, getEntailedObjectRoleValues } = require('../../lib/reasoner/ObjectRoleQueries.mjs');
 const { DLOntology } = require('../../lib/model/DLOntology.mjs');
