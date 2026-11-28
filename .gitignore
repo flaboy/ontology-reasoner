@@ -13,3 +13,7 @@ Thumbs.db
 _probe*.js
 _dbg*.js
 _disc*.js
+/test/hermit-source/results/
+
+/lib/
+/.worktree/

@@ -7,7 +7,12 @@
     "dl-js-reasoner": "bin/dl-js-reasoner.js"
   },
   "exports": {
-    ".": "./src/index.js",
+    ".": {
+      "types": "./types/index.d.ts",
+      "import": "./lib/public-api.mjs",
+      "require": "./src/index.js",
+      "default": "./src/index.js"
+    },
     "./cli": "./src/cli/CommandLine.js",
     "./src/*.js": "./src/*.js",
     "./src/*": "./src/*.js",
@@ -30,7 +35,11 @@
     "smoke:clausify-real": "node scripts/clausify-real-ontologies.js",
     "dump:clausification": "node scripts/dump-clausification.js",
     "demo": "node examples/demo.js",
-    "cli": "node bin/dl-js-reasoner.js"
+    "cli": "node bin/dl-js-reasoner.js",
+    "type-check:hermit-source": "tsc -p tsconfig.tests.json",
+    "test:hermit-source": "node test/hermit-source/run.ts",
+    "build:public-api": "tsc -p tsconfig.public.json",
+    "prepare": "npm run build:public-api"
   },
   "keywords": [
     "description-logic",
@@ -69,5 +78,10 @@
     "@skaterqiang/protege-js": {
       "optional": true
     }
-  }
+  },
+  "devDependencies": {
+    "@types/node": "24.19.4",
+    "typescript": "6.0.3"
+  },
+  "types": "types/index.d.ts"
 }

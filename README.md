@@ -1189,3 +1189,7 @@ a real signature of up to 2361 axioms, not just the toy ladders in
 
 LGPL-3.0-or-later, matching HermiT. The full license text (LGPL-3.0 plus the
 GPL-3.0 it incorporates by reference) is in [`LICENSE`](LICENSE).
+
+## TypeScript application contract
+
+The package root exports declarations from `types/index.d.ts` for the application-facing reasoner, configuration, result containers and OWL factories. They support strict NodeNext and Bundler consumers without ambient module shims or `skipLibCheck`. Advanced tableau internals and deep imports are not covered by this contract. The inherited engine is still JavaScript; these declarations do not constitute a completed TypeScript implementation migration or HermiT equivalence.

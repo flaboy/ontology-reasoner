@@ -1,0 +1,5 @@
+{
+  "name": "@flaboy/hermit-source-tests",
+  "private": true,
+  "type": "module"
+}
