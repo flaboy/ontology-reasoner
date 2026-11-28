@@ -36,6 +36,7 @@
 // ---------------------------------------------------------------------------
 
 const { Tableau, InterruptFlag } = require('../tableau/Tableau');
+const { createFiniteQueryOntology } = require('../../lib/datalog/FiniteQueryOntology.mjs');
 
 // ===========================================================================
 // NullExistentialExpansionStrategy
@@ -109,7 +110,8 @@ class DatalogEngine {
       throw new Error('DatalogEngine requires a clausified DLOntology '
         + '(reasoner.getDLOntology()).');
     }
-    for (const dlClause of dlOntology.dlClauses) {
+    const materializationOntology = createFiniteQueryOntology(dlOntology);
+    for (const dlClause of materializationOntology.dlClauses) {
       if (dlClause.getHeadLength() > 1) {
         throw new Error('The supplied DL ontology contains rules with '
           + 'disjunctive heads.');
@@ -117,6 +119,7 @@ class DatalogEngine {
     }
     this.interruptFlag = new InterruptFlag(0);
     this.dlOntology = dlOntology;
+    this.materializationOntology = materializationOntology;
 
     /** Term → the node created for it (NOT canonicalised). Filled by the run. */
     this.termsToNodes = new Map();
@@ -165,7 +168,7 @@ class DatalogEngine {
         // natural way to ask "which individuals are there?" and would return
         // an empty answer set — silently. HermiT has the same trap.
         materialiseTopPredicates: true,
-        permanentDLOntology: this.dlOntology,
+        permanentDLOntology: this.materializationOntology,
         additionalDLOntology: null,
         parameters: {}
       });

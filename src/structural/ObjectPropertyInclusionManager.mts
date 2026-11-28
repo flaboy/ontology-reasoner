@@ -2,48 +2,20 @@
 // ---------------------------------------------------------------------------
 // structural/ObjectPropertyInclusionManager.mts
 //
-// Analogue of org.semanticweb.HermiT.structural.ObjectPropertyInclusionManager,
-// with one deliberate architectural difference.
-//
-// == What HermiT does ==
-// HermiT builds, for every object property expression R, a finite automaton
-// whose language is the set of role chains that R subsumes (built from the
-// SubPropertyOf / SubPropertyChainOf / Transitive / Symmetric / Inverse
-// axioms, using the `rationals` NFA library). `rewriteAxioms` then replaces
-// every `∀R.C` whose R has a non-trivial automaton by a fresh concept and
-// emits one concept inclusion per automaton transition. Complex roles are
-// therefore *never materialised as edges* in the tableau: all of their
-// semantics lives in the unfolded `∀R.C` inclusions.
-//
-// == What this port does ==
-// It does NOT build automata. Instead:
-//
-//   1. Explicit role hierarchy closure determines simplicity via
-//      `computeComplexKeys`. Built-in role treatment and full automaton
-//      behavior still require acceptance against HermiT.
-//   2. Every complex inclusion `R1∘…∘Rn ⊑ S` is turned into a DL-clause by
-//      `OWLClausification`:
-//          R1(X,Y1) ∧ R2(Y1,Y2) ∧ … ∧ Rn(Yn-1,Yn) → S(X,Yn)
-//      so complex roles ARE materialised as edges, and `∀S.C` needs no
-//      rewriting at all — the S-edge is derived and the ordinary ∀-rule fires.
-//
-// Materialised chain clauses remain a distinct backend. Their interaction
-// with blocking and cyclic models is not proven equivalent to HermiT's
-// automaton expansion; complete HermiT replacement still requires that work.
-//
-// Automaton-free helper responsibilities:
-//   - findEquivalentProperties
-//   - findSymmetricProperties
-//   - buildInversePropertiesMap
-//   - buildPropertyOrdering
-//   - checkForRegularity          (HermiT-style diagnostics)
-//   - the simplicity checks in rewriteAxioms
+// HermiT-style role automata, regularity/simplicity checks, universal
+// restriction expansion and negative complex-role assertion rewriting.
+// Source: HermiT 94bdca96647789de51d9f8c47a20f4b0bb22d076, LGPL-3.0-or-later.
 // ---------------------------------------------------------------------------
 
 import * as E from '../owl/OWLExpressions.mjs';
-import type {ObjectPropertyExpression} from '../owl/OWLExpressions.mjs';
-import type {OWLAxioms, ComplexObjectPropertyInclusion} from './OWLAxioms.mjs';
+import {getComplementNNF} from './ExpressionManager.mjs';
+import {buildRoleAutomata} from './RoleAutomataBuilder.mjs';
+import type {RoleAutomaton, AutomatonState} from './RoleAutomaton.mjs';
+import type {ClassExpression, OWLObjectAllValuesFrom, ObjectPropertyExpression} from '../owl/OWLExpressions.mjs';
+import type {OWLAxioms, Fact, ComplexObjectPropertyInclusion} from './OWLAxioms.mjs';
 import {hasExpressionType} from './expression-kind.mjs';
+import {isRule, axiomKindOf, axiomWithType} from './normalization-model.mjs';
+import type {InputAxiom} from './normalization-model.mjs';
 type SimpleInclusions = readonly (readonly [ObjectPropertyExpression, ObjectPropertyExpression])[];
 type ComplexInclusions = readonly ComplexObjectPropertyInclusion[];
 type PropertyKeyMap = Map<string, Set<string>>;
@@ -185,6 +157,7 @@ export class ObjectPropertyInclusionManager {
   readonly inversePropertiesMap: InversePropertiesMap;
   readonly propertyDependencyGraph: Graph;
   readonly complexKeys: Set<string>;
+  readonly automataByProperty: ReadonlyMap<string, RoleAutomaton>;
   /**
    * Computes everything the clausifier needs about the role hierarchy.
    * @param {import('./OWLAxioms').OWLAxioms} axioms
@@ -206,15 +179,16 @@ export class ObjectPropertyInclusionManager {
     this.propertyDependencyGraph = buildPropertyOrdering(simple, complex, this.equivalentPropertiesMap);
     checkForRegularity(this.propertyDependencyGraph, this.equivalentPropertiesMap);
 
-    /**
-     * Property expressions that are NOT simple, i.e. transitive roles, roles
-     * occurring in (or above) a chain axiom, and all their inverses.
-     * @type {Set<string>} structural keys
-     */
-    this.complexKeys = computeComplexKeys(simple, complex);
-
-    // Publish the computed non-simple expressions into the axiom set.
-    for (const p of this._complexExpressions()) axioms.complexObjectPropertyExpressions.add(p);
+    const construction = buildRoleAutomata({simpleInclusions: simple, complexInclusions: complex,
+      dependencyGraph: this.propertyDependencyGraph, equivalentProperties: this.equivalentPropertiesMap,
+      inverseProperties: this.inversePropertiesMap, symmetricProperties: this.symmetricObjectProperties});
+    this.complexKeys = new Set(construction.complexProperties);
+    this.automataByProperty = construction.automata;
+    for (const key of this.complexKeys) {
+      const property = construction.propertiesByKey.get(key);
+      if (property === undefined) throw new TypeError('Complex role property registry is incomplete');
+      axioms.complexObjectPropertyExpressions.add(property);
+    }
   }
 
   /** Materialise the complex property expressions (R and R⁻ for each). */
@@ -258,29 +232,42 @@ export class ObjectPropertyInclusionManager {
     return this.complexKeys.has(keyOf(propertyExpression));
   }
 
-  /**
-   * HermiT rewrites `¬R(a,b)` for non-simple R into a pair of concept
-   * assertions, because in its design complex roles never appear as edges and
-   * so a negative role assertion could never be matched. Under the
-   * chain-clause design used here, `R(a,b)` IS derivable in the head of a
-   * clause, so the negative fact clashes directly and no rewriting is needed.
-   *
-   * Kept for pipeline fidelity; returns the replacement index unchanged.
-   */
+  getAutomaton(property: ObjectPropertyExpression): RoleAutomaton | undefined { return this.automataByProperty.get(keyOf(property)); }
+
+  /** These ABox changes introduce or remove universal clauses, rather than just facts. */
+  requiresAssertionRewriting(axiom: InputAxiom): boolean {
+    if (isRule(axiom)) return false;
+    const kind = axiomKindOf(axiom);
+    if (kind === E.AxiomType.NEGATIVE_OBJECT_PROPERTY_ASSERTION) return this.getAutomaton(axiomWithType(axiom, kind).property) !== undefined;
+    if (kind === E.AxiomType.CLASS_ASSERTION) {
+      const description = axiomWithType(axiom, kind).classExpression;
+      if (hasExpressionType(description, E.ClassExpressionType.OBJECT_COMPLEMENT_OF)) {
+        const operand = E.operandOf(description);
+        if (hasExpressionType(operand, E.ClassExpressionType.OBJECT_HAS_VALUE)) return this.getAutomaton(operand.property) !== undefined;
+      }
+    }
+    return false;
+  }
+
+  /** HermiT negative-role rewrite; permanent role metadata also applies to delta axioms. */
   rewriteNegativeObjectPropertyAssertions(_factory: null, axioms: OWLAxioms, replacementIndex: number): number {
-    void axioms;
+    const redundant = new Set<Fact>(), additional = new Set<Fact>();
+    for (const fact of axioms.facts) {
+      if (fact.axiomType !== E.AxiomType.NEGATIVE_OBJECT_PROPERTY_ASSERTION || !(this.isComplex(fact.property) || axioms.complexObjectPropertyExpressions.has(fact.property))) continue;
+      if (fact.object.isAnonymous()) throw new IllegalArgumentException('Negative object property assertions cannot contain anonymous individuals.');
+      const iri = E.iriString(fact.object);
+      if (iri === null) throw new IllegalArgumentException('Negative object property assertion object must have an IRI.');
+      const nominal = E.owlClass(`internal:nom#${iri}`), definition = E.owlClass(`internal:def#a${replacementIndex++}`);
+      axioms.conceptInclusions.push([E.objectComplementOf(definition), E.objectAllValuesFrom(fact.property, E.objectComplementOf(nominal))]);
+      additional.add(E.classAssertion(definition, fact.subject)); additional.add(E.classAssertion(nominal, fact.object));
+      redundant.add(fact);
+    }
+    axioms.facts.push(...additional);
+    axioms.facts = axioms.facts.filter(fact => !redundant.has(fact));
     return replacementIndex;
   }
 
-  /**
-   * Port of HermiT's `rewriteAxioms` minus the automaton construction: only
-   * the OWL 2 DL simplicity side-conditions remain. Each of these is a genuine
-   * OWL 2 DL violation (a non-simple role may not occur in a cardinality
-   * restriction, a Self restriction, or an asymmetry / irreflexivity /
-   * disjointness axiom), so throwing is the spec-conformant behaviour.
-   *
-   * @returns {number} the (unchanged) replacement index
-   */
+  /** HermiT simplicity checks, followed by automaton-state concept expansion. */
   rewriteAxioms(_factory: null, axioms: OWLAxioms, firstReplacementIndex: number): number {
     const complex = axioms.complexObjectPropertyExpressions;
     const isComplex = (p: ObjectPropertyExpression) => complex.has(p) || this.isComplex(p);
@@ -308,8 +295,10 @@ export class ObjectPropertyInclusionManager {
 
     // Cardinality restrictions and Self restrictions require simple roles.
     const T = E.ClassExpressionType;
+    const replacements = new Map<string, {universal: OWLObjectAllValuesFrom; replacement: ClassExpression}>();
     for (const inclusion of axioms.conceptInclusions) {
-      for (const classExpression of inclusion) {
+      for (let index = 0; index < inclusion.length; index++) {
+        const classExpression = inclusion[index]!;
         if (hasExpressionType(classExpression, T.OBJECT_MIN_CARDINALITY, T.OBJECT_MAX_CARDINALITY, T.OBJECT_EXACT_CARDINALITY)) {
           if (isComplex(classExpression.property)) {
             throw new IllegalArgumentException(
@@ -321,6 +310,42 @@ export class ObjectPropertyInclusionManager {
               `Non-simple property '${classExpression.property}' or its inverse appears in the Self restriction '${classExpression}'.`);
           }
         }
+        if (hasExpressionType(classExpression, T.OBJECT_ALL_VALUES_FROM) && !E.isOWLThing(classExpression.filler) && this.getAutomaton(classExpression.property) !== undefined) {
+          const key = E.structuralKey(classExpression);
+          let entry = replacements.get(key);
+          if (entry === undefined) {
+            let replacement: ClassExpression = E.owlClass(`internal:all#a${firstReplacementIndex++}`);
+            if (hasExpressionType(classExpression.filler, T.OBJECT_COMPLEMENT_OF) || E.isOWLNothing(classExpression.filler)) replacement = getComplementNNF(replacement);
+            entry = {universal: classExpression, replacement}; replacements.set(key, entry);
+          }
+          inclusion[index] = entry.replacement;
+        }
+      }
+    }
+    for (const {universal, replacement} of replacements.values()) {
+      const automaton = this.getAutomaton(universal.property);
+      if (automaton === undefined) throw new TypeError('Universal restriction automaton is missing');
+      const negativePolarity = hasExpressionType(replacement, T.OBJECT_COMPLEMENT_OF), concepts = new Map<AutomatonState, ClassExpression>();
+      for (const state of automaton.states()) {
+        if (state.initial) concepts.set(state, replacement);
+        else {
+          let concept: ClassExpression = E.owlClass(`internal:all#a${firstReplacementIndex++}`);
+          if (negativePolarity) concept = getComplementNNF(concept);
+          concepts.set(state, concept);
+        }
+      }
+      const conceptFor = (state: AutomatonState): ClassExpression => {
+        const concept = concepts.get(state);
+        if (concept === undefined) throw new TypeError('Automaton state concept mapping is incomplete');
+        return concept;
+      };
+      for (const transition of automaton.transitions()) {
+        const from = getComplementNNF(conceptFor(transition.start)), to = conceptFor(transition.end);
+        axioms.conceptInclusions.push([from, transition.label === null ? to : E.objectAllValuesFrom(transition.label, to)]);
+      }
+      for (const terminal of automaton.terminals()) {
+        const complement = getComplementNNF(conceptFor(terminal));
+        axioms.conceptInclusions.push(E.isOWLNothing(universal.filler) ? [complement] : [complement, universal.filler]);
       }
     }
 

@@ -23,6 +23,7 @@ export function isInternalIRI(iri: string): boolean {
 export interface DLOntologyOptions {
   readonly ontologyIRI?: string | null;
   readonly dlClauses?: Iterable<DLClause>;
+  readonly queryDLClauses?: Iterable<DLClause>;
   readonly positiveFacts?: Iterable<Atom>;
   readonly negativeFacts?: Iterable<Atom>;
   readonly hasInverseRoles?: boolean;
@@ -42,6 +43,7 @@ export interface DLOntologyOptions {
 export class DLOntology {
   ontologyIRI: string | null;
   dlClauses: DLClause[];
+  readonly queryDLClauses: readonly DLClause[];
   positiveFacts: Atom[];
   negativeFacts: Atom[];
   hasInverseRoles: boolean;
@@ -71,6 +73,7 @@ export class DLOntology {
   constructor(opts: DLOntologyOptions) {
     this.ontologyIRI = opts.ontologyIRI || null;
     this.dlClauses = [...new Set(opts.dlClauses || [])];
+    this.queryDLClauses = [...new Set(opts.queryDLClauses || [])];
     this.positiveFacts = [...new Set(opts.positiveFacts || [])];
     this.negativeFacts = [...new Set(opts.negativeFacts || [])];
     this.hasInverseRoles = !!opts.hasInverseRoles;

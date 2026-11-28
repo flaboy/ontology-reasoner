@@ -2,7 +2,7 @@
 
 Maintained fork of [skaterqiang/dl-js-reasoner](https://github.com/skaterqiang/dl-js-reasoner), npm package identity `@flaboy/ontology-reasoner`. Original author attribution and LGPL-3.0-or-later license are retained. The inherited CLI executable remains `dl-js-reasoner`.
 
-This integration preserves the upstream algorithms. Known parsing, datatype precision, completeness and portability limitations are not resolved by the package rename. The engine requires strict TypeScript implementation and implementation-generated declarations. Graph, dependency sets, blocking labels, terms, predicates, atoms, clauses, ontology signatures, prefixes and OWL expressions/axiom factories are implemented in TypeScript; external parser reads are isolated in a TypeScript compatibility module. 46 engine modules and 33 test/script/entry files still contain handwritten JavaScript. The native-source gate fails until this remainder and the legacy declaration/CommonJS bridges are removed. This fork is not yet a validated complete replacement for HermiT.
+The engine requires strict TypeScript implementation and implementation-generated declarations. 28 native modules implement foundational models, normalization, clausification, HermiT role automata and complex-role queries; external parser reads are isolated in a TypeScript compatibility module. Universal restrictions and negative complex-role assertions use automaton expansion in the reasoning frontend. Finite Horn queries use a separate role-chain program over ground terms. 43 engine files and 32 test/script/entry files still contain handwritten JavaScript. The native-source gate fails until this remainder and the legacy declaration/CommonJS bridges are removed. Known datatype, completeness and portability limitations remain; this fork is not yet a validated complete replacement for HermiT.
 
 # DL-JS-REASONER
 
@@ -23,7 +23,7 @@ what their fixed rule sets allow. They cannot answer the questions that need a
 | Realisation | Per-query type and instance reasoning; HermiT's complete instance-management implementation is not ported. |
 | Disjoint unions, keys and cardinality restrictions | Implemented constructors and reasoning paths; current source-test failures and pending cases remain visible. |
 | Anonymous-individual entailment | Implemented graph/tableau path; not a certification of arbitrary OWL 2 DL entailment. |
-| Conjunctive queries | Horn-mode multi-atom joins over the ABox; real-ontology smoke cases require the optional parser and sample resources. |
+| Conjunctive queries | Horn-mode joins over finite ground terms with a separate role-chain query program; no existential witness construction. Real-ontology smoke cases require the optional parser and sample resources. |
 | CLI | Implemented; a Windows-drive-path case fails on macOS. |
 
 The source-derived suite covers 408 of 841 HermiT test methods and 732 configuration/parameter executions. Node/Bun agree on 627 passes, 82 assertion failures, 18 unsupported cases, 3 API mismatches and 2 timeouts. Pending methods and unexpanded factories do not pass. These results do not establish complete HermiT replacement.
@@ -765,19 +765,20 @@ Full **OWL 2 DL**, including:
 
 ## Architecture
 
-The pipeline mirrors HermiT's exactly:
+The reasoning pipeline uses HermiT-style normalization, role-automaton expansion and clausification; full backend equivalence remains under validation:
 
 ```mermaid
 flowchart LR
   A["OWL axioms<br/>(protege-js objects)"] --> B["OWLAxioms<br/>signature + expressivity"]
   B --> C["OWLNormalization<br/>→ NNF-ish normal form"]
-  C --> D["BuiltInPropertyManager<br/>ObjectPropertyInclusionManager"]
+  C --> D["BuiltInPropertyManager<br/>ObjectPropertyInclusionManager<br/>role automata + universal expansion"]
   D --> E["OWLClausification<br/>→ DL clauses"]
   E --> F["DLOntology"]
   F --> G["Tableau<br/>hyperresolution"]
   G --> H["Hierarchy<br/>classification"]
   G --> I["EntailmentChecker"]
-  G --> L["DatalogEngine<br/>materialise ABox"]
+  F --> Q["FiniteQueryOntology<br/>separate ground role-chain program"]
+  Q --> L["DatalogEngine<br/>materialise finite ground terms"]
   L --> M["ConjunctiveQuery<br/>join over extension tables"]
   H --> J["Reasoner façade"]
   I --> J
@@ -794,9 +795,9 @@ flowchart LR
 | `src/monitor/` | `TableauMonitorAdapter`, `CountingMonitor`, `Timer`, `TimerWithPause`, `MemoryConsumptionMonitor`, `TableauMonitorFork` — non-invasive run instrumentation |
 | `src/datatypes/` | `DatatypeReasoning` — concrete-domain constraint solving |
 | `src/hierarchy/` | `Hierarchy`, `HierarchyNode`, `HierarchySearch`, `DeterministicClassification`, `QuasiOrderClassification`, `QuasiOrderClassificationForRoles`, `HierarchyDumperFSS`, `HierarchyPrinterFSS` |
-| `src/datalog/` | `DatalogEngine`, `ConjunctiveQuery`, `QuerySpec` — conjunctive query answering (see [Conjunctive query answering](#conjunctive-query-answering)) |
+| `src/datalog/` | `FiniteQueryOntology`, `DatalogEngine`, `ConjunctiveQuery`, `QuerySpec` — finite conjunctive query answering (see [Conjunctive query answering](#conjunctive-query-answering)) |
 | `src/graph/` | `Graph` — anonymous-individual forest decomposition |
-| `src/reasoner/` | `Reasoner` (façade), `Node`/`NodeSet`, `EntailmentChecker` |
+| `src/reasoner/` | `Reasoner` (façade), `ObjectRoleQueries`, `Node`/`NodeSet`, `EntailmentChecker` |
 | `src/cli/` | `CommandLine` (the front end), `Options` (the option table + a GNU `getopt_long`), `Writer` (the output sinks) — see [Command line](#command-line) |
 | `src/adapter/` | `protege.js` — the protege-js interop layer |
 

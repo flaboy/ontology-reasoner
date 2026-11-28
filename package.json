@@ -175,7 +175,7 @@
     "test:unit": "node --test \"test/*.test.js\"",
     "smoke": "npm run smoke:tableau && npm run smoke:clausify && npm run smoke:classify && npm run smoke:reasoner && npm run smoke:backjump && npm run smoke:reasoner-real && npm run smoke:adapter && npm run smoke:incremental && npm run smoke:datalog && npm run smoke:cli",
     "smoke:tableau": "node scripts/smoke-tableau.js",
-    "smoke:clausify": "node scripts/smoke-clausification.js",
+    "smoke:clausify": "node scripts/smoke-clausification.mts",
     "smoke:classify": "node scripts/smoke-classification.js",
     "smoke:reasoner": "node scripts/smoke-reasoner.js",
     "smoke:backjump": "node scripts/smoke-backjump.js",

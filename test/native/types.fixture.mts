@@ -156,3 +156,11 @@ const typedAutomatonStart = typedAutomaton.addState(true, false), typedAutomaton
  typedAutomaton.accepts(['urn:invalid:word']);
 // @ts-expect-error negative type oracle: explicit inverse relationships contain object properties only
  normalized.addExplicitInverse(OWL.dataProperty('urn:invalid:inverse'), OWL.objectProperty('urn:valid:inverse'));
+
+import {isObjectRoleRelationshipEntailed as typedRoleQuery} from '../../lib/reasoner/ObjectRoleQueries.mjs';
+import type {ObjectRoleQueryContext} from '../../lib/reasoner/ObjectRoleQueries.mjs';
+declare const typedRoleQueryContext: ObjectRoleQueryContext;
+// @ts-expect-error negative type oracle: object-role queries cannot use data properties
+ typedRoleQuery(typedRoleQueryContext, OWL.namedIndividual('urn:a'), OWL.dataProperty('urn:invalid:role'), OWL.namedIndividual('urn:b'));
+// @ts-expect-error negative type oracle: query arguments are OWL individuals rather than model variables
+ typedRoleQuery(typedRoleQueryContext, createVariable('X'), OWL.objectProperty('urn:r'), OWL.namedIndividual('urn:b'));

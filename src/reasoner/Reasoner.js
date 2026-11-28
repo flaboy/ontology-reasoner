@@ -72,6 +72,7 @@ const { DeterministicClassification } = require('../hierarchy/DeterministicClass
 const { QuasiOrderClassification } = require('../hierarchy/QuasiOrderClassification');
 const { QuasiOrderClassificationForRoles } = require('../hierarchy/QuasiOrderClassificationForRoles');
 const { OWLClausification } = require('../../lib/structural/OWLClausification.mjs');
+const { isObjectRoleRelationshipEntailed, getEntailedObjectRoleValues } = require('../../lib/reasoner/ObjectRoleQueries.mjs');
 const { DLOntology } = require('../../lib/model/DLOntology.mjs');
 const {
   ReducedABoxOnlyClausification,
@@ -741,6 +742,7 @@ class Reasoner {
     for (const change of this.pendingChanges) {
       const axiom = change.axiom;
       if (axiom === null || axiom === undefined) return false;
+      if (this.objectPropertyInclusionManager.requiresAssertionRewriting(axiom)) return false;
 
       const type = axiomTypeOf(axiom);
       // A SWRL rule (or any non-axiom change) can introduce arbitrary clauses.
@@ -886,6 +888,7 @@ class Reasoner {
     this.dlOntology = new DLOntology({
       ontologyIRI: original.ontologyIRI,
       dlClauses: original.dlClauses,
+      queryDLClauses: original.queryDLClauses,
       positiveFacts: [...positiveFacts],
       negativeFacts: [...negativeFacts],
       atomicConcepts: original.allAtomicConcepts,
@@ -2320,27 +2323,7 @@ class Reasoner {
 
   getObjectPropertyValues(individual, propertyExpression) {
     if (!this.isConsistent()) return new NodeSet(new Node(this.getAllNamedIndividuals()));
-    const role = H_role(propertyExpression);
-    if (!this.dlOntology.containsObjectRole(atomicRoleOf(role))) return new NodeSet();
-
-    const subject = H_individual(individual);
-    const tableau = this.getTableau();
-    const result = [];
-    for (const candidate of this.getAllNamedIndividuals()) {
-      const object = H_individual(candidate);
-      // `pe⁻(s,o)` is `pe(o,s)`.
-      const assertion = E.isAnonymousProperty(propertyExpression)
-        ? roleAssertion(role, object, subject)
-        : roleAssertion(role, subject, object);
-      const entailed = !tableau.isSatisfiable({
-        loadPermanentABox: true,
-        loadAdditionalABox: true,
-        perTestNegativeFactsNoDependency: [assertion],
-        reasoningTaskDescription: `hasObjectPropertyRelationship(${role}, ${subject}, ${object})`
-      });
-      if (entailed) result.push(object);
-    }
-    return this.sortBySameAsIfNecessary(result);
+    return this.sortBySameAsIfNecessary(getEntailedObjectRoleValues(this, individual, propertyExpression));
   }
 
   /** @returns {Map<*, Set<*>>} subject → objects */
@@ -2361,19 +2344,7 @@ class Reasoner {
   }
 
   hasObjectPropertyRelationship(subject, propertyExpression, object) {
-    if (!this.isConsistent()) return true;
-    const role = H_role(propertyExpression);
-    const s = H_individual(subject);
-    const o = H_individual(object);
-    const assertion = E.isAnonymousProperty(propertyExpression)
-      ? roleAssertion(role, o, s)
-      : roleAssertion(role, s, o);
-    return !this.getTableau().isSatisfiable({
-      loadPermanentABox: true,
-      loadAdditionalABox: true,
-      perTestNegativeFactsNoDependency: [assertion],
-      reasoningTaskDescription: `hasObjectRoleRelationship(${role}, ${s}, ${o})`
-    });
+    return isObjectRoleRelationshipEntailed(this, subject, propertyExpression, object);
   }
 
   /**

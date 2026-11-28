@@ -20,10 +20,8 @@
 // disjunct becomes exactly one head atom or one body atom, and the whole
 // disjunction becomes one clause.
 //
-// == Divergence from HermiT ==
-// HermiT never materialises complex (non-simple) roles as edges; it unfolds
-// role automata into `∀R.C` inclusions. This port instead emits one clause per
-// complex inclusion — see `clausifyComplexObjectPropertyInclusions`.
+// Complex roles are handled by the role-automaton universal expansion before
+// clausification. Role-chain materialization is not part of this frontend.
 // ---------------------------------------------------------------------------
 
 import * as E from '../owl/OWLExpressions.mjs';
@@ -1034,11 +1032,6 @@ export class OWLClausification {
       dlClauses.add(createDLClause([superRoleAtom], [subRoleAtom]));
     }
 
-    // ---- complex role inclusions: chain clauses (see header comment) ----
-    for (const clause of clausifyComplexObjectPropertyInclusions(axioms.complexObjectPropertyInclusions)) {
-      dlClauses.add(clause);
-    }
-
     // ---- data property inclusions ----
     for (const inclusion of axioms.dataPropertyInclusions) {
       const subProp = getDataRoleAtom(inclusion[0], X, P_Y);
@@ -1163,6 +1156,7 @@ export class OWLClausification {
     return new DLOntology({
       ontologyIRI,
       dlClauses: [...dlClauses],
+      queryDLClauses: clausifyComplexObjectPropertyInclusions(axioms.complexObjectPropertyInclusions),
       positiveFacts: [...positiveFacts],
       negativeFacts: [...negativeFacts],
       atomicConcepts,
@@ -1198,7 +1192,7 @@ function _containsBottomDataProperty(dataProperties: Iterable<OWLDataProperty>) 
 }
 
 /**
- * Emit one clause per complex object property inclusion.
+ * Compile the finite-query RBox program; these clauses do not enter the reasoning tableau.
  *
  * `R1∘…∘Rn ⊑ S` becomes
  *

@@ -1,7 +1,10 @@
 import { createRequire } from 'node:module';
+import type {Atom} from '../../../lib/model/Atom.mjs';
+import type {ModelTerm} from '../../../lib/model/Term.mjs';
 import type {ResultNode,ResultNodeSet} from './query-results.ts';
 const require=createRequire(import.meta.url);
 export interface Reasoner {
+  answerQuery:(queryAtoms:Atom[],answerTerms:ModelTerm[])=>ModelTerm[][];
   isConsistent:()=>boolean; isSatisfiable:(expression:unknown)=>boolean;
   isEntailed:(axiom:unknown)=>boolean; hasType:(individual:unknown,concept:unknown,direct:boolean)=>boolean;
   classifyClasses:()=>unknown;dispose:()=>void;

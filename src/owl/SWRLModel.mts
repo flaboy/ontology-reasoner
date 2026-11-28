@@ -17,7 +17,7 @@ export type IndividualArgument = SWRLVariableInput | GroundIndividualArgument;
 export type GroundDataArgument = LiteralInput | {readonly literal: OWLLiteral};
 export type DataArgument = SWRLVariableInput | GroundDataArgument;
 export type RuleArgument = IndividualArgument | DataArgument;
-export interface SWRLRule {readonly body: readonly SWRLAtom[]; readonly head: readonly SWRLAtom[]}
+export interface SWRLRule {readonly type?: 'SWRLRule'; readonly body: readonly SWRLAtom[]; readonly head: readonly SWRLAtom[]}
 export type SWRLAtom =
   {readonly type: 'ClassAtom'; readonly classExpression: ClassExpression; readonly arg: IndividualArgument} |
   {readonly type: 'ObjectPropertyAtom'; readonly property: ObjectPropertyExpression; readonly arg1: IndividualArgument; readonly arg2: IndividualArgument} |

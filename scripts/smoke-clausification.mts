@@ -1,24 +1,23 @@
-'use strict';
 
 // ---------------------------------------------------------------------------
-// scripts/smoke-clausification.js — exercises every clause shape produced by
+// scripts/smoke-clausification.mts — exercises every clause shape produced by
 // OWLClausification against hand-computed expected clauses.
 // ---------------------------------------------------------------------------
 
-const E = require('../lib/owl/OWLExpressions.mjs');
-const C = require('../lib/structural/OWLClausification.mjs');
+import * as E from '../lib/owl/OWLExpressions.mjs';
+import * as C from '../lib/structural/OWLClausification.mjs';
 
 const EX = 'http://ex.org#';
-const c = (n) => E.owlClass(EX + n);
-const p = (n) => E.objectProperty(EX + n);
-const dp = (n) => E.dataProperty(EX + n);
-const ind = (n) => E.namedIndividual(EX + n);
-const xsd = (n) => E.datatype('http://www.w3.org/2001/XMLSchema#' + n);
+const c = (n: string) => E.owlClass(EX + n);
+const p = (n: string) => E.objectProperty(EX + n);
+const dp = (n: string) => E.dataProperty(EX + n);
+const ind = (n: string) => E.namedIndividual(EX + n);
+const xsd = (n: string) => E.datatype('http://www.w3.org/2001/XMLSchema#' + n);
 
 let pass = 0;
 let fail = 0;
 
-function clausesOf(axioms, opts) {
+function clausesOf(axioms: C.ClausificationInput, opts?: C.ClausificationOptions): C.ClausificationResult {
   const r = new C.OWLClausification().preprocessAndClausify(axioms, opts || { ontologyIRI: 'urn:test' });
   return r;
 }
@@ -30,17 +29,18 @@ function clausesOf(axioms, opts) {
  * @param {string[]} [expectedFacts] exact positive `Atom.toString()` forms
  * @param {string[]} [expectedNegFacts] exact negative `Atom.toString()` forms
  */
-function check(name, axioms, expectedClauses, expectedFacts, expectedNegFacts) {
-  let r;
+function check(name: string, axioms: C.ClausificationInput, expectedClauses?: readonly string[], expectedFacts?: readonly string[], expectedNegFacts?: readonly string[]): C.ClausificationResult | null {
+  let r: C.ClausificationResult;
   try {
     r = clausesOf(axioms);
   } catch (err) {
-    console.log(`FAIL ${name}: threw ${err.message}`);
+    const message = err instanceof Error ? err.message : String(err);
+    console.log(`FAIL ${name}: threw ${message}`);
     fail++;
     return null;
   }
-  const problems = [];
-  const compare = (label, gotList, wantList) => {
+  const problems: string[] = [];
+  const compare = (label: string, gotList: readonly {toString(): string}[], wantList: readonly string[] | undefined) => {
     if (wantList === undefined || wantList === null) return;
     const got = gotList.map(String).sort();
     const want = wantList.slice().sort();
@@ -63,20 +63,26 @@ function check(name, axioms, expectedClauses, expectedFacts, expectedNegFacts) {
   return r;
 }
 
-function checkThrows(name, axioms, messageFragment) {
+function checkThrows(name: string, axioms: C.ClausificationInput, messageFragment?: string): void {
   try {
     clausesOf(axioms);
     console.log(`FAIL ${name}: expected a throw`);
     fail++;
   } catch (err) {
-    if (!messageFragment || err.message.includes(messageFragment)) {
-      console.log(`ok   ${name} (threw: ${err.message.split('\n')[0]})`);
+    const message = err instanceof Error ? err.message : String(err);
+    if (!messageFragment || message.includes(messageFragment)) {
+      console.log(`ok   ${name} (threw: ${message.split('\n')[0]})`);
       pass++;
     } else {
-      console.log(`FAIL ${name}: wrong message: ${err.message}`);
+      console.log(`FAIL ${name}: wrong message: ${message}`);
       fail++;
     }
   }
+}
+
+function checkAutomaton(name: string, result: C.ClausificationResult | null, property: E.ObjectPropertyExpression): void {
+  if (result?.objectPropertyInclusionManager.getAutomaton(property) !== undefined) { console.log(`ok   ${name}`); pass++; }
+  else { console.log(`FAIL ${name}: missing role automaton`); fail++; }
 }
 
 // ---- 1. atomic subsumption -------------------------------------------------
@@ -202,15 +208,17 @@ check('R ⊑ S⁻',
   [{ axiomType: E.AxiomType.SUB_OBJECT_PROPERTY_OF, subProperty: p('R'), superProperty: E.objectInverseOf(p('S')) }],
   ['http://ex.org#S(Y, X) :- http://ex.org#R(X, Y)']);
 
-// ---- 16. transitivity → chain clause --------------------------------------
-check('R transitive',
+// ---- 16. transitivity → role automaton --------------------------------------
+const transitiveResult = check('R transitive',
   [{ axiomType: E.AxiomType.TRANSITIVE_OBJECT_PROPERTY, property: p('R') }],
-  ['http://ex.org#R(X, W0) :- http://ex.org#R(X, W0_1) ^ http://ex.org#R(W0_1, W0)']);
+  []);
+checkAutomaton('transitive role automaton', transitiveResult, p('R'));
 
 // ---- 17. property chain ----------------------------------------------------
-check('R∘S ⊑ T',
+const chainResult = check('R∘S ⊑ T',
   [{ axiomType: E.AxiomType.SUB_PROPERTY_CHAIN_OF, propertyChain: [p('R'), p('S')], superProperty: p('T') }],
-  ['http://ex.org#T(X, W0) :- http://ex.org#R(X, W0_1) ^ http://ex.org#S(W0_1, W0)']);
+  []);
+checkAutomaton('chain superproperty automaton', chainResult, p('T'));
 
 // ---- 18. asymmetric --------------------------------------------------------
 check('R asymmetric',
