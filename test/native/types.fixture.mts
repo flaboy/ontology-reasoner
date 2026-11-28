@@ -144,3 +144,15 @@ import {DataRangeConverter as TypedDataRangeConverter, OWLClausification as Type
  new TypedFactClausifier(new TypedDataRangeConverter(), new Set(), new Set()).visit({axiomType: 'ClassAssertion', classExpression: OWL.literal(1), individual: OWL.namedIndividual('urn:a')});
 // @ts-expect-error negative type oracle: replacement index is numeric
  new TypedClausification().preprocessAndClausify([], {firstReplacementIndex: 'invalid'});
+
+import {RoleAutomaton as TypedRoleAutomaton} from '../../lib/structural/RoleAutomaton.mjs';
+const typedAutomaton = new TypedRoleAutomaton();
+const typedAutomatonStart = typedAutomaton.addState(true, false), typedAutomatonEnd = typedAutomaton.addState(false, true);
+// @ts-expect-error negative type oracle: automaton labels are object roles, not data properties
+ typedAutomaton.addTransition(typedAutomatonStart, OWL.dataProperty('urn:invalid:label'), typedAutomatonEnd);
+// @ts-expect-error negative type oracle: automaton states cannot be replaced with numeric IDs
+ typedAutomaton.addTransition(0, OWL.objectProperty('urn:valid:label'), typedAutomatonEnd);
+// @ts-expect-error negative type oracle: accepted words contain object properties, not string identifiers
+ typedAutomaton.accepts(['urn:invalid:word']);
+// @ts-expect-error negative type oracle: explicit inverse relationships contain object properties only
+ normalized.addExplicitInverse(OWL.dataProperty('urn:invalid:inverse'), OWL.objectProperty('urn:valid:inverse'));

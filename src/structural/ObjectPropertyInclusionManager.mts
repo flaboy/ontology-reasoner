@@ -200,7 +200,7 @@ export class ObjectPropertyInclusionManager {
     /** Properties R with R ⊑ R⁻ (declared symmetric). */
     this.symmetricObjectProperties = findSymmetricProperties(simple);
     /** R ↦ set of S with `InverseObjectProperties(R,S)` semantics. */
-    this.inversePropertiesMap = buildInversePropertiesMap(simple);
+    this.inversePropertiesMap = buildInversePropertiesMap(simple, axioms.explicitInverses);
 
     /** The sub-property dependency graph (edges point sub → super). */
     this.propertyDependencyGraph = buildPropertyOrdering(simple, complex, this.equivalentPropertiesMap);
@@ -399,29 +399,24 @@ export function findSymmetricProperties(simpleObjectPropertyInclusions: SimpleIn
  * R ↦ { S : `InverseObjectProperties(R,S)` was asserted }, in both directions.
  * Port of HermiT's buildInversePropertiesMap.
  */
-export function buildInversePropertiesMap(simpleObjectPropertyInclusions: SimpleInclusions) {
-  const map = Object.assign(new Map<string, Set<string>>(), {exprOf: new Map<string, ObjectPropertyExpression>()}); // structuralKey -> Set<structuralKey>
-  const exprOf = new Map<string, ObjectPropertyExpression>();
-  const add = (a: ObjectPropertyExpression, b: ObjectPropertyExpression) => {
-    const ka = keyOf(a);
-    let set = map.get(ka);
-    if (!set) { set = new Set(); map.set(ka, set); }
-    set.add(keyOf(b));
-    exprOf.set(ka, a);
-    exprOf.set(keyOf(b), b);
+export function buildInversePropertiesMap(simpleObjectPropertyInclusions: SimpleInclusions, explicitInverses: ReadonlyMap<ObjectPropertyExpression, ReadonlySet<ObjectPropertyExpression>> = new Map()): InversePropertiesMap {
+  const map = Object.assign(new Map<string, Set<string>>(), {exprOf: new Map<string, ObjectPropertyExpression>()});
+  const add = (a: ObjectPropertyExpression, b: ObjectPropertyExpression): void => {
+    const key = keyOf(a); let set = map.get(key);
+    if (set === undefined) { set = new Set<string>(); map.set(key, set); }
+    set.add(keyOf(b)); map.exprOf.set(key, a); map.exprOf.set(keyOf(b), b);
   };
-  for (const inclusion of simpleObjectPropertyInclusions) {
-    const [p0, p1] = inclusion;
-    if (E.isAnonymousProperty(p1)) {
-      // p0 ⊑ q⁻  means  q ⊑ p0⁻  and  p0 ⊑ q⁻
-      add(p0, E.inversePropertyOf(p1));
-      add(E.inversePropertyOf(p1), p0);
-    } else if (E.isAnonymousProperty(p0)) {
-      add(p1, E.inversePropertyOf(p0));
-      add(E.inversePropertyOf(p0), p1);
+  for (const [property, inverses] of explicitInverses) for (const inverse of inverses) add(property, inverse);
+  const candidates = simpleObjectPropertyInclusions.filter(([sub, sup]) => E.isObjectInverseOf(sub) !== E.isObjectInverseOf(sup));
+  const contains = (sub: ObjectPropertyExpression, sup: ObjectPropertyExpression): boolean => candidates.some(([a, b]) => E.exprEquals(a, sub) && E.exprEquals(b, sup));
+  for (const [sub, sup] of candidates) {
+    const inverseSub = E.inversePropertyOf(sub), inverseSup = E.inversePropertyOf(sup);
+    if (E.isObjectInverseOf(sup) && contains(inverseSup, inverseSub)) {
+      add(sub, inverseSup); add(inverseSup, sub);
+    } else if (E.isObjectInverseOf(sub) && contains(inverseSub, inverseSup)) {
+      add(sup, inverseSub); add(inverseSub, sup);
     }
   }
-  map.exprOf = exprOf;
   return map;
 }
 

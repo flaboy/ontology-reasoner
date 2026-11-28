@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import * as E from '../../lib/owl/OWLExpressions.mjs';
 import {OWLAxioms} from '../../lib/structural/OWLAxioms.mjs';
 import {OWLNormalization} from '../../lib/structural/OWLNormalization.mjs';
+import {ObjectPropertyInclusionManager} from '../../lib/structural/ObjectPropertyInclusionManager.mjs';
 import {SWRLVariable, classAtom} from '../../lib/structural/RuleNormalizer.mjs';
 
 test('typed normalizer preserves named definitions, reuse and defining inclusions', () => {
@@ -52,4 +53,13 @@ test('normalizer deep exports preserve Set input, signatures and parser property
   assert.deepEqual(state.facts, [E.dataPropertyAssertion(dp, a, E.literal('value'))]);
   assert.equal(exported.ontologyIRIOf({getOntologyID: () => ({ontologyIRI: 'urn:normal:ontology'})}), 'urn:normal:ontology');
   assert.equal(exported.ontologyIRIOf({id: {ontologyIRI: null}}), null);
+});
+test('normalization retains explicit inverse declarations including inverse expressions', () => {
+  const state = new OWLAxioms(), normalizer = new OWLNormalization(state);
+  const r = E.objectProperty('urn:explicit:r'), inverseS = E.inversePropertyOf(E.objectProperty('urn:explicit:s'));
+  normalizer.processAxioms([{axiomType: E.AxiomType.INVERSE_OBJECT_PROPERTIES, firstProperty: r, secondProperty: inverseS}]);
+  assert.equal(state.explicitInverses.get(r)?.has(inverseS), true);
+  assert.equal(state.explicitInverses.get(inverseS)?.has(r), true);
+  const manager = new ObjectPropertyInclusionManager(state);
+  assert.equal(manager.inversePropertiesMap.get(E.structuralKey(r))?.has(E.structuralKey(inverseS)), true);
 });

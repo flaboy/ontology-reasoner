@@ -779,6 +779,7 @@ export class OWLNormalization {
         const first = view.firstProperty !== undefined ? view.firstProperty : view.property1;
         const second = view.secondProperty !== undefined ? view.secondProperty : view.property2;
         if (first === undefined || second === undefined) throw new TypeError('Inverse object properties require two properties');
+        axioms.addExplicitInverse(first, second);
         axioms.addObjectPropertyInclusion(first, E.inversePropertyOf(second));
         axioms.addObjectPropertyInclusion(second, E.inversePropertyOf(first));
         axioms.objectPropertiesOccurringInOWLAxioms.add(E.namedPropertyOf(first));

@@ -67,6 +67,7 @@ export class OWLAxioms {
   reflexiveObjectProperties: Set<ObjectPropertyExpression>;
   irreflexiveObjectProperties: Set<ObjectPropertyExpression>;
   asymmetricObjectProperties: Set<ObjectPropertyExpression>;
+  explicitInverses: Map<ObjectPropertyExpression, Set<ObjectPropertyExpression>>;
   dataPropertyInclusions: [OWLDataProperty, OWLDataProperty][];
   disjointDataProperties: OWLDataProperty[][];
   facts: Fact[];
@@ -101,6 +102,7 @@ export class OWLAxioms {
     this.irreflexiveObjectProperties = new Set();
     this.asymmetricObjectProperties = new Set();
 
+    this.explicitInverses = new Map();
     this.dataPropertyInclusions = [];
     this.disjointDataProperties = [];
 
@@ -141,6 +143,15 @@ export class OWLAxioms {
   addPropertyChain(chain: readonly ObjectPropertyExpression[], superProperty: ObjectPropertyExpression): this {
     this.complexObjectPropertyInclusions.push(
       new ComplexObjectPropertyInclusion(chain, superProperty));
+    return this;
+  }
+  addExplicitInverse(first: ObjectPropertyExpression, second: ObjectPropertyExpression): this {
+    const add = (from: ObjectPropertyExpression, to: ObjectPropertyExpression): void => {
+      let inverses = this.explicitInverses.get(from);
+      if (inverses === undefined) { inverses = new Set<ObjectPropertyExpression>(); this.explicitInverses.set(from, inverses); }
+      inverses.add(to);
+    };
+    add(first, second); add(second, first);
     return this;
   }
   /** `R ⊑ S` for object properties, honouring the ⊥/⊤ shortcuts. */

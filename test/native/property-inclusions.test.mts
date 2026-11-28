@@ -48,7 +48,7 @@ test('property equivalence and explicit inverse maps preserve structural identit
   const r = E.objectProperty('urn:map:r'), s = E.objectProperty('urn:map:s');
   const key = (p: E.ObjectPropertyExpression) => E.structuralKey(p);
   assert.equal(findEquivalentProperties([[r, s], [s, r]]).get(key(r))?.has(key(s)), true);
-  const inverse = buildInversePropertiesMap([[r, E.inversePropertyOf(s)]]);
+  const inverse = buildInversePropertiesMap([[r, E.inversePropertyOf(s)], [s, E.inversePropertyOf(r)]]);
   assert.equal(inverse.get(key(r))?.has(key(s)), true);
   assert.equal(inverse.get(key(s))?.has(key(r)), true);
   assert.equal(inverse.exprOf.get(key(r)), r);
@@ -57,4 +57,9 @@ test('complex inclusions require a superproperty at the native construction boun
   const r = E.objectProperty('urn:chain:r');
   assert.equal(new ComplexObjectPropertyInclusion([r], r).superObjectProperty, r);
   assert.throws(() => Reflect.construct(ComplexObjectPropertyInclusion, [[r]]), /superproperty/);
+});
+test('one-way inverse subproperty inclusion is not an explicit inverse relation', () => {
+  const r = E.objectProperty('urn:oneway:r'), s = E.objectProperty('urn:oneway:s');
+  const inverse = buildInversePropertiesMap([[r, E.inversePropertyOf(s)]]);
+  assert.equal(inverse.get(E.structuralKey(r))?.has(E.structuralKey(s)) ?? false, false);
 });
