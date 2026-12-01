@@ -1,3 +1,4 @@
+import {Semantic as S} from '../../lib/owl/SemanticVocabulary.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as E from '../../lib/owl/OWLExpressions.mjs';
@@ -7,7 +8,7 @@ import {SyntacticLocalityEvaluator} from '../../lib/modularity/SyntacticLocality
 import {LocalityOntologyManager} from '../../lib/modularity/Locality.mjs';
 const A=E.owlClass('urn:legacy:A'),B=E.owlClass('urn:legacy:B'),C=E.owlClass('urn:legacy:C'),p=E.objectProperty('urn:legacy:p'),i=E.namedIndividual('urn:legacy:i'),j=E.namedIndividual('urn:legacy:j');
 test('Manchester segmenter preserves declaration and annotation enrichment and the caller manager side effect',()=>{
- const decl={axiomType:'Declaration' as const,entity:A},label={axiomType:'AnnotationAssertion' as const,property:E.RDFS_NS+'label',subject:A.iri,value:E.literal('a')},unrelated={axiomType:'AnnotationAssertion' as const,property:E.RDFS_NS+'label',subject:C.iri,value:E.literal('c')};
+ const decl={axiomType:S.Declaration,entity:A},label={axiomType:S.AnnotationAssertion,property:E.RDFS_NS+'label',subject:A.iri,value:E.literal('a')},unrelated={axiomType:S.AnnotationAssertion,property:E.RDFS_NS+'label',subject:C.iri,value:E.literal('c')};
  const logical=E.subclassOf(A,B),assertion=E.classAssertion(A,i),different=E.differentIndividuals([i,j]),base=[decl,label,unrelated,logical,assertion,different];
  const manager=new LocalityOntologyManager(),extractor=new ManchesterModuleExtractor(manager,base,'BOTTOM');
  assert.equal(manager.getOntologies().size,1);assert.deepEqual(extractor.extract([A]),new Set([logical,assertion,decl,label,different]));

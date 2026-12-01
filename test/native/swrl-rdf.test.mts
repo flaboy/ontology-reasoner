@@ -1,3 +1,4 @@
+import {Semantic as S} from '../../lib/owl/SemanticVocabulary.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as E from '../../lib/owl/OWLExpressions.mjs';
@@ -21,13 +22,13 @@ const rule=(body:string,head:string,namespace='swrl',annotations='')=>'<'+namesp
 test('SWRL RDF maps the W3C parent/sibling/sex rule to executable native rules',()=>{
  const model=parse(variables+rule(roleAtom('hasParent','x','y')+roleAtom('hasSibling','y','z')+roleAtom('hasSex','z','male'),roleAtom('hasUncle','x','z'),'ruleml')+'<owl:NamedIndividual rdf:about="child"><ex:hasParent rdf:resource="parent"/></owl:NamedIndividual><owl:NamedIndividual rdf:about="parent"><ex:hasSibling rdf:resource="uncle"/></owl:NamedIndividual><owl:NamedIndividual rdf:about="uncle"><ex:hasSex rdf:resource="male"/></owl:NamedIndividual>');
  const rules=model.getAxioms().filter(isRule);assert.equal(rules.length,1);assert.equal(rules[0]?.body.length,3);assert.equal(rules[0]?.head.length,1);
- assert(!model.getAxioms().some(axiom=>'axiomType'in axiom&&axiom.axiomType==='ClassAssertion'));
+ assert(!model.getAxioms().some(axiom=>'axiomType'in axiom&&axiom.axiomType===S.ClassAssertion));
  const reasoner=new Reasoner(model);try{assert(reasoner.isConsistent());assert(reasoner.hasObjectPropertyRelationship(E.namedIndividual(ex+'child'),E.objectProperty(ex+'hasUncle'),E.namedIndividual(ex+'uncle')));assert(!reasoner.hasObjectPropertyRelationship(E.namedIndividual(ex+'parent'),E.objectProperty(ex+'hasUncle'),E.namedIndividual(ex+'child')));}finally{reasoner.dispose();}
 });
 test('SWRL RDF class rules preserve rule annotations and variable identity',()=>{
  const model=parse(variables+rule(classAtom('A','x'),classAtom('B','x'),'swrl','<rdfs:comment xml:lang="en">classification</rdfs:comment>')+'<owl:NamedIndividual rdf:about="i"><rdf:type rdf:resource="A"/></owl:NamedIndividual>');
  const mapped=model.getAxioms().find(isRule);assert(mapped);assert.equal(mapped.body[0]?.type,'ClassAtom');const atom=mapped.body[0];assert(atom?.type==='ClassAtom');assert(atom.arg instanceof SWRLVariable);assert.equal(atom.arg.name,ex+'x');
- const annotations='annotations'in mapped?mapped.annotations:undefined;assert(Array.isArray(annotations));assert.equal(annotations.length,1);assert(!model.getAxioms().some(axiom=>'axiomType'in axiom&&axiom.axiomType==='AnnotationAssertion'));
+ const annotations='annotations'in mapped?mapped.annotations:undefined;assert(Array.isArray(annotations));assert.equal(annotations.length,1);assert(!model.getAxioms().some(axiom=>'axiomType'in axiom&&axiom.axiomType===S.AnnotationAssertion));
  const reasoner=new Reasoner(model);try{assert(reasoner.hasType(E.namedIndividual(ex+'i'),E.owlClass(ex+'B'),false));}finally{reasoner.dispose();}
 });
 test('SWRL RDF infers data property categories and copies literal values through rules',()=>{
@@ -49,7 +50,7 @@ test('SWRL RDF maps equality and inequality to native atom kinds',()=>{
 });
 test('SWRL RDF accepts complex OWL class predicates without treating their syntax as facts',()=>{
  const atom='<swrl:ClassAtom><swrl:classPredicate><owl:Class><owl:intersectionOf rdf:parseType="Collection"><owl:Class rdf:about="A"/><owl:Class rdf:about="B"/></owl:intersectionOf></owl:Class></swrl:classPredicate>'+arg(1,'x')+'</swrl:ClassAtom>';
- const mapped=parse(variables+rule(atom,classAtom('C','x'))).getAxioms().find(isRule);assert(mapped);const body=mapped.body[0];assert(body?.type==='ClassAtom');assert.equal(body.classExpression.type,'ObjectIntersectionOf');
+ const mapped=parse(variables+rule(atom,classAtom('C','x'))).getAxioms().find(isRule);assert(mapped);const body=mapped.body[0];assert(body?.type==='ClassAtom');assert.equal(body.classExpression.type,S.ObjectIntersectionOf);
 });
 test('SWRL RDF maps ordered built-in arguments, while the HermiT-compatible engine explicitly rejects execution',()=>{
  const builtIn='<swrl:BuiltinAtom><swrl:builtin rdf:resource="http://www.w3.org/2003/11/swrlb#greaterThan"/><swrl:arguments><rdf:Description><rdf:first rdf:resource="y"/><rdf:rest><rdf:Description><rdf:first rdf:datatype="'+E.XSD_NS+'integer">18</rdf:first><rdf:rest rdf:resource="'+E.RDF_NS+'nil"/></rdf:Description></rdf:rest></rdf:Description></swrl:arguments></swrl:BuiltinAtom>';

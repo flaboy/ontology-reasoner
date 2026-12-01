@@ -1,3 +1,4 @@
+import {Semantic as S} from './SemanticVocabulary.mjs';
 // OWL 2 RDF mapping: https://www.w3.org/TR/owl2-mapping-to-rdf/
 import * as E from './OWLExpressions.mjs';
 import {SWRLVariable} from './SWRLModel.mjs';
@@ -188,7 +189,7 @@ export function mapRDFToOWL(graph:RDFGraph,declarations:RDFMappingDeclarations={
   consumeType(node,OWL+'Ontology');const imported=values(node,OWL+'imports');if(imported.length>0)importSubjects.add(rdfTermKey(node));for(const value of imported)imports.push(namedIRI(value));
   const version=one(node,OWL+'versionIRI');if(version!==undefined)headerVersions.set(rdfTermKey(node),namedIRI(version));
   const annotations=nodeAnnotations(node);if(index===0)ontologyAnnotations.push(...annotations);
-  else for(const annotation of annotations)axioms.push({axiomType:'AnnotationAssertion',property:annotation.property,subject:node.termType==='NamedNode'?node.value:E.anonymousIndividual(node.value),value:annotation.value,...(annotation.annotations?.length?{annotations:annotation.annotations}:{})});
+  else for(const annotation of annotations)axioms.push({axiomType:S.AnnotationAssertion,property:annotation.property,subject:node.termType==='NamedNode'?node.value:E.anonymousIndividual(node.value),value:annotation.value,...(annotation.annotations?.length?{annotations:annotation.annotations}:{})});
  }
  let selected=headers[0];
  if(headers.length>1){
@@ -201,65 +202,65 @@ export function mapRDFToOWL(graph:RDFGraph,declarations:RDFMappingDeclarations={
   if(metadataNodes.has(key)||ruleSyntaxNodes.has(key))continue;
   if(p===RDF+'type'&&o.termType==='NamedNode'){
    const type=o.value;if(s.termType==='NamedNode'){
-    if(type===OWL+'Class'||type===RDFS+'Class'){add({axiomType:'Declaration',entity:E.owlClass(s.value)},triple);continue;}
-    if(type===OWL+'ObjectProperty'){add({axiomType:'Declaration',entity:E.objectProperty(s.value)},triple);continue;}
-    if(type===OWL+'DatatypeProperty'){add({axiomType:'Declaration',entity:E.dataProperty(s.value)},triple);continue;}
-    if(type===OWL+'AnnotationProperty'){add({axiomType:'Declaration',entity:new E.OWLEntity(s.value,'AnnotationProperty')},triple);continue;}
-    if(type===RDFS+'Datatype'||type===OWL+'DataRange'){add({axiomType:'Declaration',entity:E.datatype(s.value)},triple);continue;}
-    if(type===RDF+'Property'){add({axiomType:'Declaration',entity:dataProperties.has(s.value)?E.dataProperty(s.value):E.objectProperty(s.value)},triple);continue;}
-    if(type===OWL+'NamedIndividual'){add({axiomType:'Declaration',entity:E.namedIndividual(s.value)},triple);continue;}
+    if(type===OWL+'Class'||type===RDFS+'Class'){add({axiomType:S.Declaration,entity:E.owlClass(s.value)},triple);continue;}
+    if(type===OWL+'ObjectProperty'){add({axiomType:S.Declaration,entity:E.objectProperty(s.value)},triple);continue;}
+    if(type===OWL+'DatatypeProperty'){add({axiomType:S.Declaration,entity:E.dataProperty(s.value)},triple);continue;}
+    if(type===OWL+'AnnotationProperty'){add({axiomType:S.Declaration,entity:new E.OWLEntity(s.value,S.AnnotationProperty)},triple);continue;}
+    if(type===RDFS+'Datatype'||type===OWL+'DataRange'){add({axiomType:S.Declaration,entity:E.datatype(s.value)},triple);continue;}
+    if(type===RDF+'Property'){add({axiomType:S.Declaration,entity:dataProperties.has(s.value)?E.dataProperty(s.value):E.objectProperty(s.value)},triple);continue;}
+    if(type===OWL+'NamedIndividual'){add({axiomType:S.Declaration,entity:E.namedIndividual(s.value)},triple);continue;}
    }
-   if(type===OWL+'FunctionalProperty'){add(s.termType==='NamedNode'&&dataProperties.has(s.value)?{axiomType:'FunctionalDataProperty',property:dataProperty(s)}:{axiomType:'FunctionalObjectProperty',property:objectProperty(s)},triple);continue;}
-   const characteristic:Record<string,'InverseFunctionalObjectProperty'|'TransitiveObjectProperty'|'SymmetricObjectProperty'|'AsymmetricObjectProperty'|'ReflexiveObjectProperty'|'IrreflexiveObjectProperty'>={[OWL+'InverseFunctionalProperty']:'InverseFunctionalObjectProperty',[OWL+'TransitiveProperty']:'TransitiveObjectProperty',[OWL+'SymmetricProperty']:'SymmetricObjectProperty',[OWL+'AsymmetricProperty']:'AsymmetricObjectProperty',[OWL+'ReflexiveProperty']:'ReflexiveObjectProperty',[OWL+'IrreflexiveProperty']:'IrreflexiveObjectProperty'};
+   if(type===OWL+'FunctionalProperty'){add(s.termType==='NamedNode'&&dataProperties.has(s.value)?{axiomType:S.FunctionalDataProperty,property:dataProperty(s)}:{axiomType:S.FunctionalObjectProperty,property:objectProperty(s)},triple);continue;}
+   const characteristic:Record<string,typeof S.InverseFunctionalObjectProperty|typeof S.TransitiveObjectProperty|typeof S.SymmetricObjectProperty|typeof S.AsymmetricObjectProperty|typeof S.ReflexiveObjectProperty|typeof S.IrreflexiveObjectProperty>={[OWL+'InverseFunctionalProperty']:S.InverseFunctionalObjectProperty,[OWL+'TransitiveProperty']:S.TransitiveObjectProperty,[OWL+'SymmetricProperty']:S.SymmetricObjectProperty,[OWL+'AsymmetricProperty']:S.AsymmetricObjectProperty,[OWL+'ReflexiveProperty']:S.ReflexiveObjectProperty,[OWL+'IrreflexiveProperty']:S.IrreflexiveObjectProperty};
    const tag=characteristic[type];if(tag){add({axiomType:tag,property:objectProperty(s)},triple);continue;}
    if([OWL+'Restriction',OWL+'Class',RDFS+'Class',RDFS+'Datatype',OWL+'DataRange',OWL+'ObjectProperty',RDF+'List',OWL+'AllDisjointClasses',OWL+'AllDisjointProperties',OWL+'AllDifferent',OWL+'NegativePropertyAssertion'].includes(type))continue;
    if(type===OWL+'Ontology')continue;
    if(type.startsWith(SWRL))throw new OWLRDFMappingError('Unsupported SWRL structural type '+type);
-   add({axiomType:'ClassAssertion',classExpression:classExpression(o),individual:individual(s)},triple);continue;
+   add({axiomType:S.ClassAssertion,classExpression:classExpression(o),individual:individual(s)},triple);continue;
   }
-  if(p===RDF+'type'){add({axiomType:'ClassAssertion',classExpression:classExpression(o),individual:individual(s)},triple);continue;}
-  if(p===RDFS+'subClassOf'){add({axiomType:'SubClassOf',subClass:classExpression(s),superClass:classExpression(o)},triple);continue;}
-  if(p===OWL+'equivalentClass'){add(s.termType==='NamedNode'&&datatypes.has(s.value)?{axiomType:'DatatypeDefinition',datatype:E.datatype(s.value),dataRange:dataRange(o)}:{axiomType:'EquivalentClasses',classExpressions:[classExpression(s),classExpression(o)]},triple);continue;}
-  if(p===OWL+'disjointWith'){add({axiomType:'DisjointClasses',classExpressions:[classExpression(s),classExpression(o)]},triple);continue;}
-  if(p===OWL+'disjointUnionOf'){add({axiomType:'DisjointUnion',owlClass:E.owlClass(namedIRI(s)),classExpressions:list(o).map(value=>classExpression(value))},triple);continue;}
-  if(p===OWL+'sameAs'||p===OWL+'differentFrom'){add({axiomType:p===OWL+'sameAs'?'SameIndividual':'DifferentIndividuals',individuals:[individual(s),individual(o)]},triple);continue;}
-  if(p===OWL+'propertyChainAxiom'){add({axiomType:'SubObjectPropertyChainOf',propertyChain:list(o).map(objectProperty),superProperty:objectProperty(s)},triple);continue;}
-  if(p===OWL+'hasKey'){add({axiomType:'HasKey',classExpression:classExpression(s),propertyExpressions:list(o).map(value=>value.termType==='NamedNode'&&dataProperties.has(value.value)?dataProperty(value):objectProperty(value))},triple);continue;}
-  if(p===OWL+'inverseOf'&&s.termType==='NamedNode'){add({axiomType:'InverseObjectProperties',firstProperty:objectProperty(s),secondProperty:objectProperty(o)},triple);continue;}
+  if(p===RDF+'type'){add({axiomType:S.ClassAssertion,classExpression:classExpression(o),individual:individual(s)},triple);continue;}
+  if(p===RDFS+'subClassOf'){add({axiomType:S.SubClassOf,subClass:classExpression(s),superClass:classExpression(o)},triple);continue;}
+  if(p===OWL+'equivalentClass'){add(s.termType==='NamedNode'&&datatypes.has(s.value)?{axiomType:S.DatatypeDefinition,datatype:E.datatype(s.value),dataRange:dataRange(o)}:{axiomType:S.EquivalentClasses,classExpressions:[classExpression(s),classExpression(o)]},triple);continue;}
+  if(p===OWL+'disjointWith'){add({axiomType:S.DisjointClasses,classExpressions:[classExpression(s),classExpression(o)]},triple);continue;}
+  if(p===OWL+'disjointUnionOf'){add({axiomType:S.DisjointUnion,owlClass:E.owlClass(namedIRI(s)),classExpressions:list(o).map(value=>classExpression(value))},triple);continue;}
+  if(p===OWL+'sameAs'||p===OWL+'differentFrom'){add({axiomType:p===OWL+'sameAs'?S.SameIndividual:S.DifferentIndividuals,individuals:[individual(s),individual(o)]},triple);continue;}
+  if(p===OWL+'propertyChainAxiom'){add({axiomType:S.SubObjectPropertyChainOf,propertyChain:list(o).map(objectProperty),superProperty:objectProperty(s)},triple);continue;}
+  if(p===OWL+'hasKey'){add({axiomType:S.HasKey,classExpression:classExpression(s),propertyExpressions:list(o).map(value=>value.termType==='NamedNode'&&dataProperties.has(value.value)?dataProperty(value):objectProperty(value))},triple);continue;}
+  if(p===OWL+'inverseOf'&&s.termType==='NamedNode'){add({axiomType:S.InverseObjectProperties,firstProperty:objectProperty(s),secondProperty:objectProperty(o)},triple);continue;}
   if([RDFS+'subPropertyOf',OWL+'equivalentProperty',OWL+'propertyDisjointWith'].includes(p)){
-   if(s.termType==='NamedNode'&&annotationProperties.has(s.value)){if(p!==RDFS+'subPropertyOf')throw new OWLRDFMappingError('Unsupported annotation property relation');add({axiomType:'SubAnnotationPropertyOf',subProperty:s.value,superProperty:namedIRI(o)},triple);}
-   else if(s.termType==='NamedNode'&&dataProperties.has(s.value)){if(p===RDFS+'subPropertyOf')add({axiomType:'SubDataPropertyOf',subProperty:dataProperty(s),superProperty:dataProperty(o)},triple);else add({axiomType:p===OWL+'equivalentProperty'?'EquivalentDataProperties':'DisjointDataProperties',properties:[dataProperty(s),dataProperty(o)]},triple);}
-   else if(p===RDFS+'subPropertyOf')add({axiomType:'SubObjectPropertyOf',subProperty:objectProperty(s),superProperty:objectProperty(o)},triple);else add({axiomType:p===OWL+'equivalentProperty'?'EquivalentObjectProperties':'DisjointObjectProperties',properties:[objectProperty(s),objectProperty(o)]},triple);continue;
+   if(s.termType==='NamedNode'&&annotationProperties.has(s.value)){if(p!==RDFS+'subPropertyOf')throw new OWLRDFMappingError('Unsupported annotation property relation');add({axiomType:S.SubAnnotationPropertyOf,subProperty:s.value,superProperty:namedIRI(o)},triple);}
+   else if(s.termType==='NamedNode'&&dataProperties.has(s.value)){if(p===RDFS+'subPropertyOf')add({axiomType:S.SubDataPropertyOf,subProperty:dataProperty(s),superProperty:dataProperty(o)},triple);else add({axiomType:p===OWL+'equivalentProperty'?S.EquivalentDataProperties:S.DisjointDataProperties,properties:[dataProperty(s),dataProperty(o)]},triple);}
+   else if(p===RDFS+'subPropertyOf')add({axiomType:S.SubObjectPropertyOf,subProperty:objectProperty(s),superProperty:objectProperty(o)},triple);else add({axiomType:p===OWL+'equivalentProperty'?S.EquivalentObjectProperties:S.DisjointObjectProperties,properties:[objectProperty(s),objectProperty(o)]},triple);continue;
   }
   if(p===RDFS+'domain'||p===RDFS+'range'){
-   if(s.termType==='NamedNode'&&annotationProperties.has(s.value))add(p===RDFS+'domain'?{axiomType:'AnnotationPropertyDomain',property:s.value,domain:namedIRI(o)}:{axiomType:'AnnotationPropertyRange',property:s.value,range:namedIRI(o)},triple);
-   else if(s.termType==='NamedNode'&&dataProperties.has(s.value))add(p===RDFS+'domain'?{axiomType:'DataPropertyDomain',property:dataProperty(s),domain:classExpression(o)}:{axiomType:'DataPropertyRange',property:dataProperty(s),range:dataRange(o)},triple);
-   else add(p===RDFS+'domain'?{axiomType:'ObjectPropertyDomain',property:objectProperty(s),domain:classExpression(o)}:{axiomType:'ObjectPropertyRange',property:objectProperty(s),range:classExpression(o)},triple);continue;
+   if(s.termType==='NamedNode'&&annotationProperties.has(s.value))add(p===RDFS+'domain'?{axiomType:S.AnnotationPropertyDomain,property:s.value,domain:namedIRI(o)}:{axiomType:S.AnnotationPropertyRange,property:s.value,range:namedIRI(o)},triple);
+   else if(s.termType==='NamedNode'&&dataProperties.has(s.value))add(p===RDFS+'domain'?{axiomType:S.DataPropertyDomain,property:dataProperty(s),domain:classExpression(o)}:{axiomType:S.DataPropertyRange,property:dataProperty(s),range:dataRange(o)},triple);
+   else add(p===RDFS+'domain'?{axiomType:S.ObjectPropertyDomain,property:objectProperty(s),domain:classExpression(o)}:{axiomType:S.ObjectPropertyRange,property:objectProperty(s),range:classExpression(o)},triple);continue;
   }
-  if(annotationProperties.has(p)){if([OWL+'AllDisjointClasses',OWL+'AllDisjointProperties',OWL+'AllDifferent',OWL+'NegativePropertyAssertion'].some(type=>typed(s,type)))continue;if(!ontologyNodes.has(key))add({axiomType:'AnnotationAssertion',property:p,subject:s.termType==='NamedNode'?s.value:E.anonymousIndividual(s.value),value:annotationValue(o)},triple);continue;}
+  if(annotationProperties.has(p)){if([OWL+'AllDisjointClasses',OWL+'AllDisjointProperties',OWL+'AllDifferent',OWL+'NegativePropertyAssertion'].some(type=>typed(s,type)))continue;if(!ontologyNodes.has(key))add({axiomType:S.AnnotationAssertion,property:p,subject:s.termType==='NamedNode'?s.value:E.anonymousIndividual(s.value),value:annotationValue(o)},triple);continue;}
   if(syntaxPredicates.has(p)||p===RDF+'first'||p===RDF+'rest'||p===OWL+'inverseOf')continue;
   if(p.startsWith(OWL)||p.startsWith(RDF)||p.startsWith(RDFS)||p.startsWith(SWRL))throw new OWLRDFMappingError('Unsupported structural predicate '+p);
-  if(dataProperties.has(p))add({axiomType:'DataPropertyAssertion',property:E.dataProperty(p),subject:individual(s),literal:literal(o)},triple);
-  else add({axiomType:'ObjectPropertyAssertion',property:E.objectProperty(p),subject:individual(s),object:individual(o)},triple);
+  if(dataProperties.has(p))add({axiomType:S.DataPropertyAssertion,property:E.dataProperty(p),subject:individual(s),literal:literal(o)},triple);
+  else add({axiomType:S.ObjectPropertyAssertion,property:E.objectProperty(p),subject:individual(s),object:individual(o)},triple);
  }
  for(const node of nodes.values()){
-  if(typed(node,OWL+'AllDifferent')){consumeType(node,OWL+'AllDifferent');add({axiomType:'DifferentIndividuals',individuals:list(one(node,has(node,OWL+'distinctMembers')?OWL+'distinctMembers':OWL+'members',true)).map(individual)},node);}
-  if(typed(node,OWL+'AllDisjointClasses')){consumeType(node,OWL+'AllDisjointClasses');add({axiomType:'DisjointClasses',classExpressions:list(one(node,OWL+'members',true)).map(value=>classExpression(value))},node);}
-  if(typed(node,OWL+'AllDisjointProperties')){consumeType(node,OWL+'AllDisjointProperties');const members=list(one(node,OWL+'members',true));add(members.some(value=>value.termType==='NamedNode'&&dataProperties.has(value.value))?{axiomType:'DisjointDataProperties',properties:members.map(dataProperty)}:{axiomType:'DisjointObjectProperties',properties:members.map(objectProperty)},node);}
-  if(typed(node,OWL+'NegativePropertyAssertion')){consumeType(node,OWL+'NegativePropertyAssertion');const subject=individual(one(node,OWL+'sourceIndividual',true)),property=one(node,OWL+'assertionProperty',true);add(has(node,OWL+'targetValue')?{axiomType:'NegativeDataPropertyAssertion',property:dataProperty(property),subject,literal:literal(one(node,OWL+'targetValue',true))}:{axiomType:'NegativeObjectPropertyAssertion',property:objectProperty(property),subject,object:individual(one(node,OWL+'targetIndividual',true))},node);}
+  if(typed(node,OWL+'AllDifferent')){consumeType(node,OWL+'AllDifferent');add({axiomType:S.DifferentIndividuals,individuals:list(one(node,has(node,OWL+'distinctMembers')?OWL+'distinctMembers':OWL+'members',true)).map(individual)},node);}
+  if(typed(node,OWL+'AllDisjointClasses')){consumeType(node,OWL+'AllDisjointClasses');add({axiomType:S.DisjointClasses,classExpressions:list(one(node,OWL+'members',true)).map(value=>classExpression(value))},node);}
+  if(typed(node,OWL+'AllDisjointProperties')){consumeType(node,OWL+'AllDisjointProperties');const members=list(one(node,OWL+'members',true));add(members.some(value=>value.termType==='NamedNode'&&dataProperties.has(value.value))?{axiomType:S.DisjointDataProperties,properties:members.map(dataProperty)}:{axiomType:S.DisjointObjectProperties,properties:members.map(objectProperty)},node);}
+  if(typed(node,OWL+'NegativePropertyAssertion')){consumeType(node,OWL+'NegativePropertyAssertion');const subject=individual(one(node,OWL+'sourceIndividual',true)),property=one(node,OWL+'assertionProperty',true);add(has(node,OWL+'targetValue')?{axiomType:S.NegativeDataPropertyAssertion,property:dataProperty(property),subject,literal:literal(one(node,OWL+'targetValue',true))}:{axiomType:S.NegativeObjectPropertyAssertion,property:objectProperty(property),subject,object:individual(one(node,OWL+'targetIndividual',true))},node);}
   if(node.termType==='BlankNode'&&has(node,OWL+'inverseOf'))objectProperty(node);
   const constructor=['intersectionOf','unionOf','complementOf','datatypeComplementOf','oneOf','onDatatype','onProperty'].some(name=>has(node,OWL+name));
   if(constructor){
-   if(rangeHint(node)){const range=dataRange(node,node.termType==='NamedNode');if(node.termType==='NamedNode')add({axiomType:'DatatypeDefinition',datatype:E.datatype(node.value),dataRange:range});}
+   if(rangeHint(node)){const range=dataRange(node,node.termType==='NamedNode');if(node.termType==='NamedNode')add({axiomType:S.DatatypeDefinition,datatype:E.datatype(node.value),dataRange:range});}
    else if(node.termType==='NamedNode'){
     // OWLAPI AbstractNamedEquivalentClassAxiomHandler handles each triple independently.
     consumeType(node,OWL+'Class');consumeType(node,RDFS+'Class');consumeType(node,OWL+'Restriction');
     let definitions=0;
     for(const name of ['intersectionOf','unionOf','complementOf','oneOf'] as const)for(const origin of graph.properties(node).get(OWL+name)??[]){
      const expression=name==='intersectionOf'?E.objectIntersectionOf(list(origin.object).map(value=>classExpression(value))):name==='unionOf'?E.objectUnionOf(list(origin.object).map(value=>classExpression(value))):name==='complementOf'?E.objectComplementOf(classExpression(origin.object)):E.objectOneOf(list(origin.object).map(individual));
-     add({axiomType:'EquivalentClasses',classExpressions:[E.owlClass(node.value),expression]},origin);definitions++;
+     add({axiomType:S.EquivalentClasses,classExpressions:[E.owlClass(node.value),expression]},origin);definitions++;
     }
-    if(has(node,OWL+'onProperty')){add({axiomType:'EquivalentClasses',classExpressions:[E.owlClass(node.value),restrictionExpression(node)]});definitions++;}
+    if(has(node,OWL+'onProperty')){add({axiomType:S.EquivalentClasses,classExpressions:[E.owlClass(node.value),restrictionExpression(node)]});definitions++;}
     if(definitions===0)throw new OWLRDFMappingError('Missing named class definition');
    }else classExpression(node);
   }

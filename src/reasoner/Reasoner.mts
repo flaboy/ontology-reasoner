@@ -1,3 +1,4 @@
+import {Semantic as S} from '../owl/SemanticVocabulary.mjs';
 import type {DescriptionGraph} from '../model/DescriptionGraph.mjs';
 function isRoleChain(value:E.ObjectPropertyExpression|readonly E.ObjectPropertyExpression[]):value is readonly E.ObjectPropertyExpression[]{return Array.isArray(value);}
 import type {ReadonlyHierarchySet} from '../hierarchy/HierarchyNode.mjs';
@@ -778,10 +779,10 @@ class Reasoner {
   _assertionEntitiesDefined(axiom: InputAxiom): boolean {
     if(isRule(axiom))return false;
     switch(axiom.axiomType){
-      case 'SameIndividual':case 'DifferentIndividuals':return axiom.individuals.every(ind=>this.isDefined(ind));
-      case 'ClassAssertion':return this.isDefined(axiom.individual)&&this._classAssertionIncremental(axiom.classExpression);
-      case 'ObjectPropertyAssertion':case 'NegativeObjectPropertyAssertion':return this.isDefined(axiom.subject)&&this.isDefined(axiom.object)&&this._propertyDefined(axiom.property);
-      case 'DataPropertyAssertion':case 'NegativeDataPropertyAssertion':return this.isDefined(axiom.subject)&&this._propertyDefined(axiom.property);
+      case S.SameIndividual:case S.DifferentIndividuals:return axiom.individuals.every(ind=>this.isDefined(ind));
+      case S.ClassAssertion:return this.isDefined(axiom.individual)&&this._classAssertionIncremental(axiom.classExpression);
+      case S.ObjectPropertyAssertion:case S.NegativeObjectPropertyAssertion:return this.isDefined(axiom.subject)&&this.isDefined(axiom.object)&&this._propertyDefined(axiom.property);
+      case S.DataPropertyAssertion:case S.NegativeDataPropertyAssertion:return this.isDefined(axiom.subject)&&this._propertyDefined(axiom.property);
       default:return true;
     }
   }
@@ -789,7 +790,7 @@ class Reasoner {
   /** Whether a (possibly inverse) object property or a data property is defined. */
   _propertyDefined(propertyExpression: E.ObjectPropertyExpression | E.OWLDataProperty) {
     if (propertyExpression === undefined || propertyExpression === null) return true;
-    if (propertyExpression.type === 'ObjectInverseOf') {
+    if (propertyExpression.type === S.ObjectInverseOf) {
       return this.isDefined(E.namedPropertyOf(propertyExpression));
     }
     return this.isDefined(propertyExpression);
@@ -1055,7 +1056,7 @@ class Reasoner {
 
   // ---- entailment -----------------------------------------------------------
 
-  isEntailmentCheckingSupported(_axiomType: string) : boolean { return true; }
+  isEntailmentCheckingSupported(_axiomType: E.AxiomKind | 'SWRLRule' | 'ImportsDeclaration') : boolean { return true; }
 
   /**
    * Whether `axiom` (or every axiom in a set/array of them) follows from the

@@ -1,3 +1,4 @@
+import {Semantic as OWLCode} from '../../../lib/owl/SemanticVocabulary.mjs';
 import {createReasoner} from '../../../lib/reasoner/Reasoner.mjs';
 import {axiomSignature} from '../../../lib/modularity/Signature.mjs';
 import {builtInDatatypeIRIs} from '../../../lib/modularity/DatatypeVocabulary.mjs';
@@ -72,8 +73,8 @@ export class SourceLocalityFixture {
   readonly checkAdditionalEntailment=(expected:boolean,premises:Iterable<InputAxiom>,goal:InputAxiom):void=>{
     this.#record();const source=[...premises],declared=new Map(source.map(axiom=>[E.structuralKey(axiom),axiom]));
     for(const axiom of [...source,goal])for(const entity of axiomSignature(axiom)){
-      const iri=entity.iri,builtin=entity.entityType==='Datatype'?builtInDatatypeIRIs.has(iri):entity.entityType==='Class'?[E.IRI_THING,E.IRI_NOTHING].includes(iri):entity.entityType==='ObjectProperty'?[E.IRI_TOP_OBJECT_PROPERTY,E.IRI_BOTTOM_OBJECT_PROPERTY].includes(iri):entity.entityType==='DataProperty'?[E.IRI_TOP_DATA_PROPERTY,E.IRI_BOTTOM_DATA_PROPERTY].includes(iri):false;
-      if(!builtin){const declaration:InputAxiom={axiomType:'Declaration',entity};declared.set(E.structuralKey(declaration),declaration);}
+      const iri=entity.iri,builtin=entity.entityType===OWLCode.Datatype?builtInDatatypeIRIs.has(iri):entity.entityType===OWLCode.Class?[E.IRI_THING,E.IRI_NOTHING].includes(iri):entity.entityType===OWLCode.ObjectProperty?[E.IRI_TOP_OBJECT_PROPERTY,E.IRI_BOTTOM_OBJECT_PROPERTY].includes(iri):entity.entityType===OWLCode.DataProperty?[E.IRI_TOP_DATA_PROPERTY,E.IRI_BOTTOM_DATA_PROPERTY].includes(iri):false;
+      if(!builtin){const declaration:InputAxiom={axiomType:OWLCode.Declaration,entity};declared.set(E.structuralKey(declaration),declaration);}
     }
     const ownManager=new LocalityOntologyManager(),ontology=ownManager.createOntology(declared.values());
     try{const reasoner=createReasoner(ontology);try{assert.equal(reasoner.isConsistent(),true,'Entailment fixture must be consistent');assert.equal(reasoner.isEntailed(goal),expected);}finally{reasoner.dispose();}}finally{ownManager.removeOntology(ontology);}

@@ -1,3 +1,4 @@
+import {Semantic as S,semanticName} from '../../../lib/owl/SemanticVocabulary.mjs';
 // OWLAPI SimpleRenderer extension for the fixed comparison fixtures.
 import * as E from '../../../lib/owl/OWLExpressions.mjs';
 import type {InputAxiom} from '../../../lib/structural/normalization-model.mjs';
@@ -24,19 +25,18 @@ export function comparisonAxiomText(axiom:InputAxiom):string {
  if(isRule(axiom))return 'DLSafeRule(Body('+axiom.body.map(swrlAtomText).join(' ')+') Head('+axiom.head.map(swrlAtomText).join(' ')+'))';
  let body:string;
  switch(axiom.axiomType){
-  case 'Declaration':{const names:Record<NormalizationEntityKind,string>={Class:'Class',ObjectProperty:'ObjectProperty',DataProperty:'DataProperty',NamedIndividual:'NamedIndividual',Datatype:'Datatype',AnnotationProperty:'AnnotationProperty'};body='Declaration('+names[axiom.entity.entityType]+'('+comparisonObjectText(axiom.entity)+'))';break;}
-  case 'AnnotationAssertion':body='AnnotationAssertion('+[axiom.property,axiom.subject,axiom.value].map(comparisonObjectText).join(' ')+')';break;
-  case 'SubAnnotationPropertyOf':body='SubAnnotationPropertyOf('+comparisonObjectText(axiom.subProperty)+' '+comparisonObjectText(axiom.superProperty)+')';break;
-  case 'AnnotationPropertyDomain':body='AnnotationPropertyDomain('+comparisonObjectText(axiom.property)+' '+comparisonObjectText(axiom.domain)+')';break;
-  case 'AnnotationPropertyRange':body='AnnotationPropertyRange('+comparisonObjectText(axiom.property)+' '+comparisonObjectText(axiom.range)+')';break;
-  case 'EquivalentObjectProperties':case 'DisjointObjectProperties':case 'EquivalentDataProperties':case 'DisjointDataProperties':body=axiom.axiomType+'('+ordered(axiom.properties)+')';break;
-  case 'SubObjectPropertyChainOf':body='SubObjectPropertyOf(ObjectPropertyChain('+axiom.propertyChain.map(comparisonObjectText).join(' ')+') '+comparisonObjectText(axiom.superProperty)+')';break;
-  case 'InverseObjectProperties':{const first=axiom.firstProperty??axiom.property1,second=axiom.secondProperty??axiom.property2;if(first===undefined||second===undefined)throw new TypeError('Missing inverse property');body='InverseObjectProperties('+comparisonObjectText(first)+' '+comparisonObjectText(second)+')';break;}
-  case 'FunctionalObjectProperty':case 'InverseFunctionalObjectProperty':case 'ReflexiveObjectProperty':case 'IrreflexiveObjectProperty':case 'SymmetricObjectProperty':case 'AsymmetricObjectProperty':case 'TransitiveObjectProperty':case 'FunctionalDataProperty':body=axiom.axiomType+'('+comparisonObjectText(axiom.property)+')';break;
-  case 'DatatypeDefinition':body='DatatypeDefinition('+comparisonObjectText(axiom.datatype)+' '+comparisonObjectText(axiom.dataRange)+')';break;
+  case S.Declaration:{const names:Record<number,string>={[S.Class]:'Class',[S.ObjectProperty]:'ObjectProperty',[S.DataProperty]:'DataProperty',[S.NamedIndividual]:'NamedIndividual',[S.Datatype]:'Datatype',[S.AnnotationProperty]:'AnnotationProperty'};body='Declaration('+names[axiom.entity.entityType]+'('+comparisonObjectText(axiom.entity)+'))';break;}
+  case S.AnnotationAssertion:body='AnnotationAssertion('+[axiom.property,axiom.subject,axiom.value].map(comparisonObjectText).join(' ')+')';break;
+  case S.SubAnnotationPropertyOf:body='SubAnnotationPropertyOf('+comparisonObjectText(axiom.subProperty)+' '+comparisonObjectText(axiom.superProperty)+')';break;
+  case S.AnnotationPropertyDomain:body='AnnotationPropertyDomain('+comparisonObjectText(axiom.property)+' '+comparisonObjectText(axiom.domain)+')';break;
+  case S.AnnotationPropertyRange:body='AnnotationPropertyRange('+comparisonObjectText(axiom.property)+' '+comparisonObjectText(axiom.range)+')';break;
+  case S.EquivalentObjectProperties:case S.DisjointObjectProperties:case S.EquivalentDataProperties:case S.DisjointDataProperties:body=semanticName(axiom.axiomType)+'('+ordered(axiom.properties)+')';break;
+  case S.SubObjectPropertyChainOf:body='SubObjectPropertyOf(ObjectPropertyChain('+axiom.propertyChain.map(comparisonObjectText).join(' ')+') '+comparisonObjectText(axiom.superProperty)+')';break;
+  case S.InverseObjectProperties:{const first=axiom.firstProperty??axiom.property1,second=axiom.secondProperty??axiom.property2;if(first===undefined||second===undefined)throw new TypeError('Missing inverse property');body='InverseObjectProperties('+comparisonObjectText(first)+' '+comparisonObjectText(second)+')';break;}
+  case S.FunctionalObjectProperty:case S.InverseFunctionalObjectProperty:case S.ReflexiveObjectProperty:case S.IrreflexiveObjectProperty:case S.SymmetricObjectProperty:case S.AsymmetricObjectProperty:case S.TransitiveObjectProperty:case S.FunctionalDataProperty:body=semanticName(axiom.axiomType)+'('+comparisonObjectText(axiom.property)+')';break;
+  case S.DatatypeDefinition:body='DatatypeDefinition('+comparisonObjectText(axiom.datatype)+' '+comparisonObjectText(axiom.dataRange)+')';break;
   default:body=owlApiAxiomText(axiom);
  }
  const annotations=record(axiom).annotations;if(annotations===undefined||array(annotations).length===0)return body;
  const index=body.indexOf('(');return body.slice(0,index+1)+array(annotations).map(annotationText).join(' ')+' '+body.slice(index+1);
 }
-type NormalizationEntityKind='Class'|'ObjectProperty'|'DataProperty'|'NamedIndividual'|'Datatype'|'AnnotationProperty';

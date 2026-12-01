@@ -1,3 +1,4 @@
+import {Semantic as OWLCode} from '../lib/owl/SemanticVocabulary.mjs';
 import {parserSamples} from '../scripts/parser-samples.mts';
 import {errorValue} from '../test/helpers.mts';
 import type {NormalizationEntity} from '../lib/structural/normalization-model.mjs';
@@ -26,7 +27,7 @@ const cls = (n: string) => E.owlClass(EX + n);
 const op = (n: string) => E.objectProperty(EX + n);
 const dp = (n: string) => E.dataProperty(EX + n);
 const ind = (n: string) => E.namedIndividual(EX + n);
-const decl = (entity: NormalizationEntity) => ({ axiomType: "Declaration" as const, entity });
+const decl = (entity: NormalizationEntity) => ({ axiomType: OWLCode.Declaration, entity });
 /** Strip the demo and OWL namespaces so printed IRIs stay readable. */
 const short = (x: unknown) => String(E.iriString(x)).replace(EX, '').replace(E.OWL_NS, 'owl:');
 
@@ -76,13 +77,13 @@ const axioms = [
   E.equivalentClasses([Father, E.objectIntersectionOf([Man, Parent])]),
   E.equivalentClasses([Mother, E.objectIntersectionOf([Woman, Parent])]),
 
-  { axiomType: "SubObjectPropertyOf" as const, subProperty: hasChild, superProperty: hasDescendant },
-  { axiomType: "SubObjectPropertyOf" as const, subProperty: hasParent, superProperty: hasAncestor },
-  { axiomType: "InverseObjectProperties" as const,
+  { axiomType: OWLCode.SubObjectPropertyOf, subProperty: hasChild, superProperty: hasDescendant },
+  { axiomType: OWLCode.SubObjectPropertyOf, subProperty: hasParent, superProperty: hasAncestor },
+  { axiomType: OWLCode.InverseObjectProperties,
     firstProperty: hasParent, secondProperty: hasChild,
     property1: hasParent, property2: hasChild },
-  { axiomType: "TransitiveObjectProperty" as const, property: hasAncestor },
-  { axiomType: "FunctionalObjectProperty" as const, property: hasBioMother },
+  { axiomType: OWLCode.TransitiveObjectProperty, property: hasAncestor },
+  { axiomType: OWLCode.FunctionalObjectProperty, property: hasBioMother },
 
   E.classAssertion(Man, john),
   E.classAssertion(Woman, mary),
@@ -178,7 +179,7 @@ show('⊨ ClassAssertion(Parent, john)', reasoner.isEntailed(E.classAssertion(Pa
 show('⊨ ClassAssertion(Father, john)', reasoner.isEntailed(E.classAssertion(Father, john)));
 show('⊨ SameIndividual(john, mary)', reasoner.isEntailed(E.sameIndividual([john, mary])));
 show('⊨ hasChild ⊑ hasDescendant',
-  reasoner.isEntailed({ axiomType: "SubObjectPropertyOf" as const, subProperty: hasChild, superProperty: hasDescendant }));
+  reasoner.isEntailed({ axiomType: OWLCode.SubObjectPropertyOf, subProperty: hasChild, superProperty: hasDescendant }));
 
 reasoner.dispose();
 

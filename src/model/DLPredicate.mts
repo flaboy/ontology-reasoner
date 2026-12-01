@@ -1,3 +1,4 @@
+import {Namespace,BuiltinIri,builtinIri} from '../owl/SemanticVocabulary.mjs';
 import type {DescriptionGraph,ExistsDescriptionGraph} from './DescriptionGraph.mjs';
 import type {Constant} from './Term.mjs';
 
@@ -52,18 +53,18 @@ export interface FacetRestriction {
 }
 
 // Well-known IRIs.
-export const OWL = 'http://www.w3.org/2002/07/owl#';
-export const RDF = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#';
-export const RDFS = 'http://www.w3.org/2000/01/rdf-schema#';
-export const XSD = 'http://www.w3.org/2001/XMLSchema#';
+export const OWL = Namespace.owl;
+export const RDF = Namespace.rdf;
+export const RDFS = Namespace.rdfs;
+export const XSD = Namespace.xsd;
 
-export const IRI_THING = OWL + 'Thing';
-export const IRI_NOTHING = OWL + 'Nothing';
-export const IRI_LITERAL = RDFS + 'Literal';
-export const IRI_TOP_OBJECT_PROPERTY = OWL + 'topObjectProperty';
-export const IRI_BOTTOM_OBJECT_PROPERTY = OWL + 'bottomObjectProperty';
-export const IRI_TOP_DATA_PROPERTY = OWL + 'topDataProperty';
-export const IRI_BOTTOM_DATA_PROPERTY = OWL + 'bottomDataProperty';
+export const IRI_THING = builtinIri(BuiltinIri.OWL_THING);
+export const IRI_NOTHING = builtinIri(BuiltinIri.OWL_NOTHING);
+export const IRI_LITERAL = builtinIri(BuiltinIri.RDFS_LITERAL);
+export const IRI_TOP_OBJECT_PROPERTY = builtinIri(BuiltinIri.OWL_TOP_OBJECT_PROPERTY);
+export const IRI_BOTTOM_OBJECT_PROPERTY = builtinIri(BuiltinIri.OWL_BOTTOM_OBJECT_PROPERTY);
+export const IRI_TOP_DATA_PROPERTY = builtinIri(BuiltinIri.OWL_TOP_DATA_PROPERTY);
+export const IRI_BOTTOM_DATA_PROPERTY = builtinIri(BuiltinIri.OWL_BOTTOM_DATA_PROPERTY);
 
 /** Abstract base for all predicates. */
 export abstract class DLPredicate<K extends PredicateKind = PredicateKind> {

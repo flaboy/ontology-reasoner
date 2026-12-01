@@ -1,3 +1,4 @@
+import {Semantic as S} from '../lib/owl/SemanticVocabulary.mjs';
 import type {InputAxiom, NormalizationAxiom, NormalizationEntity, OntologyDocument} from '../lib/structural/normalization-model.mjs';
 import type {ClausificationInput} from '../lib/structural/OWLClausification.mjs';
 import type {ConfigurationOptions} from '../lib/Configuration.mjs';
@@ -30,11 +31,11 @@ const dt = (n: string) => E.datatype(EX + n);
 
 const AT = E.AxiomType;
 
-const declaration = (entity: NormalizationEntity): NormalizationAxiom<'Declaration'> => ({ axiomType: "Declaration" as const, entity });
-const datatypeDefinition = (datatype: E.OWLDatatype, dataRange: E.DataRange): NormalizationAxiom<'DatatypeDefinition'> =>
-  ({ axiomType: "DatatypeDefinition" as const, datatype, dataRange });
-const dataPropertyRange = (property: E.OWLDataProperty, range: E.DataRange): NormalizationAxiom<'DataPropertyRange'> =>
-  ({ axiomType: "DataPropertyRange" as const, property, range });
+const declaration = (entity: NormalizationEntity): NormalizationAxiom<typeof S.Declaration> => ({ axiomType: S.Declaration, entity });
+const datatypeDefinition = (datatype: E.OWLDatatype, dataRange: E.DataRange): NormalizationAxiom<typeof S.DatatypeDefinition> =>
+  ({ axiomType: S.DatatypeDefinition, datatype, dataRange });
+const dataPropertyRange = (property: E.OWLDataProperty, range: E.DataRange): NormalizationAxiom<typeof S.DataPropertyRange> =>
+  ({ axiomType: S.DataPropertyRange, property, range });
 const differentIndividuals = (individuals: readonly E.Individual[]) =>
   E.differentIndividuals(individuals);
 

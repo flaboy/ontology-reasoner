@@ -1,3 +1,4 @@
+import {Semantic as S} from '../../lib/owl/SemanticVocabulary.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {constantsEqual,constantMembership,checkConstraintsSatisfiable,enumerateFiniteSpace} from '../../lib/datatypes/DatatypeReasoning.mjs';
@@ -38,5 +39,5 @@ test('floating literal and facet loading validates lexical form and bound value-
   assert.equal(createReasoner([E.dataPropertyAssertion(p,i,E.literal('Infinity',kind(name)))]).isConsistent(),true);
  }
  for(const lexical of ['not-a-number','0x1p0','1.2.3'])assert.throws(()=>createReasoner([E.dataPropertyAssertion(p,i,E.literal(lexical,kind('float')))]));
- assert.throws(()=>createReasoner([{axiomType:'DataPropertyRange',property:p,range:E.datatypeRestriction(E.datatype(kind('float')),[{facet:P.XSD+'minInclusive',value:E.literal('1',kind('double'))}])}]));
+ assert.throws(()=>createReasoner([{axiomType:S.DataPropertyRange,property:p,range:E.datatypeRestriction(E.datatype(kind('float')),[{facet:P.XSD+'minInclusive',value:E.literal('1',kind('double'))}])}]));
 });

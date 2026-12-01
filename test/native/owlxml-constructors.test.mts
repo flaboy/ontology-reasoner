@@ -1,3 +1,4 @@
+import {Semantic as SemanticTags,semanticName} from '../../lib/owl/SemanticVocabulary.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as E from '../../lib/owl/OWLExpressions.mjs';
@@ -21,7 +22,7 @@ test('OWL/XML literals keep opaque anyURI values while datatype and import IRIs 
 });
 test('OWL/XML anonymous individuals share document-local identity and keep documents isolated',()=>{
  const source=ontology('<SameIndividual><AnonymousIndividual nodeID="x"/><AnonymousIndividual nodeID="x"/></SameIndividual>'),a=readOWLXML(source).getAxioms()[0],b=readOWLXML(source).getAxioms()[0];
- assert(a&&b&&a.axiomType==='SameIndividual'&&b.axiomType==='SameIndividual');assert.equal(a.individuals[0],a.individuals[1]);assert.notDeepEqual(a.individuals[0],b.individuals[0]);
+ assert(a&&b&&a.axiomType===SemanticTags.SameIndividual&&b.axiomType===SemanticTags.SameIndividual);assert.equal(a.individuals[0],a.individuals[1]);assert.notDeepEqual(a.individuals[0],b.individuals[0]);
 });
 test('OWL/XML rejects unknown constructors, duplicate prefixes, invalid arity and non-integral cardinality',()=>{
  for(const body of ['<Unknown/>','<Prefix name="ex" IRI="https://example.org/o#"/>','<SubClassOf>'+c('A')+'</SubClassOf>','<SubClassOf>'+c('A')+'<ObjectMinCardinality cardinality="1.5">'+r('r')+'</ObjectMinCardinality></SubClassOf>'])assert.throws(()=>readOWLXML(ontology(body)),SyntaxError);
@@ -47,7 +48,7 @@ const expressions:readonly [string,E.ClassExpression][]=[
  ['<DataExactCardinality cardinality="2">'+d('p')+dt+'</DataExactCardinality>',E.dataExactCardinality(2,P,integer)],
 ];
 for(const [source,expected]of expressions)test('OWL/XML class constructor '+expected.type,()=>{
- const actual=readOWLXML(ontology('<SubClassOf>'+c('B')+source+'</SubClassOf>')).getAxioms()[0];assert(actual?.axiomType==='SubClassOf');assert.equal(E.structuralKey(actual.superClass),E.structuralKey(expected));
+ const actual=readOWLXML(ontology('<SubClassOf>'+c('B')+source+'</SubClassOf>')).getAxioms()[0];assert(actual?.axiomType===SemanticTags.SubClassOf);assert.equal(E.structuralKey(actual.superClass),E.structuralKey(expected));
 });
 const ranges:readonly [string,E.DataRange][]=[
  [dt,integer],['<DataIntersectionOf>'+dt+'<Datatype IRI="'+E.XSD_NS+'decimal"/></DataIntersectionOf>',E.dataIntersectionOf([integer,E.datatype(E.XSD_NS+'decimal')])],
@@ -57,35 +58,35 @@ const ranges:readonly [string,E.DataRange][]=[
  ['<DatatypeRestriction>'+dt+'<FacetRestriction facet="'+E.XSD_NS+'minInclusive">'+value+'</FacetRestriction></DatatypeRestriction>',E.datatypeRestriction(integer,[{facet:E.XSD_NS+'minInclusive',value:two}])],
 ];
 for(const [source,expected]of ranges)test('OWL/XML data range '+expected.type,()=>{
- const actual=readOWLXML(ontology('<DataPropertyRange>'+d('p')+source+'</DataPropertyRange>')).getAxioms()[0];assert(actual?.axiomType==='DataPropertyRange');assert.equal(E.structuralKey(actual.range),E.structuralKey(expected));
+ const actual=readOWLXML(ontology('<DataPropertyRange>'+d('p')+source+'</DataPropertyRange>')).getAxioms()[0];assert(actual?.axiomType===SemanticTags.DataPropertyRange);assert.equal(E.structuralKey(actual.range),E.structuralKey(expected));
 });
 import type {NormalizationAxiom} from '../../lib/structural/normalization-model.mjs';
 const axioms:readonly (readonly [string,NormalizationAxiom])[]=[
- ['<EquivalentClasses>'+c('A')+c('B')+'</EquivalentClasses>',{axiomType:'EquivalentClasses',classExpressions:[A,B]}],
- ['<DisjointClasses>'+c('A')+c('B')+'</DisjointClasses>',{axiomType:'DisjointClasses',classExpressions:[A,B]}],
+ ['<EquivalentClasses>'+c('A')+c('B')+'</EquivalentClasses>',{axiomType:SemanticTags.EquivalentClasses,classExpressions:[A,B]}],
+ ['<DisjointClasses>'+c('A')+c('B')+'</DisjointClasses>',{axiomType:SemanticTags.DisjointClasses,classExpressions:[A,B]}],
  ['<DisjointUnion>'+c('A')+c('B')+c('C')+'</DisjointUnion>',E.disjointUnion(A,[B,E.owlClass('https://example.org/o#C')])],
- ['<SubObjectPropertyOf>'+r('r')+r('s')+'</SubObjectPropertyOf>',{axiomType:'SubObjectPropertyOf',subProperty:R,superProperty:S}],
- ['<SubObjectPropertyOf><ObjectPropertyChain>'+r('r')+r('s')+'</ObjectPropertyChain>'+r('r')+'</SubObjectPropertyOf>',{axiomType:'SubObjectPropertyChainOf',propertyChain:[R,S],superProperty:R}],
- ['<EquivalentObjectProperties>'+r('r')+r('s')+'</EquivalentObjectProperties>',{axiomType:'EquivalentObjectProperties',properties:[R,S]}],
- ['<DisjointObjectProperties>'+r('r')+r('s')+'</DisjointObjectProperties>',{axiomType:'DisjointObjectProperties',properties:[R,S]}],
- ['<InverseObjectProperties>'+r('r')+r('s')+'</InverseObjectProperties>',{axiomType:'InverseObjectProperties',firstProperty:R,secondProperty:S}],
- ['<ObjectPropertyDomain>'+r('r')+c('A')+'</ObjectPropertyDomain>',{axiomType:'ObjectPropertyDomain',property:R,domain:A}],
- ['<ObjectPropertyRange>'+r('r')+c('A')+'</ObjectPropertyRange>',{axiomType:'ObjectPropertyRange',property:R,range:A}],
- ...(['FunctionalObjectProperty','InverseFunctionalObjectProperty','ReflexiveObjectProperty','IrreflexiveObjectProperty','SymmetricObjectProperty','AsymmetricObjectProperty','TransitiveObjectProperty'] as const).map(kind=>['<'+kind+'>'+r('r')+'</'+kind+'>',{axiomType:kind,property:R}] as const),
- ['<SubDataPropertyOf>'+d('p')+d('q')+'</SubDataPropertyOf>',{axiomType:'SubDataPropertyOf',subProperty:P,superProperty:E.dataProperty('https://example.org/o#q')}],
- ...(['EquivalentDataProperties','DisjointDataProperties'] as const).map(kind=>['<'+kind+'>'+d('p')+d('q')+'</'+kind+'>',{axiomType:kind,properties:[P,E.dataProperty('https://example.org/o#q')]}] as const),
- ['<DataPropertyDomain>'+d('p')+c('A')+'</DataPropertyDomain>',{axiomType:'DataPropertyDomain',property:P,domain:A}],
- ['<FunctionalDataProperty>'+d('p')+'</FunctionalDataProperty>',{axiomType:'FunctionalDataProperty',property:P}],
- ['<DatatypeDefinition><Datatype IRI="urn:custom"/>'+dt+'</DatatypeDefinition>',{axiomType:'DatatypeDefinition',datatype:E.datatype('urn:custom'),dataRange:integer}],
- ['<HasKey>'+c('A')+r('r')+d('p')+'</HasKey>',{axiomType:'HasKey',classExpression:A,propertyExpressions:[R,P]}],
+ ['<SubObjectPropertyOf>'+r('r')+r('s')+'</SubObjectPropertyOf>',{axiomType:SemanticTags.SubObjectPropertyOf,subProperty:R,superProperty:S}],
+ ['<SubObjectPropertyOf><ObjectPropertyChain>'+r('r')+r('s')+'</ObjectPropertyChain>'+r('r')+'</SubObjectPropertyOf>',{axiomType:SemanticTags.SubObjectPropertyChainOf,propertyChain:[R,S],superProperty:R}],
+ ['<EquivalentObjectProperties>'+r('r')+r('s')+'</EquivalentObjectProperties>',{axiomType:SemanticTags.EquivalentObjectProperties,properties:[R,S]}],
+ ['<DisjointObjectProperties>'+r('r')+r('s')+'</DisjointObjectProperties>',{axiomType:SemanticTags.DisjointObjectProperties,properties:[R,S]}],
+ ['<InverseObjectProperties>'+r('r')+r('s')+'</InverseObjectProperties>',{axiomType:SemanticTags.InverseObjectProperties,firstProperty:R,secondProperty:S}],
+ ['<ObjectPropertyDomain>'+r('r')+c('A')+'</ObjectPropertyDomain>',{axiomType:SemanticTags.ObjectPropertyDomain,property:R,domain:A}],
+ ['<ObjectPropertyRange>'+r('r')+c('A')+'</ObjectPropertyRange>',{axiomType:SemanticTags.ObjectPropertyRange,property:R,range:A}],
+ ...([SemanticTags.FunctionalObjectProperty,SemanticTags.InverseFunctionalObjectProperty,SemanticTags.ReflexiveObjectProperty,SemanticTags.IrreflexiveObjectProperty,SemanticTags.SymmetricObjectProperty,SemanticTags.AsymmetricObjectProperty,SemanticTags.TransitiveObjectProperty] as const).map(kind=>['<'+semanticName(kind)+'>'+r('r')+'</'+semanticName(kind)+'>',{axiomType:kind,property:R}] as const),
+ ['<SubDataPropertyOf>'+d('p')+d('q')+'</SubDataPropertyOf>',{axiomType:SemanticTags.SubDataPropertyOf,subProperty:P,superProperty:E.dataProperty('https://example.org/o#q')}],
+ ...([SemanticTags.EquivalentDataProperties,SemanticTags.DisjointDataProperties] as const).map(kind=>['<'+semanticName(kind)+'>'+d('p')+d('q')+'</'+semanticName(kind)+'>',{axiomType:kind,properties:[P,E.dataProperty('https://example.org/o#q')]}] as const),
+ ['<DataPropertyDomain>'+d('p')+c('A')+'</DataPropertyDomain>',{axiomType:SemanticTags.DataPropertyDomain,property:P,domain:A}],
+ ['<FunctionalDataProperty>'+d('p')+'</FunctionalDataProperty>',{axiomType:SemanticTags.FunctionalDataProperty,property:P}],
+ ['<DatatypeDefinition><Datatype IRI="urn:custom"/>'+dt+'</DatatypeDefinition>',{axiomType:SemanticTags.DatatypeDefinition,datatype:E.datatype('urn:custom'),dataRange:integer}],
+ ['<HasKey>'+c('A')+r('r')+d('p')+'</HasKey>',{axiomType:SemanticTags.HasKey,classExpression:A,propertyExpressions:[R,P]}],
  ['<SameIndividual>'+i('a')+i('b')+'</SameIndividual>',E.sameIndividual([I,E.namedIndividual('https://example.org/o#b')])],
  ['<DifferentIndividuals>'+i('a')+i('b')+'</DifferentIndividuals>',E.differentIndividuals([I,E.namedIndividual('https://example.org/o#b')])],
  ['<ObjectPropertyAssertion>'+r('r')+i('a')+i('b')+'</ObjectPropertyAssertion>',E.objectPropertyAssertion(R,I,E.namedIndividual('https://example.org/o#b'))],
  ['<NegativeObjectPropertyAssertion>'+r('r')+i('a')+i('b')+'</NegativeObjectPropertyAssertion>',E.negativeObjectPropertyAssertion(R,I,E.namedIndividual('https://example.org/o#b'))],
  ['<NegativeDataPropertyAssertion>'+d('p')+i('a')+value+'</NegativeDataPropertyAssertion>',E.negativeDataPropertyAssertion(P,I,two)],
- ['<SubAnnotationPropertyOf><AnnotationProperty IRI="urn:note"/><AnnotationProperty IRI="urn:parent"/></SubAnnotationPropertyOf>',{axiomType:'SubAnnotationPropertyOf',subProperty:'urn:note',superProperty:'urn:parent'}],
- ['<AnnotationPropertyDomain><AnnotationProperty IRI="urn:note"/><IRI>urn:domain</IRI></AnnotationPropertyDomain>',{axiomType:'AnnotationPropertyDomain',property:'urn:note',domain:'urn:domain'}],
- ['<AnnotationPropertyRange><AnnotationProperty IRI="urn:note"/><IRI>urn:range</IRI></AnnotationPropertyRange>',{axiomType:'AnnotationPropertyRange',property:'urn:note',range:'urn:range'}],
+ ['<SubAnnotationPropertyOf><AnnotationProperty IRI="urn:note"/><AnnotationProperty IRI="urn:parent"/></SubAnnotationPropertyOf>',{axiomType:SemanticTags.SubAnnotationPropertyOf,subProperty:'urn:note',superProperty:'urn:parent'}],
+ ['<AnnotationPropertyDomain><AnnotationProperty IRI="urn:note"/><IRI>urn:domain</IRI></AnnotationPropertyDomain>',{axiomType:SemanticTags.AnnotationPropertyDomain,property:'urn:note',domain:'urn:domain'}],
+ ['<AnnotationPropertyRange><AnnotationProperty IRI="urn:note"/><IRI>urn:range</IRI></AnnotationPropertyRange>',{axiomType:SemanticTags.AnnotationPropertyRange,property:'urn:note',range:'urn:range'}],
 ];
 for(const [source,expected]of axioms)test('OWL/XML axiom '+expected.axiomType,()=>{
  const actual=readOWLXML(ontology(source)).getAxioms()[0];assert(actual);assert.equal(E.structuralKey(actual),E.structuralKey(expected));
@@ -102,6 +103,6 @@ test('OWL/XML public root and deep exports resolve to the same generated impleme
 });
 test('OWL/XML nonNegativeInteger cardinalities canonicalize signed zero and only trim XML whitespace',()=>{
  const source=(value:string)=>ontology('<SubClassOf>'+c('A')+'<ObjectMinCardinality cardinality="'+value+'">'+r('r')+'</ObjectMinCardinality></SubClassOf>');
- const axiom=readOWLXML(source('-0')).getAxioms()[0];assert(axiom?.axiomType==='SubClassOf'&&axiom.superClass.type==='ObjectMinCardinality');assert.equal(axiom.superClass.cardinality,0);
+ const axiom=readOWLXML(source('-0')).getAxioms()[0];assert(axiom?.axiomType===SemanticTags.SubClassOf&&axiom.superClass.type===SemanticTags.ObjectMinCardinality);assert.equal(axiom.superClass.cardinality,0);
  for(const value of ['-1','&#xA0;0&#xA0;'])assert.throws(()=>readOWLXML(source(value)),/cardinality/);
 });

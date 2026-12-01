@@ -1,3 +1,4 @@
+import {Semantic as S} from '../owl/SemanticVocabulary.mjs';
 import {individualOf,literalOf,isVariable} from '../owl/SWRLModel.mjs';
 import type {IndividualArgument,DataArgument} from '../owl/SWRLModel.mjs';
 import {builtInDatatypeIRIs} from './DatatypeVocabulary.mjs';
@@ -16,26 +17,26 @@ export function axiomSignature(axiom:InputAxiom):Set<NormalizationEntity>{
   const objectProperty=(value:E.ObjectPropertyExpression)=>{const named=E.namedPropertyOf(value),iri=E.iriString(named);if(iri===null)throw new TypeError('Object property signature has no IRI');add(E.objectProperty(iri));};
   const data=(value:E.DataRange):void=>{
     switch(value.type){
-      case 'Datatype':add(value);return;
-      case 'DataComplementOf':data(value.operand);return;
-      case 'DataIntersectionOf':case 'DataUnionOf':for(const operand of value.operands)data(operand);return;
-      case 'DataOneOf':for(const item of value.values)literal(item);return;
-      case 'DatatypeRestriction':add(value.datatype);for(const facet of value.facetRestrictions)literal(facet.value);return;
+      case S.Datatype:add(value);return;
+      case S.DataComplementOf:data(value.operand);return;
+      case S.DataIntersectionOf:case S.DataUnionOf:for(const operand of value.operands)data(operand);return;
+      case S.DataOneOf:for(const item of value.values)literal(item);return;
+      case S.DatatypeRestriction:add(value.datatype);for(const facet of value.facetRestrictions)literal(facet.value);return;
     }
   };
   const expression=(value:E.ClassExpression):void=>{
     switch(value.type){
-      case 'OWLClass':add(value);return;
-      case 'ObjectComplementOf':expression(value.operand);return;
-      case 'ObjectIntersectionOf':case 'ObjectUnionOf':for(const operand of value.operands)expression(operand);return;
-      case 'ObjectSomeValuesFrom':case 'ObjectAllValuesFrom':objectProperty(value.property);expression(value.filler);return;
-      case 'ObjectHasValue':objectProperty(value.property);individual(value.value??value.filler);return;
-      case 'ObjectOneOf':for(const item of value.individuals)individual(item);return;
-      case 'ObjectHasSelf':objectProperty(value.property);return;
-      case 'ObjectMinCardinality':case 'ObjectMaxCardinality':case 'ObjectExactCardinality':objectProperty(value.property);expression(E.cardinalityFiller(value,false));return;
-      case 'DataSomeValuesFrom':case 'DataAllValuesFrom':add(value.property);data(value.filler);return;
-      case 'DataHasValue':add(value.property);literal(value.value??value.filler);return;
-      case 'DataMinCardinality':case 'DataMaxCardinality':case 'DataExactCardinality':add(value.property);data(E.cardinalityFiller(value,true));return;
+      case S.OWLClass:add(value);return;
+      case S.ObjectComplementOf:expression(value.operand);return;
+      case S.ObjectIntersectionOf:case S.ObjectUnionOf:for(const operand of value.operands)expression(operand);return;
+      case S.ObjectSomeValuesFrom:case S.ObjectAllValuesFrom:objectProperty(value.property);expression(value.filler);return;
+      case S.ObjectHasValue:objectProperty(value.property);individual(value.value??value.filler);return;
+      case S.ObjectOneOf:for(const item of value.individuals)individual(item);return;
+      case S.ObjectHasSelf:objectProperty(value.property);return;
+      case S.ObjectMinCardinality:case S.ObjectMaxCardinality:case S.ObjectExactCardinality:objectProperty(value.property);expression(E.cardinalityFiller(value,false));return;
+      case S.DataSomeValuesFrom:case S.DataAllValuesFrom:add(value.property);data(value.filler);return;
+      case S.DataHasValue:add(value.property);literal(value.value??value.filler);return;
+      case S.DataMinCardinality:case S.DataMaxCardinality:case S.DataExactCardinality:add(value.property);data(E.cardinalityFiller(value,true));return;
     }
   };
   if(isRule(axiom)){
@@ -54,40 +55,40 @@ export function axiomSignature(axiom:InputAxiom):Set<NormalizationEntity>{
   }
   switch(axiom.axiomType){
     case 'ImportsDeclaration':break;
-    case 'Declaration':add(axiom.entity);break;
-    case 'SubClassOf':expression(axiom.subClass);expression(axiom.superClass);break;
-    case 'EquivalentClasses':case 'DisjointClasses':for(const item of axiom.classExpressions)expression(item);break;
-    case 'DisjointUnion':add(axiom.owlClass);for(const item of axiom.classExpressions)expression(item);break;
-    case 'SubObjectPropertyOf':objectProperty(axiom.subProperty);objectProperty(axiom.superProperty);break;
-    case 'SubObjectPropertyChainOf':for(const item of axiom.propertyChain)objectProperty(item);objectProperty(axiom.superProperty);break;
-    case 'EquivalentObjectProperties':case 'DisjointObjectProperties':for(const item of axiom.properties)objectProperty(item);break;
-    case 'InverseObjectProperties':{const first=axiom.firstProperty??axiom.property1,second=axiom.secondProperty??axiom.property2;if(first===undefined||second===undefined)throw new TypeError('Incomplete inverse property axiom');objectProperty(first);objectProperty(second);break;}
-    case 'ObjectPropertyDomain':objectProperty(axiom.property);expression(axiom.domain);break;
-    case 'ObjectPropertyRange':objectProperty(axiom.property);expression(axiom.range);break;
-    case 'FunctionalObjectProperty':case 'InverseFunctionalObjectProperty':case 'ReflexiveObjectProperty':case 'IrreflexiveObjectProperty':case 'SymmetricObjectProperty':case 'AsymmetricObjectProperty':case 'TransitiveObjectProperty':objectProperty(axiom.property);break;
-    case 'SubDataPropertyOf':add(axiom.subProperty);add(axiom.superProperty);break;
-    case 'EquivalentDataProperties':case 'DisjointDataProperties':for(const item of axiom.properties)add(item);break;
-    case 'DataPropertyDomain':add(axiom.property);expression(axiom.domain);break;
-    case 'DataPropertyRange':add(axiom.property);data(axiom.range);break;
-    case 'FunctionalDataProperty':add(axiom.property);break;
-    case 'DatatypeDefinition':add(axiom.datatype);data(axiom.dataRange);break;
-    case 'HasKey':expression(axiom.classExpression);for(const item of axiom.propertyExpressions){if(E.isDataProperty(item))add(item);else objectProperty(item);}break;
-    case 'SameIndividual':case 'DifferentIndividuals':for(const item of axiom.individuals)individual(item);break;
-    case 'ClassAssertion':expression(axiom.classExpression);individual(axiom.individual);break;
-    case 'ObjectPropertyAssertion':case 'NegativeObjectPropertyAssertion':objectProperty(axiom.property);individual(axiom.subject);individual(axiom.object);break;
-    case 'DataPropertyAssertion':case 'NegativeDataPropertyAssertion':add(axiom.property);individual(axiom.subject);literal(E.assertionLiteral(axiom));break;
-    case 'AnnotationAssertion':case 'SubAnnotationPropertyOf':case 'AnnotationPropertyDomain':case 'AnnotationPropertyRange':break;
+    case S.Declaration:add(axiom.entity);break;
+    case S.SubClassOf:expression(axiom.subClass);expression(axiom.superClass);break;
+    case S.EquivalentClasses:case S.DisjointClasses:for(const item of axiom.classExpressions)expression(item);break;
+    case S.DisjointUnion:add(axiom.owlClass);for(const item of axiom.classExpressions)expression(item);break;
+    case S.SubObjectPropertyOf:objectProperty(axiom.subProperty);objectProperty(axiom.superProperty);break;
+    case S.SubObjectPropertyChainOf:for(const item of axiom.propertyChain)objectProperty(item);objectProperty(axiom.superProperty);break;
+    case S.EquivalentObjectProperties:case S.DisjointObjectProperties:for(const item of axiom.properties)objectProperty(item);break;
+    case S.InverseObjectProperties:{const first=axiom.firstProperty??axiom.property1,second=axiom.secondProperty??axiom.property2;if(first===undefined||second===undefined)throw new TypeError('Incomplete inverse property axiom');objectProperty(first);objectProperty(second);break;}
+    case S.ObjectPropertyDomain:objectProperty(axiom.property);expression(axiom.domain);break;
+    case S.ObjectPropertyRange:objectProperty(axiom.property);expression(axiom.range);break;
+    case S.FunctionalObjectProperty:case S.InverseFunctionalObjectProperty:case S.ReflexiveObjectProperty:case S.IrreflexiveObjectProperty:case S.SymmetricObjectProperty:case S.AsymmetricObjectProperty:case S.TransitiveObjectProperty:objectProperty(axiom.property);break;
+    case S.SubDataPropertyOf:add(axiom.subProperty);add(axiom.superProperty);break;
+    case S.EquivalentDataProperties:case S.DisjointDataProperties:for(const item of axiom.properties)add(item);break;
+    case S.DataPropertyDomain:add(axiom.property);expression(axiom.domain);break;
+    case S.DataPropertyRange:add(axiom.property);data(axiom.range);break;
+    case S.FunctionalDataProperty:add(axiom.property);break;
+    case S.DatatypeDefinition:add(axiom.datatype);data(axiom.dataRange);break;
+    case S.HasKey:expression(axiom.classExpression);for(const item of axiom.propertyExpressions){if(E.isDataProperty(item))add(item);else objectProperty(item);}break;
+    case S.SameIndividual:case S.DifferentIndividuals:for(const item of axiom.individuals)individual(item);break;
+    case S.ClassAssertion:expression(axiom.classExpression);individual(axiom.individual);break;
+    case S.ObjectPropertyAssertion:case S.NegativeObjectPropertyAssertion:objectProperty(axiom.property);individual(axiom.subject);individual(axiom.object);break;
+    case S.DataPropertyAssertion:case S.NegativeDataPropertyAssertion:add(axiom.property);individual(axiom.subject);literal(E.assertionLiteral(axiom));break;
+    case S.AnnotationAssertion:case S.SubAnnotationPropertyOf:case S.AnnotationPropertyDomain:case S.AnnotationPropertyRange:break;
   }
   return new Set(entities.values());
 }
 
 export function isBuiltInEntity(entity:NormalizationEntity):boolean {
   switch(entity.entityType){
-    case 'Class':return entity.iri===E.IRI_THING||entity.iri===E.IRI_NOTHING;
-    case 'ObjectProperty':return entity.iri===E.IRI_TOP_OBJECT_PROPERTY||entity.iri===E.IRI_BOTTOM_OBJECT_PROPERTY;
-    case 'DataProperty':return entity.iri===E.IRI_TOP_DATA_PROPERTY||entity.iri===E.IRI_BOTTOM_DATA_PROPERTY;
-    case 'Datatype':return builtInDatatypeIRIs.has(entity.iri);
-    case 'NamedIndividual':return false;
-    case 'AnnotationProperty':return [E.RDFS_NS+'label',E.RDFS_NS+'comment',E.RDFS_NS+'seeAlso',E.RDFS_NS+'isDefinedBy',...['versionInfo','deprecated','priorVersion','backwardCompatibleWith','incompatibleWith'].map(name=>E.OWL_NS+name)].includes(entity.iri);
+    case S.Class:return entity.iri===E.IRI_THING||entity.iri===E.IRI_NOTHING;
+    case S.ObjectProperty:return entity.iri===E.IRI_TOP_OBJECT_PROPERTY||entity.iri===E.IRI_BOTTOM_OBJECT_PROPERTY;
+    case S.DataProperty:return entity.iri===E.IRI_TOP_DATA_PROPERTY||entity.iri===E.IRI_BOTTOM_DATA_PROPERTY;
+    case S.Datatype:return builtInDatatypeIRIs.has(entity.iri);
+    case S.NamedIndividual:return false;
+    case S.AnnotationProperty:return [E.RDFS_NS+'label',E.RDFS_NS+'comment',E.RDFS_NS+'seeAlso',E.RDFS_NS+'isDefinedBy',...['versionInfo','deprecated','priorVersion','backwardCompatibleWith','incompatibleWith'].map(name=>E.OWL_NS+name)].includes(entity.iri);
   }
 }

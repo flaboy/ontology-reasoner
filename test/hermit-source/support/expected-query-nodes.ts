@@ -1,3 +1,4 @@
+import {Semantic as OWLCode} from '../../../lib/owl/SemanticVocabulary.mjs';
 // OWLAPI control result constructors. They contain only explicit source inputs;
 // expected nodes use the same native container semantics as production queries.
 import * as E from '../../../lib/owl/OWLExpressions.mjs';
@@ -6,7 +7,7 @@ import {externalClassExpression,externalObjectProperty} from '../../../lib/owl/E
 import {SourceNode,SourceNodeSet} from './query-results.ts';
 import type {ResultNode,ResultNodeSet} from './query-results.ts';
 const members=(value:unknown):unknown[]=>value instanceof Set?[...value]:Array.isArray(value)?value:[value];
-function namedClass(value:unknown):E.OWLClass{const result=externalClassExpression(value);if(result.type!=='OWLClass')throw new TypeError('Expected named class control');return result;}
+function namedClass(value:unknown):E.OWLClass{const result=externalClassExpression(value);if(result.type!==OWLCode.OWLClass)throw new TypeError('Expected named class control');return result;}
 function wrap<T>(node:Node<T>,decode:(value:unknown)=>T):ResultNode{return {getEntities:()=>new Set<unknown>(node.getEntities()),contains:value=>node.contains(decode(value)),isEmpty:()=>node.isEmpty(),getSize:()=>node.getSize(),getRepresentativeElement:()=>node.getRepresentativeElement()};}
 function wrapSet<T>(nodes:NodeSet<T>,decode:(value:unknown)=>T):ResultNodeSet{return {getNodes:()=>new Set([...nodes.getNodes()].map(node=>wrap(node,decode))),getFlattened:()=>new Set<unknown>(nodes.getFlattened()),containsEntity:value=>nodes.containsEntity(decode(value)),isEmpty:()=>nodes.isEmpty()};}
 export class SourceClassNode extends SourceNode {

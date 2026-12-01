@@ -1,3 +1,4 @@
+import {Semantic as S} from '../lib/owl/SemanticVocabulary.mjs';
 import {required as fixtureValue} from './helpers.mts';
 import type {InputAxiom} from '../lib/structural/normalization-model.mjs';
 
@@ -89,7 +90,7 @@ test('a self-referential role assertion is consistent under functionality', () =
   const r = createR(ontology([
     declaration(R), declaration(a),
     E.objectPropertyAssertion(R, a, a),
-    { axiomType: "FunctionalObjectProperty" as const, property: R }
+    { axiomType: S.FunctionalObjectProperty, property: R }
   ]));
   try { assert.equal(r.isConsistent(), true); } finally { r.dispose(); }
 });
@@ -100,7 +101,7 @@ test('a functional role forces its two distinct fillers to clash', () => {
     declaration(R), declaration(a), declaration(b), declaration(c),
     E.objectPropertyAssertion(R, a, b), E.objectPropertyAssertion(R, a, c),
     E.differentIndividuals([b, c]),
-    { axiomType: "FunctionalObjectProperty" as const, property: R }
+    { axiomType: S.FunctionalObjectProperty, property: R }
   ]));
   try { assert.equal(r.isConsistent(), false); } finally { r.dispose(); }
 });
@@ -111,7 +112,7 @@ test('an inverse-functional role forces two distinct subjects to clash', () => {
     declaration(R), declaration(a), declaration(b), declaration(c),
     E.objectPropertyAssertion(R, b, a), E.objectPropertyAssertion(R, c, a),
     E.differentIndividuals([b, c]),
-    { axiomType: "InverseFunctionalObjectProperty" as const, property: R }
+    { axiomType: S.InverseFunctionalObjectProperty, property: R }
   ]));
   try { assert.equal(r.isConsistent(), false); } finally { r.dispose(); }
 });

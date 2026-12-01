@@ -1,3 +1,4 @@
+import {Semantic as S} from '../owl/SemanticVocabulary.mjs';
 // Clark & Parsia and OWLAPI tools semantic visitors, OWLAPI dee53400.
 // Apache-2.0 alternative. Both use real native reasoners, with separate query logic.
 import * as E from '../owl/OWLExpressions.mjs';
@@ -38,23 +39,23 @@ export class ManchesterSemanticLocalityEvaluator {
     const classExpression=(value:E.ClassExpression):E.ClassExpression=>{
       switch(value.type){
         // The source does not special-case owl:Thing outside the signature.
-        case 'OWLClass':return keys.has(entityKey(value))?value:E.owlNothing();
-        case 'ObjectComplementOf':return E.objectComplementOf(classExpression(value.operand));
-        case 'ObjectIntersectionOf':return E.objectIntersectionOf(uniqueClasses(value.operands.map(classExpression)));
-        case 'ObjectUnionOf':return E.objectUnionOf(uniqueClasses(value.operands.map(classExpression)));
-        case 'ObjectSomeValuesFrom':return keys.has(entityKey(E.namedPropertyOf(value.property)))?E.objectSomeValuesFrom(value.property,classExpression(value.filler)):E.owlNothing();
-        case 'ObjectAllValuesFrom':return keys.has(entityKey(E.namedPropertyOf(value.property)))?E.objectAllValuesFrom(value.property,classExpression(value.filler)):E.owlThing();
-        case 'ObjectMinCardinality':case 'ObjectExactCardinality':return keys.has(entityKey(E.namedPropertyOf(value.property)))?value:E.owlNothing();
-        case 'ObjectMaxCardinality':return keys.has(entityKey(E.namedPropertyOf(value.property)))?value:E.owlThing();
-        case 'DataSomeValuesFrom':case 'DataMinCardinality':case 'DataExactCardinality':return keys.has(entityKey(value.property))?value:E.owlNothing();
-        case 'DataAllValuesFrom':case 'DataMaxCardinality':return keys.has(entityKey(value.property))?value:E.owlThing();
-        case 'DataHasValue':case 'ObjectHasValue':case 'ObjectHasSelf':case 'ObjectOneOf':return E.owlNothing();
+        case S.OWLClass:return keys.has(entityKey(value))?value:E.owlNothing();
+        case S.ObjectComplementOf:return E.objectComplementOf(classExpression(value.operand));
+        case S.ObjectIntersectionOf:return E.objectIntersectionOf(uniqueClasses(value.operands.map(classExpression)));
+        case S.ObjectUnionOf:return E.objectUnionOf(uniqueClasses(value.operands.map(classExpression)));
+        case S.ObjectSomeValuesFrom:return keys.has(entityKey(E.namedPropertyOf(value.property)))?E.objectSomeValuesFrom(value.property,classExpression(value.filler)):E.owlNothing();
+        case S.ObjectAllValuesFrom:return keys.has(entityKey(E.namedPropertyOf(value.property)))?E.objectAllValuesFrom(value.property,classExpression(value.filler)):E.owlThing();
+        case S.ObjectMinCardinality:case S.ObjectExactCardinality:return keys.has(entityKey(E.namedPropertyOf(value.property)))?value:E.owlNothing();
+        case S.ObjectMaxCardinality:return keys.has(entityKey(E.namedPropertyOf(value.property)))?value:E.owlThing();
+        case S.DataSomeValuesFrom:case S.DataMinCardinality:case S.DataExactCardinality:return keys.has(entityKey(value.property))?value:E.owlNothing();
+        case S.DataAllValuesFrom:case S.DataMaxCardinality:return keys.has(entityKey(value.property))?value:E.owlThing();
+        case S.DataHasValue:case S.ObjectHasValue:case S.ObjectHasSelf:case S.ObjectOneOf:return E.owlNothing();
       }
     };
     switch(axiom.axiomType){
-      case 'SubClassOf':{const sup=classExpression(axiom.superClass),sub=classExpression(axiom.subClass);return this.#kernel.isEntailed(E.subclassOf(sub,sup));}
-      case 'EquivalentClasses':{const expressions=uniqueClasses(axiom.classExpressions.map(classExpression));return expressions.length===2&&this.#kernel.isEntailed(E.equivalentClasses(expressions));}
-      case 'DisjointClasses':uniqueClasses(axiom.classExpressions.map(classExpression));return true;
+      case S.SubClassOf:{const sup=classExpression(axiom.superClass),sub=classExpression(axiom.subClass);return this.#kernel.isEntailed(E.subclassOf(sub,sup));}
+      case S.EquivalentClasses:{const expressions=uniqueClasses(axiom.classExpressions.map(classExpression));return expressions.length===2&&this.#kernel.isEntailed(E.equivalentClasses(expressions));}
+      case S.DisjointClasses:uniqueClasses(axiom.classExpressions.map(classExpression));return true;
       default:throw new TypeError('Legacy bottom replacer produced no axiom');
     }
   }
@@ -67,22 +68,22 @@ export function nestedClassExpressions(axiom:InputAxiom):Set<E.ClassExpression>{
   const add=(value:E.ClassExpression):void=>{
     const key=E.structuralKey(value);if(values.has(key))return;values.set(key,value);
     switch(value.type){
-      case 'ObjectComplementOf':add(value.operand);return;
-      case 'ObjectIntersectionOf':case 'ObjectUnionOf':for(const operand of value.operands)add(operand);return;
-      case 'ObjectSomeValuesFrom':case 'ObjectAllValuesFrom':add(value.filler);return;
-      case 'ObjectMinCardinality':case 'ObjectMaxCardinality':case 'ObjectExactCardinality':add(E.cardinalityFiller(value,false));return;
+      case S.ObjectComplementOf:add(value.operand);return;
+      case S.ObjectIntersectionOf:case S.ObjectUnionOf:for(const operand of value.operands)add(operand);return;
+      case S.ObjectSomeValuesFrom:case S.ObjectAllValuesFrom:add(value.filler);return;
+      case S.ObjectMinCardinality:case S.ObjectMaxCardinality:case S.ObjectExactCardinality:add(E.cardinalityFiller(value,false));return;
       default:return;
     }
   };
   if(isRule(axiom)){for(const atom of [...axiom.body,...axiom.head])if(atom.type==='ClassAtom')add(atom.classExpression);}
   else switch(axiom.axiomType){
-    case 'SubClassOf':add(axiom.subClass);add(axiom.superClass);break;
-    case 'EquivalentClasses':case 'DisjointClasses':for(const value of axiom.classExpressions)add(value);break;
-    case 'DisjointUnion':add(axiom.owlClass);for(const value of axiom.classExpressions)add(value);break;
-    case 'ClassAssertion':add(axiom.classExpression);break;
-    case 'HasKey':add(axiom.classExpression);break;
-    case 'ObjectPropertyDomain':case 'DataPropertyDomain':add(axiom.domain);break;
-    case 'ObjectPropertyRange':add(axiom.range);break;
+    case S.SubClassOf:add(axiom.subClass);add(axiom.superClass);break;
+    case S.EquivalentClasses:case S.DisjointClasses:for(const value of axiom.classExpressions)add(value);break;
+    case S.DisjointUnion:add(axiom.owlClass);for(const value of axiom.classExpressions)add(value);break;
+    case S.ClassAssertion:add(axiom.classExpression);break;
+    case S.HasKey:add(axiom.classExpression);break;
+    case S.ObjectPropertyDomain:case S.DataPropertyDomain:add(axiom.domain);break;
+    case S.ObjectPropertyRange:add(axiom.range);break;
     default:break;
   }
   return new Set(values.values());
@@ -101,7 +102,7 @@ export class ToolsSemanticLocalityEvaluator {
     if(this.#closed)throw new Error('Legacy semantic evaluator is closed');
     this.#expressions.clear();const signature=new Map<string,NormalizationEntity>();
     for(const axiom of axioms){const key=E.structuralKey(axiom),expressions=this.#expressions.get(key)??new Set();for(const expression of nestedClassExpressions(axiom))expressions.add(expression);this.#expressions.set(key,expressions);for(const entity of axiomSignature(axiom))signature.set(entityKey(entity),entity);}
-    const declarations:InputAxiom[]=[...signature.values()].map(entity=>({axiomType:'Declaration',entity})),ontology=this.#manager.createOntology(declarations);
+    const declarations:InputAxiom[]=[...signature.values()].map(entity=>({axiomType:S.Declaration,entity})),ontology=this.#manager.createOntology(declarations);
     let kernel:LegacySemanticKernel;try{kernel=this.#factory.createReasoner(ontology);}catch(error){this.#manager.removeOntology(ontology);throw error;}
     this.#owned.push({ontology,kernel});this.#kernel=kernel;kernel.precomputeInferences('CLASS_HIERARCHY');
   }
@@ -116,17 +117,17 @@ export class ToolsSemanticLocalityEvaluator {
     const expressions=()=>{const values=this.#expressions.get(E.structuralKey(axiom));if(values===undefined)throw new TypeError('Legacy expression map returned null');return values;};
     const disjoint=(values:readonly E.ClassExpression[])=>{for(let i=0;i<values.length;i++)for(let j=i+1;j<values.length;j++){const first=values[i],second=values[j];if(first===undefined||second===undefined)throw new RangeError('Missing disjoint class expression');if(!entails(E.disjointClasses([first,second])))return false;}return true;};
     switch(axiom.axiomType){
-      case 'Declaration':return true;
-      case 'EquivalentClasses':{this.#local=false;const first=axiom.classExpressions[0];if(first===undefined)throw new RangeError('Missing first equivalent class');for(const other of axiom.classExpressions.slice(1))if(!entails(E.equivalentClasses([first,other])))return false;return true;}
-      case 'DisjointClasses':this.#local=false;return disjoint(axiom.classExpressions);
-      case 'DisjointUnion':this.#local=false;return entails(E.equivalentClasses([axiom.owlClass,E.objectIntersectionOf(axiom.classExpressions)]))&&disjoint(axiom.classExpressions);
-      case 'EquivalentObjectProperties':{this.#local=false;const first=axiom.properties[0];if(first===undefined)throw new RangeError('Missing first equivalent property');for(const other of axiom.properties.slice(1))if(!entails({axiomType:'SubObjectPropertyOf',subProperty:first,superProperty:other})||!entails({axiomType:'SubObjectPropertyOf',subProperty:other,superProperty:first}))return false;return true;}
-      case 'EquivalentDataProperties':{this.#local=false;const first=axiom.properties[0];if(first===undefined)throw new RangeError('Missing first equivalent property');for(const other of axiom.properties.slice(1))if(!entails({axiomType:'SubDataPropertyOf',subProperty:first,superProperty:other})||!entails({axiomType:'SubDataPropertyOf',subProperty:other,superProperty:first}))return false;return true;}
-      case 'SameIndividual':case 'DifferentIndividuals':return false;
-      case 'InverseObjectProperties':{const first=axiom.firstProperty??axiom.property1,second=axiom.secondProperty??axiom.property2;if(first===undefined||second===undefined)throw new TypeError('Missing inverse property');return entails({axiomType:'SubObjectPropertyOf',subProperty:first,superProperty:E.objectInverseOf(second)})&&entails({axiomType:'SubObjectPropertyOf',subProperty:E.objectInverseOf(first),superProperty:second});}
-      case 'ObjectPropertyDomain':case 'DataPropertyDomain':{this.#local=true;for(const expression of expressions()){const actual=entails(E.subclassOf(expression,axiom.domain));this.#local=actual&&this.#local;}return this.#local;}
-      case 'ObjectPropertyRange':case 'DataPropertyRange':{this.#local=true;for(const expression of expressions()){if(kernel===null)throw new TypeError('Missing semantic kernel');const actual=!kernel.isSatisfiable(expression);this.#local=actual&&this.#local;}return this.#local;}
-      case 'DisjointObjectProperties':case 'DisjointDataProperties':case 'SubObjectPropertyChainOf':case 'SubObjectPropertyOf':case 'SubDataPropertyOf':case 'TransitiveObjectProperty':case 'ReflexiveObjectProperty':case 'IrreflexiveObjectProperty':case 'SymmetricObjectProperty':case 'AsymmetricObjectProperty':case 'FunctionalObjectProperty':case 'FunctionalDataProperty':case 'InverseFunctionalObjectProperty':case 'SubClassOf':case 'ClassAssertion':case 'ObjectPropertyAssertion':case 'NegativeObjectPropertyAssertion':case 'DataPropertyAssertion':case 'NegativeDataPropertyAssertion':return entails(axiom);
+      case S.Declaration:return true;
+      case S.EquivalentClasses:{this.#local=false;const first=axiom.classExpressions[0];if(first===undefined)throw new RangeError('Missing first equivalent class');for(const other of axiom.classExpressions.slice(1))if(!entails(E.equivalentClasses([first,other])))return false;return true;}
+      case S.DisjointClasses:this.#local=false;return disjoint(axiom.classExpressions);
+      case S.DisjointUnion:this.#local=false;return entails(E.equivalentClasses([axiom.owlClass,E.objectIntersectionOf(axiom.classExpressions)]))&&disjoint(axiom.classExpressions);
+      case S.EquivalentObjectProperties:{this.#local=false;const first=axiom.properties[0];if(first===undefined)throw new RangeError('Missing first equivalent property');for(const other of axiom.properties.slice(1))if(!entails({axiomType:S.SubObjectPropertyOf,subProperty:first,superProperty:other})||!entails({axiomType:S.SubObjectPropertyOf,subProperty:other,superProperty:first}))return false;return true;}
+      case S.EquivalentDataProperties:{this.#local=false;const first=axiom.properties[0];if(first===undefined)throw new RangeError('Missing first equivalent property');for(const other of axiom.properties.slice(1))if(!entails({axiomType:S.SubDataPropertyOf,subProperty:first,superProperty:other})||!entails({axiomType:S.SubDataPropertyOf,subProperty:other,superProperty:first}))return false;return true;}
+      case S.SameIndividual:case S.DifferentIndividuals:return false;
+      case S.InverseObjectProperties:{const first=axiom.firstProperty??axiom.property1,second=axiom.secondProperty??axiom.property2;if(first===undefined||second===undefined)throw new TypeError('Missing inverse property');return entails({axiomType:S.SubObjectPropertyOf,subProperty:first,superProperty:E.objectInverseOf(second)})&&entails({axiomType:S.SubObjectPropertyOf,subProperty:E.objectInverseOf(first),superProperty:second});}
+      case S.ObjectPropertyDomain:case S.DataPropertyDomain:{this.#local=true;for(const expression of expressions()){const actual=entails(E.subclassOf(expression,axiom.domain));this.#local=actual&&this.#local;}return this.#local;}
+      case S.ObjectPropertyRange:case S.DataPropertyRange:{this.#local=true;for(const expression of expressions()){if(kernel===null)throw new TypeError('Missing semantic kernel');const actual=!kernel.isSatisfiable(expression);this.#local=actual&&this.#local;}return this.#local;}
+      case S.DisjointObjectProperties:case S.DisjointDataProperties:case S.SubObjectPropertyChainOf:case S.SubObjectPropertyOf:case S.SubDataPropertyOf:case S.TransitiveObjectProperty:case S.ReflexiveObjectProperty:case S.IrreflexiveObjectProperty:case S.SymmetricObjectProperty:case S.AsymmetricObjectProperty:case S.FunctionalObjectProperty:case S.FunctionalDataProperty:case S.InverseFunctionalObjectProperty:case S.SubClassOf:case S.ClassAssertion:case S.ObjectPropertyAssertion:case S.NegativeObjectPropertyAssertion:case S.DataPropertyAssertion:case S.NegativeDataPropertyAssertion:return entails(axiom);
       default:return this.#local;
     }
   }

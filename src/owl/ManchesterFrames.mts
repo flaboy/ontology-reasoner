@@ -1,3 +1,4 @@
+import {Semantic as S} from './SemanticVocabulary.mjs';
 // Strict Manchester object-property frames. Unsupported frames are rejected.
 import * as E from './OWLExpressions.mjs';
 import type {InputAxiom,OntologyDocument,NormalizationAxiom} from '../structural/normalization-model.mjs';
@@ -11,16 +12,16 @@ export function readManchesterPropertyFrames(source:string):ManchesterPropertyDo
   const line=raw.trim();if(!line||line.startsWith('#'))continue;
   const prefix=/^Prefix:\s*([\w.-]*):\s*<([^<>\s]+)>$/.exec(line);if(prefix){prefixes.set(prefix[1]!,prefix[2]!);continue;}
   const ontology=/^Ontology:\s*<([^<>\s]+)>$/.exec(line);if(ontology){if(ontologyIRI!==null)throw new SyntaxError('Repeated Manchester ontology header');ontologyIRI=ontology[1]!;current=null;continue;}
-  const property=/^ObjectProperty:\s*(.+)$/.exec(line);if(property){current=E.objectProperty(iri(property[1]!));axioms.push({axiomType:'Declaration',entity:current});continue;}
+  const property=/^ObjectProperty:\s*(.+)$/.exec(line);if(property){current=E.objectProperty(iri(property[1]!));axioms.push({axiomType:S.Declaration,entity:current});continue;}
   if(current===null)throw new SyntaxError('Manchester property frame required');
   const field=/^(SubPropertyOf|InverseOf|Characteristics):\s*(.+)$/.exec(line);if(!field)throw new SyntaxError('Unsupported Manchester frame field');
   for(const value of field[2]!.split(/\s*,\s*/)){
-   if(field[1]==='SubPropertyOf')axioms.push({axiomType:'SubObjectPropertyOf',subProperty:current,superProperty:role(value)});
-   else if(field[1]==='InverseOf')axioms.push({axiomType:'InverseObjectProperties',firstProperty:current,secondProperty:role(value)});
+   if(field[1]==='SubPropertyOf')axioms.push({axiomType:S.SubObjectPropertyOf,subProperty:current,superProperty:role(value)});
+   else if(field[1]==='InverseOf')axioms.push({axiomType:S.InverseObjectProperties,firstProperty:current,secondProperty:role(value)});
    else {
-    const kinds:Readonly<Record<string,NormalizationAxiom['axiomType']>>={Transitive:'TransitiveObjectProperty',Functional:'FunctionalObjectProperty',InverseFunctional:'InverseFunctionalObjectProperty',Reflexive:'ReflexiveObjectProperty',Irreflexive:'IrreflexiveObjectProperty',Symmetric:'SymmetricObjectProperty',Asymmetric:'AsymmetricObjectProperty'};
+    const kinds:Readonly<Record<string,NormalizationAxiom['axiomType']>>={Transitive:S.TransitiveObjectProperty,Functional:S.FunctionalObjectProperty,InverseFunctional:S.InverseFunctionalObjectProperty,Reflexive:S.ReflexiveObjectProperty,Irreflexive:S.IrreflexiveObjectProperty,Symmetric:S.SymmetricObjectProperty,Asymmetric:S.AsymmetricObjectProperty};
     const kind=kinds[value];if(kind===undefined)throw new SyntaxError('Unsupported Manchester property characteristic');
-    switch(kind){case 'TransitiveObjectProperty':case 'FunctionalObjectProperty':case 'InverseFunctionalObjectProperty':case 'ReflexiveObjectProperty':case 'IrreflexiveObjectProperty':case 'SymmetricObjectProperty':case 'AsymmetricObjectProperty':axioms.push({axiomType:kind,property:current});break;default:throw new SyntaxError('Invalid property characteristic');}
+    switch(kind){case S.TransitiveObjectProperty:case S.FunctionalObjectProperty:case S.InverseFunctionalObjectProperty:case S.ReflexiveObjectProperty:case S.IrreflexiveObjectProperty:case S.SymmetricObjectProperty:case S.AsymmetricObjectProperty:axioms.push({axiomType:kind,property:current});break;default:throw new SyntaxError('Invalid property characteristic');}
    }
   }
  }

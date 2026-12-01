@@ -1195,3 +1195,7 @@ npm run inventory:typescript-native # inventory only; does not certify completio
 ```
 
 The native suite has 199 passing cases on Node and Bun and 158 negative compile-time type oracles. All 363 inherited unit tests pass on both runtimes (562 total tests). The source gate reports no handwritten JavaScript or violations. All 64 inherited package-root runtime export names remain available; public and deep entry points use implementation-generated declarations. HermiT source coverage and reasoning failures remain independently reported.
+
+### Semantic vocabulary
+
+`@flaboy/ontology-reasoner/semantic-vocabulary` exports stable numeric `EntityType`, `ClassExpressionType`, `AxiomType`, the `Semantic` registry, `semanticName`/`semanticCode`, and the builtin IRI table. The subpath loads no reasoning engine. Native OWL models use these numeric discriminants; standard syntax parsers and explicit external-object adapters translate textual names at their input boundary. Entity, expression and axiom factories retain structural interning.

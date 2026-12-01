@@ -1,3 +1,4 @@
+import {Semantic as OWLCode} from '../lib/owl/SemanticVocabulary.mjs';
 import {parserSamples} from './parser-samples.mts';
 import {invokeRuntimeGuard, constructRuntimeGuard} from '../test/helpers.mts';
 import {required as fixtureValue} from '../test/helpers.mts';
@@ -65,8 +66,8 @@ const EX = 'http://example.org/dq#';
 const cls = (n: string) => E.owlClass(EX + n);
 const op = (n: string) => E.objectProperty(EX + n);
 const dp = (n: string) => E.dataProperty(EX + n);
-const decl = (e: import('../lib/structural/normalization-model.mjs').NormalizationAxiom<'Declaration'>['entity']) => ({ axiomType: "Declaration" as const, entity: e });
-const range = (p: import('../lib/structural/normalization-model.mjs').NormalizationAxiom<'DataPropertyRange'>['property'], dr: import('../lib/structural/normalization-model.mjs').NormalizationAxiom<'DataPropertyRange'>['range']) => ({ axiomType: "DataPropertyRange" as const, property: p, range: dr });
+const decl = (e: import('../lib/structural/normalization-model.mjs').NormalizationAxiom<typeof OWLCode.Declaration>['entity']) => ({ axiomType: OWLCode.Declaration, entity: e });
+const range = (p: import('../lib/structural/normalization-model.mjs').NormalizationAxiom<typeof OWLCode.DataPropertyRange>['property'], dr: import('../lib/structural/normalization-model.mjs').NormalizationAxiom<typeof OWLCode.DataPropertyRange>['range']) => ({ axiomType: OWLCode.DataPropertyRange, property: p, range: dr });
 
 const I = (n: string) => createIndividual(EX + n);
 const V = (n: string) => createVariable(n);
@@ -149,7 +150,7 @@ section('1. HermiT DatalogEngineTest oracles');
 {
   const r = createReasoner(ontology([
     decl(R),
-    { axiomType: "FunctionalObjectProperty" as const, property: R },
+    { axiomType: OWLCode.FunctionalObjectProperty, property: R },
     E.objectPropertyAssertion(R, E.namedIndividual(EX + 'b'), E.namedIndividual(EX + 'a')),
     E.objectPropertyAssertion(R, E.namedIndividual(EX + 'b'), E.namedIndividual(EX + 'c')),
     E.objectPropertyAssertion(R, E.namedIndividual(EX + 'd'), E.namedIndividual(EX + 'c')),
@@ -274,7 +275,7 @@ section('2. Engine contract');
 {
   const r = createReasoner(ontology([
     decl(A), decl(R),
-    { axiomType: "FunctionalObjectProperty" as const, property: R },
+    { axiomType: OWLCode.FunctionalObjectProperty, property: R },
     E.classAssertion(A, E.namedIndividual(EX + 'a')),
     E.objectPropertyAssertion(R, E.namedIndividual(EX + 'b'), E.namedIndividual(EX + 'a')),
     E.objectPropertyAssertion(R, E.namedIndividual(EX + 'b'), E.namedIndividual(EX + 'c'))

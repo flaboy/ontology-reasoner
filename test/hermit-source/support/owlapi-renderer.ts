@@ -1,3 +1,4 @@
+import {semanticName} from '../../../lib/owl/SemanticVocabulary.mjs';
 // Test-only OWLAPI 5 SimpleRenderer / typeIndex + components comparison adapter.
 // Reference: owlcs/owlapi@dee53400f3da0fe009bd50af1285b28095fa5178.
 // Derived algorithms: University of Manchester and OWLAPI contributors,
@@ -19,7 +20,7 @@ function isRecord(value:unknown):value is Value{return value!==null&&typeof valu
 function object(value:unknown):Value {if(!isRecord(value))throw new EngineContractMismatchError('OWL model object expected');return value;}
 function text(value:unknown):string {if(typeof value!=='string')throw new EngineContractMismatchError('OWL model string field expected');return value;}
 function list(value:unknown):Value[] {if(!Array.isArray(value))throw new EngineContractMismatchError('OWL operand array expected');return value.map(object);}
-function kind(value:Value):string{return 'lexicalValue' in value?'OWLLiteral':text(value.type);}
+function kind(value:Value):string{return 'lexicalValue' in value?'OWLLiteral':typeof value.type==='number'?semanticName(value.type):text(value.type);}
 const startRanges:readonly (readonly [number,number])[] =[[0x41,0x5A],[0x61,0x7A],[0xC0,0xD6],[0xD8,0xF6],[0xF8,0x2FF],[0x370,0x37D],[0x37F,0x1FFF],[0x200C,0x200D],[0x2070,0x218F],[0x2C00,0x2FEF],[0x3001,0xD7FF],[0xF900,0xFDCF],[0xFDF0,0xFFFD],[0x10000,0xEFFFF]];
 const ncStart=(point:number)=>point===0x5F||startRanges.some(([from,to])=>point>=from&&point<=to);
 const ncChar=(point:number)=>ncStart(point)||point===0x2D||point===0x2E||point>=0x30&&point<=0x39||point===0xB7||point>=0x300&&point<=0x36F||point>=0x203F&&point<=0x2040;
@@ -114,7 +115,7 @@ export function owlApiObjectText(input:unknown):string {
   throw new AdapterNotSupportedError('unported OWLAPI rendering '+type);
 }
 export function owlApiAxiomText(input:unknown):string {
-  const value=object(input),type=text(value.axiomType);
+  const value=object(input),type=typeof value.axiomType==='number'?semanticName(value.axiomType):text(value.axiomType);
   switch(type){
     case 'EquivalentClasses':case 'DisjointClasses':return type+'('+ordered(list(value.classExpressions)).map(owlApiObjectText).join(' ')+')';
     case 'DisjointUnion':return type+'('+owlApiObjectText(value.owlClass??value.definedClass)+' '+ordered(list(value.classExpressions)).map(owlApiObjectText).join(' ')+')';

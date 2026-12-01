@@ -1,3 +1,4 @@
+import {Semantic as S} from '../lib/owl/SemanticVocabulary.mjs';
 import type {Reasoner} from '../lib/reasoner/Reasoner.mjs';
 import type {ConfigurationOptions} from '../lib/Configuration.mjs';
 import type {InputAxiom} from '../lib/structural/normalization-model.mjs';
@@ -104,7 +105,7 @@ const c = (n: string) => E.owlClass(NS + n);
 const p = (n: string) => E.objectProperty(NS + n);
 const dp = (n: string) => E.dataProperty(NS + n);
 const ind = (n: string) => E.namedIndividual(NS + n);
-const declaration = (entity: NormalizationEntity) => ({ axiomType: "Declaration" as const, entity });
+const declaration = (entity: NormalizationEntity) => ({ axiomType: S.Declaration, entity });
 
 /** HermiT's `SL` / `PL` / `TL`. */
 const SL = (lex: string) => E.literal(lex);
@@ -114,9 +115,9 @@ const TL = (lex: string, dtLocalName: string) => E.literal(lex, XSD + dtLocalNam
 // Property-characteristic axioms have no factory in OWLExpressions, so they are
 // hand-built in the exact shape `OWLNormalization` reads (see
 // `src/structural/OWLNormalization.js:760-790`).
-const func = (x: import('../lib/structural/normalization-model.mjs').NormalizationAxiom<'FunctionalObjectProperty'>['property']) => ({ axiomType: "FunctionalObjectProperty" as const, property: x });
-const invFunc = (x: import('../lib/structural/normalization-model.mjs').NormalizationAxiom<'InverseFunctionalObjectProperty'>['property']) => ({ axiomType: "InverseFunctionalObjectProperty" as const, property: x });
-const subProp = (s: import('../lib/structural/normalization-model.mjs').NormalizationAxiom<'SubObjectPropertyOf'>['subProperty'], u: import('../lib/structural/normalization-model.mjs').NormalizationAxiom<'SubObjectPropertyOf'>['superProperty']) => ({ axiomType: "SubObjectPropertyOf" as const, subProperty: s, superProperty: u });
+const func = (x: import('../lib/structural/normalization-model.mjs').NormalizationAxiom<typeof S.FunctionalObjectProperty>['property']) => ({ axiomType: S.FunctionalObjectProperty, property: x });
+const invFunc = (x: import('../lib/structural/normalization-model.mjs').NormalizationAxiom<typeof S.InverseFunctionalObjectProperty>['property']) => ({ axiomType: S.InverseFunctionalObjectProperty, property: x });
+const subProp = (s: import('../lib/structural/normalization-model.mjs').NormalizationAxiom<typeof S.SubObjectPropertyOf>['subProperty'], u: import('../lib/structural/normalization-model.mjs').NormalizationAxiom<typeof S.SubObjectPropertyOf>['superProperty']) => ({ axiomType: S.SubObjectPropertyOf, subProperty: s, superProperty: u });
 
 // ---- reasoner construction -------------------------------------------------
 

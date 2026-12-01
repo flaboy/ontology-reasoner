@@ -1,3 +1,4 @@
+import {Semantic as S} from '../lib/owl/SemanticVocabulary.mjs';
 import {required as fixtureValue} from './helpers.mts';
 import type {InputAxiom} from '../lib/structural/normalization-model.mjs';
 import type {NormalizationEntity} from '../lib/structural/normalization-model.mjs';
@@ -73,7 +74,7 @@ const dp = (n: string) => E.dataProperty(EX + n);
 const ind = (n: string) => E.namedIndividual(EX + n);
 const anon = (n: string) => E.anonymousIndividual(n);
 const xsd = (n: string) => E.datatype(XSD + n);
-const declaration = (entity: NormalizationEntity) => ({ axiomType: "Declaration" as const, entity });
+const declaration = (entity: NormalizationEntity) => ({ axiomType: S.Declaration, entity });
 
 // Property axioms have no factory in OWLExpressions, so they are hand-built in
 // the exact shape `OWLNormalization` reads. NOTE the asymmetry, which cost a
@@ -81,12 +82,12 @@ const declaration = (entity: NormalizationEntity) => ({ axiomType: "Declaration"
 // (`getFirstProperty`/`getSecondProperty`; protege-js spells them
 // `property1`/`property2`), whereas `EquivalentObjectProperties` and
 // `DisjointObjectProperties` take a `properties` SET.
-const sub = (s: import('../lib/structural/normalization-model.mjs').NormalizationAxiom<'SubObjectPropertyOf'>['subProperty'], u: import('../lib/structural/normalization-model.mjs').NormalizationAxiom<'SubObjectPropertyOf'>['superProperty']) => ({ axiomType: "SubObjectPropertyOf" as const, subProperty: s, superProperty: u });
-const chain = (arr: import('../lib/structural/normalization-model.mjs').NormalizationAxiom<'SubObjectPropertyChainOf'>['propertyChain'], u: import('../lib/structural/normalization-model.mjs').NormalizationAxiom<'SubObjectPropertyChainOf'>['superProperty']) => ({ axiomType: "SubObjectPropertyChainOf" as const, propertyChain: arr, superProperty: u });
-const inv = (a: E.ObjectPropertyExpression, b: E.ObjectPropertyExpression) => ({ axiomType: "InverseObjectProperties" as const, firstProperty: a, secondProperty: b });
-const equiv = (arr: import('../lib/structural/normalization-model.mjs').NormalizationAxiom<'EquivalentObjectProperties'>['properties']) => ({ axiomType: "EquivalentObjectProperties" as const, properties: arr });
-const trans = (x: import('../lib/structural/normalization-model.mjs').NormalizationAxiom<'TransitiveObjectProperty'>['property']) => ({ axiomType: "TransitiveObjectProperty" as const, property: x });
-const asymmetric = (x: import('../lib/structural/normalization-model.mjs').NormalizationAxiom<'AsymmetricObjectProperty'>['property']) => ({ axiomType: "AsymmetricObjectProperty" as const, property: x });
+const sub = (s: import('../lib/structural/normalization-model.mjs').NormalizationAxiom<typeof S.SubObjectPropertyOf>['subProperty'], u: import('../lib/structural/normalization-model.mjs').NormalizationAxiom<typeof S.SubObjectPropertyOf>['superProperty']) => ({ axiomType: S.SubObjectPropertyOf, subProperty: s, superProperty: u });
+const chain = (arr: import('../lib/structural/normalization-model.mjs').NormalizationAxiom<typeof S.SubObjectPropertyChainOf>['propertyChain'], u: import('../lib/structural/normalization-model.mjs').NormalizationAxiom<typeof S.SubObjectPropertyChainOf>['superProperty']) => ({ axiomType: S.SubObjectPropertyChainOf, propertyChain: arr, superProperty: u });
+const inv = (a: E.ObjectPropertyExpression, b: E.ObjectPropertyExpression) => ({ axiomType: S.InverseObjectProperties, firstProperty: a, secondProperty: b });
+const equiv = (arr: import('../lib/structural/normalization-model.mjs').NormalizationAxiom<typeof S.EquivalentObjectProperties>['properties']) => ({ axiomType: S.EquivalentObjectProperties, properties: arr });
+const trans = (x: import('../lib/structural/normalization-model.mjs').NormalizationAxiom<typeof S.TransitiveObjectProperty>['property']) => ({ axiomType: S.TransitiveObjectProperty, property: x });
+const asymmetric = (x: import('../lib/structural/normalization-model.mjs').NormalizationAxiom<typeof S.AsymmetricObjectProperty>['property']) => ({ axiomType: S.AsymmetricObjectProperty, property: x });
 const negOPA = (prop: E.ObjectPropertyExpression, s: E.Individual, o: E.Individual) => E.negativeObjectPropertyAssertion(prop, s, o);
 
 /** HermiT's `loadReasonerWithAxioms`, reduced to the clausification stage. */

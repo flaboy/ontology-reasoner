@@ -1,3 +1,4 @@
+import {Semantic as S} from '../../lib/owl/SemanticVocabulary.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as E from '../../lib/owl/OWLExpressions.mjs';
@@ -16,7 +17,7 @@ test('expression transformations retain class/data separation and cardinality/co
   assert.equal(M.getDataRangeNNF(E.dataComplementOf(E.dataComplementOf(integer))), integer);
   assert.equal(M.getDataRangeSimplified(E.dataIntersectionOf([E.topDatatype(), integer])), integer);
   assert.equal(M.getNNF(null), null); assert.equal(M.getDataRangeNNF(undefined), undefined);
-  const foreignThing = {entityType: 'Class', iri: {_iri: E.IRI_THING}};
+  const foreignThing = {entityType: S.Class, iri: {_iri: E.IRI_THING}};
   const foreignComplement: unknown = Reflect.apply(M.getComplementNNF, undefined, [foreignThing]);
   assert.equal(foreignComplement, E.owlNothing());
 });

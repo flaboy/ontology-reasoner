@@ -1,3 +1,4 @@
+import {Semantic as S} from '../owl/SemanticVocabulary.mjs';
 // Manchester OWLAPI dee53400 segmenter, Apache-2.0 alternative.
 import * as E from '../owl/OWLExpressions.mjs';
 import {isRule} from '../structural/normalization-model.mjs';
@@ -8,7 +9,7 @@ import {ManchesterLocalityEvaluator} from './ManchesterLocalityEvaluator.mjs';
 import type {ManchesterLocalityKind} from './ManchesterLocalityEvaluator.mjs';
 import {axiomSignature,entityKey} from './Signature.mjs';
 export interface ManchesterModuleOptions {skipModuleAnnotations?:boolean;excludeAssertions?:boolean}
-const assertionTypes=new Set(['ClassAssertion','ObjectPropertyAssertion','NegativeObjectPropertyAssertion','DataPropertyAssertion','NegativeDataPropertyAssertion','SameIndividual','DifferentIndividuals']);
+const assertionTypes=new Set<number|string>([S.ClassAssertion,S.ObjectPropertyAssertion,S.NegativeObjectPropertyAssertion,S.DataPropertyAssertion,S.NegativeDataPropertyAssertion,S.SameIndividual,S.DifferentIndividuals]);
 export class ManchesterModuleExtractor {
   readonly #base:InputAxiom[];readonly #skipAnnotations:boolean;#kind:LocalityKind;
   constructor(manager:LocalityOntologyManager,axioms:Iterable<InputAxiom>,kind:LocalityKind,options:ManchesterModuleOptions={}){
@@ -49,9 +50,9 @@ export class ManchesterModuleExtractor {
     for(const axiom of this.#base){
       if(isRule(axiom))continue;
       switch(axiom.axiomType){
-        case 'Declaration':if(signature.has(entityKey(axiom.entity)))result.add(axiom);break;
-        case 'AnnotationAssertion':if(typeof axiom.subject==='string'&&iris.has(axiom.subject))result.add(axiom);break;
-        case 'SameIndividual':case 'DifferentIndividuals':if(axiom.individuals.some(individual=>individual instanceof E.OWLNamedIndividual&&signature.has(entityKey(individual))))result.add(axiom);break;
+        case S.Declaration:if(signature.has(entityKey(axiom.entity)))result.add(axiom);break;
+        case S.AnnotationAssertion:if(typeof axiom.subject==='string'&&iris.has(axiom.subject))result.add(axiom);break;
+        case S.SameIndividual:case S.DifferentIndividuals:if(axiom.individuals.some(individual=>individual instanceof E.OWLNamedIndividual&&signature.has(entityKey(individual))))result.add(axiom);break;
         default:break;
       }
     }

@@ -599,6 +599,10 @@
     "./src/owl/OWLXML.js": {
       "types": "./lib/owl/OWLXML.d.mts",
       "default": "./lib/owl/OWLXML.mjs"
+    },
+    "./semantic-vocabulary": {
+      "types": "./lib/owl/SemanticVocabulary.d.mts",
+      "default": "./lib/owl/SemanticVocabulary.mjs"
     }
   },
   "scripts": {

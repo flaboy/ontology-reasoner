@@ -1,3 +1,4 @@
+import {Semantic as S} from '../../lib/owl/SemanticVocabulary.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as E from '../../lib/owl/OWLExpressions.mjs';
@@ -8,7 +9,7 @@ test('Manchester inverse subproperty frames retain both superproperties and tran
  const document=readManchesterPropertyFrames('Prefix: : <http://example.org/>\nOntology: <http://asdf>\nObjectProperty: hasBigPart\n SubPropertyOf: hasPart, inverse (partOf)\nObjectProperty: hasPart\n InverseOf: partOf\nObjectProperty: partOf\n Characteristics: Transitive\n InverseOf: hasPart');
  const axioms=document.getAxioms(),r=E.objectProperty('http://example.org/hasBigPart'),s=E.objectProperty('http://example.org/hasPart'),t=E.objectProperty('http://example.org/partOf'),keys=new Set(axioms.map(E.structuralKey));
  assert.equal(axioms.length,7);assert.equal(document.getOntologyID(),'http://asdf');
- for(const axiom of [{axiomType:'SubObjectPropertyOf',subProperty:r,superProperty:s},{axiomType:'SubObjectPropertyOf',subProperty:r,superProperty:E.objectInverseOf(t)},{axiomType:'TransitiveObjectProperty',property:t}])assert(keys.has(E.structuralKey(axiom)));
+ for(const axiom of [{axiomType:S.SubObjectPropertyOf,subProperty:r,superProperty:s},{axiomType:S.SubObjectPropertyOf,subProperty:r,superProperty:E.objectInverseOf(t)},{axiomType:S.TransitiveObjectProperty,property:t}])assert(keys.has(E.structuralKey(axiom)));
 });
 test('Manchester parsing rejects unknown frames, undeclared prefixes and fields outside a property frame',()=>{
  assert.throws(()=>readManchesterPropertyFrames('Class: A'),SyntaxError);
@@ -18,7 +19,7 @@ test('Manchester parsing rejects unknown frames, undeclared prefixes and fields 
 });
 test('OWL/XML declarations resolve document fragments and abbreviated IRIs without inventing subclass axioms',()=>{
  const document=readOWLXMLDeclarations(xml('<Prefix name="other" IRI="urn:other#"/><Declaration><Class IRI="#A"/></Declaration><Declaration><Class abbreviatedIRI="other:B"/></Declaration>'));
- assert.deepEqual(document.getAxioms().map(axiom=>{assert(axiom.axiomType==='Declaration');return axiom.entity.iri;}),['urn:xml:ontology#A','urn:other#B']);assert.equal(document.getOntologyID().ontologyIRI,'urn:xml:ontology');assert.deepEqual(document.getImports(),[]);
+ assert.deepEqual(document.getAxioms().map(axiom=>{assert(axiom.axiomType===S.Declaration);return axiom.entity.iri;}),['urn:xml:ontology#A','urn:other#B']);assert.equal(document.getOntologyID().ontologyIRI,'urn:xml:ontology');assert.deepEqual(document.getImports(),[]);
 });
 test('OWL/XML compatibility parser rejects unknown axioms and ambiguous entity IRIs',()=>{
  assert.throws(()=>readOWLXMLDeclarations(xml('<UnknownAxiom><Class IRI="urn:A"/><Class IRI="urn:B"/></UnknownAxiom>')),/Unsupported/);

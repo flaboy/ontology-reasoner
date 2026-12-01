@@ -1,3 +1,4 @@
+import {Semantic as S} from '../owl/SemanticVocabulary.mjs';
 import {isRule} from './normalization-model.mjs';
 import type {InputAxiom,NormalizationAxiom} from './normalization-model.mjs';
 import type {DataRangeConverterOptions} from './OWLClausification.mjs';
@@ -225,7 +226,7 @@ class ReducedABoxOnlyClausification {
    * `ClassAssertion(D, a)`. `D` must be one of the shapes that normalize to a
    * single ground atom; anything else needs a clause and is rejected.
    */
-  _visitClassAssertion(axiom: NormalizationAxiom<'ClassAssertion'>) {
+  _visitClassAssertion(axiom: NormalizationAxiom<typeof S.ClassAssertion>) {
     const description = axiom.classExpression;
     const individual = this._individual(axiom.individual);
     const positive = this._classAssertionAtom(description, individual);
@@ -282,7 +283,7 @@ class ReducedABoxOnlyClausification {
  * `OWLIndividualAxiom`. Exported so `Reasoner.canProcessPendingChangesIncrementally`
  * and this class can never disagree about what is an ABox axiom.
  */
-const INDIVIDUAL_AXIOM_TYPES: ReadonlySet<string> = Object.freeze(new Set([
+const INDIVIDUAL_AXIOM_TYPES: ReadonlySet<string|number> = Object.freeze(new Set([
   AT.SAME_INDIVIDUAL,
   AT.DIFFERENT_INDIVIDUALS,
   AT.CLASS_ASSERTION,
@@ -301,7 +302,7 @@ const INDIVIDUAL_AXIOM_TYPES: ReadonlySet<string> = Object.freeze(new Set([
  * Used by `Reasoner.canProcessPendingChangesIncrementally`, so the gate and the
  * translator can never disagree about what is acceptable.
  */
-const INCREMENTAL_CLASS_EXPRESSION_TYPES: ReadonlySet<string> = Object.freeze(new Set([
+const INCREMENTAL_CLASS_EXPRESSION_TYPES: ReadonlySet<string|number> = Object.freeze(new Set([
   T.OWL_CLASS,
   T.OBJECT_HAS_SELF,
   T.OBJECT_HAS_VALUE,

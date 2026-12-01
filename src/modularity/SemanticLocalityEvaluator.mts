@@ -1,3 +1,4 @@
+import {Semantic as S} from '../owl/SemanticVocabulary.mjs';
 // OWLAPI dee53400 semantic locality, Apache-2.0 alternative; TS-native execution.
 import * as E from '../owl/OWLExpressions.mjs';
 import {isRule} from '../structural/normalization-model.mjs';
@@ -49,7 +50,7 @@ export class SemanticLocalityEvaluator implements LocalityEvaluator {
     };
     if(result.auxiliaryAxioms.length===0)return entailsAll(this.#emptyReasoner);
     const premises:InputAxiom[]=result.auxiliaryAxioms.slice();
-    for(const goal of result.rewrittenAxioms)for(const entity of axiomSignature(goal))if(!isBuiltInEntity(entity))premises.push({axiomType:'Declaration',entity});
+    for(const goal of result.rewrittenAxioms)for(const entity of axiomSignature(goal))if(!isBuiltInEntity(entity))premises.push({axiomType:S.Declaration,entity});
     const ontology=this.manager.createOntology(premises);let reasoner:LocalityReasoner|null=null;
     try{reasoner=this.#factory.createReasoner(ontology);return entailsAll(reasoner);}
     finally{try{reasoner?.dispose();}finally{this.manager.removeOntology(ontology);}}

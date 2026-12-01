@@ -1,3 +1,4 @@
+import {Semantic as S,semanticName,EntityType,ClassExpressionType,AxiomType,Namespace,BuiltinIri,builtinIri} from './SemanticVocabulary.mjs';
 import {iriString, isObjectInverseOf, namedPropertyOf, structuralKey, atomKey, propertyShortForm} from './compatibility.mjs';
 export {iriString, exprType, isNamedClass, isObjectProperty, isDataProperty, isDatatype, isObjectInverseOf, isOWLThing, isOWLNothing, isTopDatatype, isBottomDataRange, isTopObjectProperty, isBottomObjectProperty, isTopDataProperty, isBottomDataProperty, operandOf, operandsOf, isAnonymousProperty, namedPropertyOf, inversePropertyOf, cardinalityFiller, isObjectCardinality, isDataCardinality, structuralKey, exprEquals, atomKey, assertionLiteral} from './compatibility.mjs';
 
@@ -26,99 +27,28 @@ export {iriString, exprType, isNamedClass, isObjectProperty, isDataProperty, isD
 // instead of the object itself. That works uniformly for both sources.
 // ---------------------------------------------------------------------------
 
-export const OWL_NS = 'http://www.w3.org/2002/07/owl#';
-export const RDF_NS = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#';
-export const RDFS_NS = 'http://www.w3.org/2000/01/rdf-schema#';
-export const XSD_NS = 'http://www.w3.org/2001/XMLSchema#';
+export {EntityType,ClassExpressionType,AxiomType} from './SemanticVocabulary.mjs';
+export const OWL_NS = Namespace.owl;
+export const RDF_NS = Namespace.rdf;
+export const RDFS_NS = Namespace.rdfs;
+export const XSD_NS = Namespace.xsd;
 
-export const IRI_THING = OWL_NS + 'Thing';
-export const IRI_NOTHING = OWL_NS + 'Nothing';
-export const IRI_RDFS_LITERAL = RDFS_NS + 'Literal';
-export const IRI_TOP_OBJECT_PROPERTY = OWL_NS + 'topObjectProperty';
-export const IRI_BOTTOM_OBJECT_PROPERTY = OWL_NS + 'bottomObjectProperty';
-export const IRI_TOP_DATA_PROPERTY = OWL_NS + 'topDataProperty';
-export const IRI_BOTTOM_DATA_PROPERTY = OWL_NS + 'bottomDataProperty';
-export const IRI_RDF_PLAIN_LITERAL = RDF_NS + 'PlainLiteral';
-export const IRI_XSD_STRING = XSD_NS + 'string';
+export const IRI_THING = builtinIri(BuiltinIri.OWL_THING);
+export const IRI_NOTHING = builtinIri(BuiltinIri.OWL_NOTHING);
+export const IRI_RDFS_LITERAL = builtinIri(BuiltinIri.RDFS_LITERAL);
+export const IRI_TOP_OBJECT_PROPERTY = builtinIri(BuiltinIri.OWL_TOP_OBJECT_PROPERTY);
+export const IRI_BOTTOM_OBJECT_PROPERTY = builtinIri(BuiltinIri.OWL_BOTTOM_OBJECT_PROPERTY);
+export const IRI_TOP_DATA_PROPERTY = builtinIri(BuiltinIri.OWL_TOP_DATA_PROPERTY);
+export const IRI_BOTTOM_DATA_PROPERTY = builtinIri(BuiltinIri.OWL_BOTTOM_DATA_PROPERTY);
+export const IRI_RDF_PLAIN_LITERAL = builtinIri(BuiltinIri.RDF_PLAIN_LITERAL);
+export const IRI_XSD_STRING = builtinIri(BuiltinIri.XSD_STRING);
 
-export const EntityType = Object.freeze({
-  CLASS: 'Class',
-  OBJECT_PROPERTY: 'ObjectProperty',
-  DATA_PROPERTY: 'DataProperty',
-  NAMED_INDIVIDUAL: 'NamedIndividual',
-  DATATYPE: 'Datatype',
-  ANNOTATION_PROPERTY: 'AnnotationProperty'
-} as const);
+
 
 /** Mirrors protege-js's ClassExpressionType, plus OBJECT_INVERSE_OF. */
-export const ClassExpressionType = Object.freeze({
-  OWL_CLASS: 'OWLClass',
-  OBJECT_INVERSE_OF: 'ObjectInverseOf',
-  OBJECT_INTERSECTION_OF: 'ObjectIntersectionOf',
-  OBJECT_UNION_OF: 'ObjectUnionOf',
-  OBJECT_COMPLEMENT_OF: 'ObjectComplementOf',
-  OBJECT_SOME_VALUES_FROM: 'ObjectSomeValuesFrom',
-  OBJECT_ALL_VALUES_FROM: 'ObjectAllValuesFrom',
-  OBJECT_HAS_VALUE: 'ObjectHasValue',
-  OBJECT_ONE_OF: 'ObjectOneOf',
-  OBJECT_HAS_SELF: 'ObjectHasSelf',
-  OBJECT_MIN_CARDINALITY: 'ObjectMinCardinality',
-  OBJECT_MAX_CARDINALITY: 'ObjectMaxCardinality',
-  OBJECT_EXACT_CARDINALITY: 'ObjectExactCardinality',
-  DATA_SOME_VALUES_FROM: 'DataSomeValuesFrom',
-  DATA_ALL_VALUES_FROM: 'DataAllValuesFrom',
-  DATA_HAS_VALUE: 'DataHasValue',
-  DATA_MIN_CARDINALITY: 'DataMinCardinality',
-  DATA_MAX_CARDINALITY: 'DataMaxCardinality',
-  DATA_EXACT_CARDINALITY: 'DataExactCardinality',
-  DATA_INTERSECTION_OF: 'DataIntersectionOf',
-  DATA_UNION_OF: 'DataUnionOf',
-  DATA_COMPLEMENT_OF: 'DataComplementOf',
-  DATA_ONE_OF: 'DataOneOf',
-  DATATYPE: 'Datatype',
-  DATATYPE_RESTRICTION: 'DatatypeRestriction'
-} as const);
 
-export const AxiomType = Object.freeze({
-  DECLARATION: 'Declaration',
-  SUBCLASS_OF: 'SubClassOf',
-  EQUIVALENT_CLASSES: 'EquivalentClasses',
-  DISJOINT_CLASSES: 'DisjointClasses',
-  DISJOINT_UNION: 'DisjointUnion',
-  SUB_OBJECT_PROPERTY_OF: 'SubObjectPropertyOf',
-  SUB_PROPERTY_CHAIN_OF: 'SubObjectPropertyChainOf',
-  EQUIVALENT_OBJECT_PROPERTIES: 'EquivalentObjectProperties',
-  DISJOINT_OBJECT_PROPERTIES: 'DisjointObjectProperties',
-  OBJECT_PROPERTY_DOMAIN: 'ObjectPropertyDomain',
-  OBJECT_PROPERTY_RANGE: 'ObjectPropertyRange',
-  INVERSE_OBJECT_PROPERTIES: 'InverseObjectProperties',
-  FUNCTIONAL_OBJECT_PROPERTY: 'FunctionalObjectProperty',
-  INVERSE_FUNCTIONAL_OBJECT_PROPERTY: 'InverseFunctionalObjectProperty',
-  REFLEXIVE_OBJECT_PROPERTY: 'ReflexiveObjectProperty',
-  IRREFLEXIVE_OBJECT_PROPERTY: 'IrreflexiveObjectProperty',
-  SYMMETRIC_OBJECT_PROPERTY: 'SymmetricObjectProperty',
-  ASYMMETRIC_OBJECT_PROPERTY: 'AsymmetricObjectProperty',
-  TRANSITIVE_OBJECT_PROPERTY: 'TransitiveObjectProperty',
-  SUB_DATA_PROPERTY_OF: 'SubDataPropertyOf',
-  EQUIVALENT_DATA_PROPERTIES: 'EquivalentDataProperties',
-  DISJOINT_DATA_PROPERTIES: 'DisjointDataProperties',
-  DATA_PROPERTY_DOMAIN: 'DataPropertyDomain',
-  DATA_PROPERTY_RANGE: 'DataPropertyRange',
-  FUNCTIONAL_DATA_PROPERTY: 'FunctionalDataProperty',
-  DATATYPE_DEFINITION: 'DatatypeDefinition',
-  HAS_KEY: 'HasKey',
-  SAME_INDIVIDUAL: 'SameIndividual',
-  DIFFERENT_INDIVIDUALS: 'DifferentIndividuals',
-  CLASS_ASSERTION: 'ClassAssertion',
-  OBJECT_PROPERTY_ASSERTION: 'ObjectPropertyAssertion',
-  NEGATIVE_OBJECT_PROPERTY_ASSERTION: 'NegativeObjectPropertyAssertion',
-  DATA_PROPERTY_ASSERTION: 'DataPropertyAssertion',
-  NEGATIVE_DATA_PROPERTY_ASSERTION: 'NegativeDataPropertyAssertion',
-  ANNOTATION_ASSERTION: 'AnnotationAssertion',
-  SUB_ANNOTATION_PROPERTY_OF: 'SubAnnotationPropertyOf',
-  ANNOTATION_PROPERTY_DOMAIN: 'AnnotationPropertyDomain',
-  ANNOTATION_PROPERTY_RANGE: 'AnnotationPropertyRange'
-} as const);
+
+
 
 /** Axiom types that carry no DL semantics and are skipped by normalization. */
 export const NON_LOGICAL_AXIOM_TYPES = new Set<AxiomKind>([
@@ -133,8 +63,8 @@ export type EntityKind = typeof EntityType[keyof typeof EntityType];
 export type ExpressionKind = typeof ClassExpressionType[keyof typeof ClassExpressionType];
 export type AxiomKind = typeof AxiomType[keyof typeof AxiomType];
 const ENTITY_EXPRESSION_TYPES = {
-  Class: 'OWLClass', ObjectProperty: 'ObjectProperty', DataProperty: 'DataProperty',
-  NamedIndividual: 'NamedIndividual', Datatype: 'Datatype', AnnotationProperty: 'AnnotationProperty'
+  [S.Class]: S.OWLClass, [S.ObjectProperty]: S.ObjectProperty, [S.DataProperty]: S.DataProperty,
+  [S.NamedIndividual]: S.NamedIndividual, [S.Datatype]: S.Datatype, [S.AnnotationProperty]: S.AnnotationProperty
 } as const;
 export interface IRIObject {readonly _iri: string}
 export interface IRIEntity {getIRI(): IRIInput}
@@ -150,14 +80,14 @@ export interface LiteralLike {
 export type LiteralInput = LexicalValue | LiteralLike;
 export type Individual = OWLNamedIndividual | OWLAnonymousIndividual;
 export type ObjectPropertyReference = (
-  {readonly entityType: 'ObjectProperty'; readonly type?: 'ObjectProperty'} |
-  {readonly type: 'ObjectProperty'; readonly entityType?: 'ObjectProperty'}
+  {readonly entityType: typeof S.ObjectProperty; readonly type?: typeof S.ObjectProperty} |
+  {readonly type: typeof S.ObjectProperty; readonly entityType?: typeof S.ObjectProperty}
 ) & (
   {readonly iri: IRIInput} | {getIRI(): IRIInput}
 );
 export type ObjectPropertyExpression = ObjectPropertyReference | OWLObjectInverseOf;
-export type ObjectCardinalityKind = 'ObjectMinCardinality' | 'ObjectMaxCardinality' | 'ObjectExactCardinality';
-export type DataCardinalityKind = 'DataMinCardinality' | 'DataMaxCardinality' | 'DataExactCardinality';
+export type ObjectCardinalityKind = typeof S.ObjectMinCardinality | typeof S.ObjectMaxCardinality | typeof S.ObjectExactCardinality;
+export type DataCardinalityKind = typeof S.DataMinCardinality | typeof S.DataMaxCardinality | typeof S.DataExactCardinality;
 export type ClassExpression = OWLClass | OWLObjectIntersectionOf | OWLObjectUnionOf | OWLObjectComplementOf |
   OWLObjectSomeValuesFrom | OWLObjectAllValuesFrom | OWLObjectHasValue | OWLObjectOneOf | OWLObjectHasSelf |
   OWLObjectCardinalityRestriction | OWLDataSomeValuesFrom | OWLDataAllValuesFrom | OWLDataHasValue | OWLDataCardinalityRestriction;
@@ -172,44 +102,44 @@ export interface OWLAnnotation {
   readonly annotations?: readonly OWLAnnotation[];
 }
 export interface AxiomFields {
-  Declaration: {entity: OWLEntity};
-  SubClassOf: {subClass: ClassExpression; superClass: ClassExpression};
-  EquivalentClasses: {classExpressions: readonly ClassExpression[]};
-  DisjointClasses: {classExpressions: readonly ClassExpression[]};
-  DisjointUnion: {owlClass: OWLClass; classExpressions: readonly ClassExpression[]};
-  SubObjectPropertyOf: {subProperty: ObjectPropertyExpression; superProperty: ObjectPropertyExpression};
-  SubObjectPropertyChainOf: {propertyChain: readonly ObjectPropertyExpression[]; superProperty: ObjectPropertyExpression};
-  EquivalentObjectProperties: {properties: readonly ObjectPropertyExpression[]};
-  DisjointObjectProperties: {properties: readonly ObjectPropertyExpression[]};
-  ObjectPropertyDomain: {property: ObjectPropertyExpression; domain: ClassExpression};
-  ObjectPropertyRange: {property: ObjectPropertyExpression; range: ClassExpression};
-  InverseObjectProperties: {firstProperty: ObjectPropertyExpression; secondProperty: ObjectPropertyExpression};
-  FunctionalObjectProperty: {property: ObjectPropertyExpression};
-  InverseFunctionalObjectProperty: {property: ObjectPropertyExpression};
-  ReflexiveObjectProperty: {property: ObjectPropertyExpression};
-  IrreflexiveObjectProperty: {property: ObjectPropertyExpression};
-  SymmetricObjectProperty: {property: ObjectPropertyExpression};
-  AsymmetricObjectProperty: {property: ObjectPropertyExpression};
-  TransitiveObjectProperty: {property: ObjectPropertyExpression};
-  SubDataPropertyOf: {subProperty: OWLDataProperty; superProperty: OWLDataProperty};
-  EquivalentDataProperties: {properties: readonly OWLDataProperty[]};
-  DisjointDataProperties: {properties: readonly OWLDataProperty[]};
-  DataPropertyDomain: {property: OWLDataProperty; domain: ClassExpression};
-  DataPropertyRange: {property: OWLDataProperty; range: DataRange};
-  FunctionalDataProperty: {property: OWLDataProperty};
-  DatatypeDefinition: {datatype: OWLDatatype; dataRange: DataRange};
-  HasKey: {classExpression: ClassExpression; propertyExpressions: readonly (ObjectPropertyExpression | OWLDataProperty)[]};
-  SameIndividual: {individuals: readonly Individual[]};
-  DifferentIndividuals: {individuals: readonly Individual[]};
-  ClassAssertion: {classExpression: ClassExpression; individual: Individual};
-  ObjectPropertyAssertion: {property: ObjectPropertyExpression; subject: Individual; object: Individual};
-  NegativeObjectPropertyAssertion: {property: ObjectPropertyExpression; subject: Individual; object: Individual};
-  DataPropertyAssertion: {property: OWLDataProperty; subject: Individual; object: OWLLiteral; literal: OWLLiteral};
-  NegativeDataPropertyAssertion: {property: OWLDataProperty; subject: Individual; object: OWLLiteral; literal: OWLLiteral};
-  AnnotationAssertion: {property: IRIInput; subject: IRIInput | OWLAnonymousIndividual; value: IRIInput | OWLLiteral | OWLAnonymousIndividual};
-  SubAnnotationPropertyOf: {subProperty: IRIInput; superProperty: IRIInput};
-  AnnotationPropertyDomain: {property: IRIInput; domain: IRIInput};
-  AnnotationPropertyRange: {property: IRIInput; range: IRIInput};
+  [S.Declaration]: {entity: OWLEntity};
+  [S.SubClassOf]: {subClass: ClassExpression; superClass: ClassExpression};
+  [S.EquivalentClasses]: {classExpressions: readonly ClassExpression[]};
+  [S.DisjointClasses]: {classExpressions: readonly ClassExpression[]};
+  [S.DisjointUnion]: {owlClass: OWLClass; classExpressions: readonly ClassExpression[]};
+  [S.SubObjectPropertyOf]: {subProperty: ObjectPropertyExpression; superProperty: ObjectPropertyExpression};
+  [S.SubObjectPropertyChainOf]: {propertyChain: readonly ObjectPropertyExpression[]; superProperty: ObjectPropertyExpression};
+  [S.EquivalentObjectProperties]: {properties: readonly ObjectPropertyExpression[]};
+  [S.DisjointObjectProperties]: {properties: readonly ObjectPropertyExpression[]};
+  [S.ObjectPropertyDomain]: {property: ObjectPropertyExpression; domain: ClassExpression};
+  [S.ObjectPropertyRange]: {property: ObjectPropertyExpression; range: ClassExpression};
+  [S.InverseObjectProperties]: {firstProperty: ObjectPropertyExpression; secondProperty: ObjectPropertyExpression};
+  [S.FunctionalObjectProperty]: {property: ObjectPropertyExpression};
+  [S.InverseFunctionalObjectProperty]: {property: ObjectPropertyExpression};
+  [S.ReflexiveObjectProperty]: {property: ObjectPropertyExpression};
+  [S.IrreflexiveObjectProperty]: {property: ObjectPropertyExpression};
+  [S.SymmetricObjectProperty]: {property: ObjectPropertyExpression};
+  [S.AsymmetricObjectProperty]: {property: ObjectPropertyExpression};
+  [S.TransitiveObjectProperty]: {property: ObjectPropertyExpression};
+  [S.SubDataPropertyOf]: {subProperty: OWLDataProperty; superProperty: OWLDataProperty};
+  [S.EquivalentDataProperties]: {properties: readonly OWLDataProperty[]};
+  [S.DisjointDataProperties]: {properties: readonly OWLDataProperty[]};
+  [S.DataPropertyDomain]: {property: OWLDataProperty; domain: ClassExpression};
+  [S.DataPropertyRange]: {property: OWLDataProperty; range: DataRange};
+  [S.FunctionalDataProperty]: {property: OWLDataProperty};
+  [S.DatatypeDefinition]: {datatype: OWLDatatype; dataRange: DataRange};
+  [S.HasKey]: {classExpression: ClassExpression; propertyExpressions: readonly (ObjectPropertyExpression | OWLDataProperty)[]};
+  [S.SameIndividual]: {individuals: readonly Individual[]};
+  [S.DifferentIndividuals]: {individuals: readonly Individual[]};
+  [S.ClassAssertion]: {classExpression: ClassExpression; individual: Individual};
+  [S.ObjectPropertyAssertion]: {property: ObjectPropertyExpression; subject: Individual; object: Individual};
+  [S.NegativeObjectPropertyAssertion]: {property: ObjectPropertyExpression; subject: Individual; object: Individual};
+  [S.DataPropertyAssertion]: {property: OWLDataProperty; subject: Individual; object: OWLLiteral; literal: OWLLiteral};
+  [S.NegativeDataPropertyAssertion]: {property: OWLDataProperty; subject: Individual; object: OWLLiteral; literal: OWLLiteral};
+  [S.AnnotationAssertion]: {property: IRIInput; subject: IRIInput | OWLAnonymousIndividual; value: IRIInput | OWLLiteral | OWLAnonymousIndividual};
+  [S.SubAnnotationPropertyOf]: {subProperty: IRIInput; superProperty: IRIInput};
+  [S.AnnotationPropertyDomain]: {property: IRIInput; domain: IRIInput};
+  [S.AnnotationPropertyRange]: {property: IRIInput; range: IRIInput};
 }
 export type Axiom<K extends AxiomKind = AxiomKind> = {[Tag in K]: OWLAxiom<Tag> & AxiomFields[Tag]}[K];
 
@@ -312,7 +242,7 @@ export class OWLDatatype extends OWLEntity<typeof EntityType.DATATYPE> {
 }
 
 export class OWLAnonymousIndividual {
-  readonly nodeId: string; readonly entityType: 'NamedIndividual';
+  readonly nodeId: string; readonly entityType: typeof S.NamedIndividual;
   constructor(nodeId: string | number) {
     this.nodeId = String(nodeId).replace(/^_:/, '');
     this.entityType = EntityType.NAMED_INDIVIDUAL;
@@ -329,7 +259,7 @@ export class OWLAnonymousIndividual {
  * no class for this; without it inverse roles cannot be represented.
  */
 export class OWLObjectInverseOf {
-  readonly type: 'ObjectInverseOf'; readonly property: ObjectPropertyExpression; readonly inverse: ObjectPropertyExpression;
+  readonly type: typeof S.ObjectInverseOf; readonly property: ObjectPropertyExpression; readonly inverse: ObjectPropertyExpression;
   constructor(property: ObjectPropertyExpression) {
     this.type = ClassExpressionType.OBJECT_INVERSE_OF;
     this.property = property; // the expression being inverted
@@ -348,22 +278,22 @@ export class OWLObjectInverseOf {
 // ===========================================================================
 
 export class OWLObjectIntersectionOf {
-  readonly type: 'ObjectIntersectionOf'; readonly operands: readonly ClassExpression[];
+  readonly type: typeof S.ObjectIntersectionOf; readonly operands: readonly ClassExpression[];
   constructor(operands: readonly ClassExpression[]) { this.type = ClassExpressionType.OBJECT_INTERSECTION_OF; this.operands = operands.slice(); }
   toString(): string { return `ObjectIntersectionOf(${this.operands.join(' ')})`; }
 }
 export class OWLObjectUnionOf {
-  readonly type: 'ObjectUnionOf'; readonly operands: readonly ClassExpression[];
+  readonly type: typeof S.ObjectUnionOf; readonly operands: readonly ClassExpression[];
   constructor(operands: readonly ClassExpression[]) { this.type = ClassExpressionType.OBJECT_UNION_OF; this.operands = operands.slice(); }
   toString(): string { return `ObjectUnionOf(${this.operands.join(' ')})`; }
 }
 export class OWLObjectComplementOf {
-  readonly type: 'ObjectComplementOf'; readonly operand: ClassExpression;
+  readonly type: typeof S.ObjectComplementOf; readonly operand: ClassExpression;
   constructor(operand: ClassExpression) { this.type = ClassExpressionType.OBJECT_COMPLEMENT_OF; this.operand = operand; }
   toString(): string { return `ObjectComplementOf(${this.operand})`; }
 }
 export class OWLObjectSomeValuesFrom {
-  readonly type: 'ObjectSomeValuesFrom'; readonly property: ObjectPropertyExpression; readonly filler: ClassExpression;
+  readonly type: typeof S.ObjectSomeValuesFrom; readonly property: ObjectPropertyExpression; readonly filler: ClassExpression;
   constructor(property: ObjectPropertyExpression, filler: ClassExpression) {
     this.type = ClassExpressionType.OBJECT_SOME_VALUES_FROM;
     this.property = property; this.filler = filler;
@@ -371,7 +301,7 @@ export class OWLObjectSomeValuesFrom {
   toString(): string { return `ObjectSomeValuesFrom(${this.property} ${this.filler})`; }
 }
 export class OWLObjectAllValuesFrom {
-  readonly type: 'ObjectAllValuesFrom'; readonly property: ObjectPropertyExpression; readonly filler: ClassExpression;
+  readonly type: typeof S.ObjectAllValuesFrom; readonly property: ObjectPropertyExpression; readonly filler: ClassExpression;
   constructor(property: ObjectPropertyExpression, filler: ClassExpression) {
     this.type = ClassExpressionType.OBJECT_ALL_VALUES_FROM;
     this.property = property; this.filler = filler;
@@ -379,7 +309,7 @@ export class OWLObjectAllValuesFrom {
   toString(): string { return `ObjectAllValuesFrom(${this.property} ${this.filler})`; }
 }
 export class OWLObjectHasValue {
-  readonly type: 'ObjectHasValue'; readonly property: ObjectPropertyExpression; readonly value: Individual; readonly filler: Individual;
+  readonly type: typeof S.ObjectHasValue; readonly property: ObjectPropertyExpression; readonly value: Individual; readonly filler: Individual;
   constructor(property: ObjectPropertyExpression, value: Individual) {
     this.type = ClassExpressionType.OBJECT_HAS_VALUE;
     this.property = property; this.value = value; this.filler = value;
@@ -387,7 +317,7 @@ export class OWLObjectHasValue {
   toString(): string { return `ObjectHasValue(${this.property} ${this.value})`; }
 }
 export class OWLObjectOneOf {
-  readonly type: 'ObjectOneOf'; readonly operands: readonly Individual[]; readonly individuals: readonly Individual[];
+  readonly type: typeof S.ObjectOneOf; readonly operands: readonly Individual[]; readonly individuals: readonly Individual[];
   constructor(individuals: readonly Individual[]) {
     this.type = ClassExpressionType.OBJECT_ONE_OF;
     this.operands = individuals.slice();
@@ -397,7 +327,7 @@ export class OWLObjectOneOf {
   toString(): string { return `ObjectOneOf(${this.operands.join(' ')})`; }
 }
 export class OWLObjectHasSelf {
-  readonly type: 'ObjectHasSelf'; readonly property: ObjectPropertyExpression;
+  readonly type: typeof S.ObjectHasSelf; readonly property: ObjectPropertyExpression;
   constructor(property: ObjectPropertyExpression) { this.type = ClassExpressionType.OBJECT_HAS_SELF; this.property = property; }
   toString(): string { return `ObjectHasSelf(${this.property})`; }
 }
@@ -416,11 +346,11 @@ export class OWLObjectCardinalityRestriction <K extends ObjectCardinalityKind = 
   getCardinality() { return this.cardinality; }
   getProperty() { return this.property; }
   getFiller() { return this.filler; }
-  toString(): string { return `${this.type}(${this.cardinality} ${this.property} ${this.filler || ''})`; }
+  toString(): string { return `${semanticName(this.type)}(${this.cardinality} ${this.property} ${this.filler || ''})`; }
 }
 
 export class OWLDataSomeValuesFrom {
-  readonly type: 'DataSomeValuesFrom'; readonly property: OWLDataProperty; readonly filler: DataRange;
+  readonly type: typeof S.DataSomeValuesFrom; readonly property: OWLDataProperty; readonly filler: DataRange;
   constructor(property: OWLDataProperty, filler: DataRange) {
     this.type = ClassExpressionType.DATA_SOME_VALUES_FROM;
     this.property = property; this.filler = filler;
@@ -428,7 +358,7 @@ export class OWLDataSomeValuesFrom {
   toString(): string { return `DataSomeValuesFrom(${this.property} ${this.filler})`; }
 }
 export class OWLDataAllValuesFrom {
-  readonly type: 'DataAllValuesFrom'; readonly property: OWLDataProperty; readonly filler: DataRange;
+  readonly type: typeof S.DataAllValuesFrom; readonly property: OWLDataProperty; readonly filler: DataRange;
   constructor(property: OWLDataProperty, filler: DataRange) {
     this.type = ClassExpressionType.DATA_ALL_VALUES_FROM;
     this.property = property; this.filler = filler;
@@ -436,7 +366,7 @@ export class OWLDataAllValuesFrom {
   toString(): string { return `DataAllValuesFrom(${this.property} ${this.filler})`; }
 }
 export class OWLDataHasValue {
-  readonly type: 'DataHasValue'; readonly property: OWLDataProperty; readonly value: OWLLiteral; readonly filler: OWLLiteral;
+  readonly type: typeof S.DataHasValue; readonly property: OWLDataProperty; readonly value: OWLLiteral; readonly filler: OWLLiteral;
   constructor(property: OWLDataProperty, value: OWLLiteral) {
     this.type = ClassExpressionType.DATA_HAS_VALUE;
     this.property = property; this.value = value; this.filler = value;
@@ -454,21 +384,21 @@ export class OWLDataCardinalityRestriction <K extends DataCardinalityKind = Data
   getCardinality() { return this.cardinality; }
   getProperty() { return this.property; }
   getFiller() { return this.filler; }
-  toString(): string { return `${this.type}(${this.cardinality} ${this.property} ${this.filler || ''})`; }
+  toString(): string { return `${semanticName(this.type)}(${this.cardinality} ${this.property} ${this.filler || ''})`; }
 }
 
 export class OWLDataIntersectionOf {
-  readonly type: 'DataIntersectionOf'; readonly operands: readonly DataRange[];
+  readonly type: typeof S.DataIntersectionOf; readonly operands: readonly DataRange[];
   constructor(operands: readonly DataRange[]) { this.type = ClassExpressionType.DATA_INTERSECTION_OF; this.operands = operands.slice(); }
   toString(): string { return `DataIntersectionOf(${this.operands.join(' ')})`; }
 }
 export class OWLDataUnionOf {
-  readonly type: 'DataUnionOf'; readonly operands: readonly DataRange[];
+  readonly type: typeof S.DataUnionOf; readonly operands: readonly DataRange[];
   constructor(operands: readonly DataRange[]) { this.type = ClassExpressionType.DATA_UNION_OF; this.operands = operands.slice(); }
   toString(): string { return `DataUnionOf(${this.operands.join(' ')})`; }
 }
 export class OWLDataComplementOf {
-  readonly type: 'DataComplementOf'; readonly operand: DataRange; readonly dataRange: DataRange;
+  readonly type: typeof S.DataComplementOf; readonly operand: DataRange; readonly dataRange: DataRange;
   constructor(operand: DataRange) {
     this.type = ClassExpressionType.DATA_COMPLEMENT_OF;
     this.operand = operand;
@@ -478,7 +408,7 @@ export class OWLDataComplementOf {
   toString(): string { return `DataComplementOf(${this.operand})`; }
 }
 export class OWLDataOneOf {
-  readonly type: 'DataOneOf'; readonly operands: readonly OWLLiteral[]; readonly values: readonly OWLLiteral[];
+  readonly type: typeof S.DataOneOf; readonly operands: readonly OWLLiteral[]; readonly values: readonly OWLLiteral[];
   constructor(literals: readonly OWLLiteral[]) {
     this.type = ClassExpressionType.DATA_ONE_OF;
     this.operands = literals.slice();
@@ -488,7 +418,7 @@ export class OWLDataOneOf {
   toString(): string { return `DataOneOf(${this.operands.join(' ')})`; }
 }
 export class OWLDatatypeRestriction {
-  readonly type: 'DatatypeRestriction'; readonly datatype: OWLDatatype; readonly facetRestrictions: readonly FacetRestriction[];
+  readonly type: typeof S.DatatypeRestriction; readonly datatype: OWLDatatype; readonly facetRestrictions: readonly FacetRestriction[];
   constructor(datatype: OWLDatatype, facetRestrictions?: readonly FacetInput[] | null) {
     this.type = ClassExpressionType.DATATYPE_RESTRICTION;
     this.datatype = datatype;
@@ -517,7 +447,7 @@ export class OWLAxiom <K extends AxiomKind = AxiomKind> {
     const merged=[...new Map([...this.annotations,...annotations].map(annotation=>[structuralKey(annotation),annotation])).values()];
     return Object.assign(new OWLAxiom(this.axiomType),this,{annotations:merged});
   }
-  toString(): string { return `${this.axiomType}(${JSON.stringify(Object.keys(this))})`; }
+  toString(): string { return `${semanticName(this.axiomType)}(${JSON.stringify(Object.keys(this))})`; }
 }
 
 function _axiom<K extends AxiomKind>(type: K, fields: AxiomFields[K]): OWLAxiom<K> & AxiomFields[K] {

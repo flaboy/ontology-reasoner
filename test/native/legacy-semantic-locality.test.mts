@@ -1,3 +1,4 @@
+import {Semantic as S} from '../../lib/owl/SemanticVocabulary.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as E from '../../lib/owl/OWLExpressions.mjs';
@@ -26,22 +27,22 @@ test('Clark semantic replacement preserves source handling of built-ins, collaps
 test('Clark semantic retained cardinality fillers remain unrewritten and unsupported axiom kinds remain errors',()=>{
  const trace=traceFactory(),evaluator=new ManchesterSemanticLocalityEvaluator(new LocalityOntologyManager(),trace.factory),restriction=E.objectMinCardinality(1,p,A);
  assert(evaluator.isLocal(E.subclassOf(restriction,E.owlNothing()),[p]));assert.deepEqual(trace.queries[0],E.subclassOf(restriction,E.owlNothing()));
- assert.throws(()=>evaluator.isLocal({axiomType:'TransitiveObjectProperty',property:p},[]),TypeError);evaluator.close();
+ assert.throws(()=>evaluator.isLocal({axiomType:S.TransitiveObjectProperty,property:p},[]),TypeError);evaluator.close();
 });
 test('Tools semantic preprocessing uses declarations, precomputes hierarchy and keeps original entailment queries across signatures',()=>{
  const trace=traceFactory(),manager=new LocalityOntologyManager(),evaluator=new ToolsSemanticLocalityEvaluator(manager,trace.factory),axiom=E.subclassOf(A,B);evaluator.preprocess([axiom]);
- assert.deepEqual(trace.modes,['buffering']);assert.deepEqual(trace.precomputed,[['CLASS_HIERARCHY']]);assert.deepEqual(trace.roots[0]?.getAxioms(),[{axiomType:'Declaration',entity:A},{axiomType:'Declaration',entity:B}]);
+ assert.deepEqual(trace.modes,['buffering']);assert.deepEqual(trace.precomputed,[['CLASS_HIERARCHY']]);assert.deepEqual(trace.roots[0]?.getAxioms(),[{axiomType:S.Declaration,entity:A},{axiomType:S.Declaration,entity:B}]);
  evaluator.setSignatureValue(new ToolsSignature([],false));assert(evaluator.local(axiom));evaluator.setSignatureValue(new ToolsSignature([],true));assert(evaluator.local(axiom));assert.deepEqual(trace.queries,[axiom,axiom]);
  evaluator.close();assert.equal(trace.disposals,1);assert.equal(manager.getOntologies().size,0);
 });
 test('Tools semantic nested-domain loops execute every query and retain pre-failure locality state',()=>{
- const trace=traceFactory(),evaluator=new ToolsSemanticLocalityEvaluator(new LocalityOntologyManager(),trace.factory),domain=E.objectSomeValuesFrom(p,A),axiom={axiomType:'ObjectPropertyDomain' as const,property:p,domain};evaluator.preprocess([axiom]);assert(evaluator.local(axiom));
+ const trace=traceFactory(),evaluator=new ToolsSemanticLocalityEvaluator(new LocalityOntologyManager(),trace.factory),domain=E.objectSomeValuesFrom(p,A),axiom={axiomType:S.ObjectPropertyDomain,property:p,domain};evaluator.preprocess([axiom]);assert(evaluator.local(axiom));
  assert.deepEqual(trace.queries,[E.subclassOf(domain,domain),E.subclassOf(A,domain)]);
  const empty=E.equivalentClasses([]);assert.throws(()=>evaluator.local(empty),RangeError);
- assert(!evaluator.local({axiomType:'DatatypeDefinition',datatype:E.datatype('urn:legacy-semantic:datatype'),dataRange:E.datatype(E.XSD_NS+'integer')}));evaluator.close();
+ assert(!evaluator.local({axiomType:S.DatatypeDefinition,datatype:E.datatype('urn:legacy-semantic:datatype'),dataRange:E.datatype(E.XSD_NS+'integer')}));evaluator.close();
 });
 test('Legacy semantic comparators execute actual native queries and release native kernels',()=>{
- const manager=new LocalityOntologyManager(),clark=new ManchesterSemanticLocalityEvaluator(manager),tools=new ToolsSemanticLocalityEvaluator(manager),range={axiomType:'ObjectPropertyRange' as const,property:p,range:A};
+ const manager=new LocalityOntologyManager(),clark=new ManchesterSemanticLocalityEvaluator(manager),tools=new ToolsSemanticLocalityEvaluator(manager),range={axiomType:S.ObjectPropertyRange,property:p,range:A};
  try{assert(clark.isLocal(E.subclassOf(A,B),[]));tools.preprocess([range]);assert(!tools.local(range));}finally{clark.close();tools.close();}
  assert.equal(manager.getOntologies().size,0);
 });

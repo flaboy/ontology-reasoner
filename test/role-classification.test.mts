@@ -1,3 +1,4 @@
+import {Semantic as S} from '../lib/owl/SemanticVocabulary.mjs';
 import {required as fixtureValue} from './helpers.mts';
 
 import {DLOntology} from '../lib/model/DLOntology.mjs';
@@ -45,9 +46,9 @@ import {Tableau} from '../lib/tableau/Tableau.mjs';
 
 // Axiom types with no factory in OWLExpressions.js are built as plain objects.
 const subObjectPropertyOf = (subProperty: E.ObjectPropertyExpression, superProperty: E.ObjectPropertyExpression) =>
-  ({ axiomType: "SubObjectPropertyOf" as const, subProperty, superProperty });
+  ({ axiomType: S.SubObjectPropertyOf, subProperty, superProperty });
 const equivalentObjectProperties = (properties: readonly E.ObjectPropertyExpression[]) =>
-  ({ axiomType: "EquivalentObjectProperties" as const, properties: properties.slice() });
+  ({ axiomType: S.EquivalentObjectProperties, properties: properties.slice() });
 
 const op = (n: string) => E.objectProperty(EX + n);
 const cls = (n: string) => E.owlClass(EX + n);
@@ -443,7 +444,7 @@ test('data-property classification does NOT use ForRoles (HermiT parity)', () =>
   configuration.forceQuasiOrderClassification = true;
   const dp = (n: string) => E.dataProperty(EX + n);
   const subDataPropertyOf = (subProperty: E.OWLDataProperty, superProperty: E.OWLDataProperty) =>
-    ({ axiomType: "SubDataPropertyOf" as const, subProperty, superProperty });
+    ({ axiomType: S.SubDataPropertyOf, subProperty, superProperty });
   const reasoner = new Reasoner(ontology([
     declaration(dp('hasName')), declaration(dp('hasLabel')),
     subDataPropertyOf(dp('hasName'), dp('hasLabel')),

@@ -1,3 +1,4 @@
+import {Semantic as OWLCode} from '../lib/owl/SemanticVocabulary.mjs';
 import {required as fixtureValue} from '../test/helpers.mts';
 import {errorValue} from '../test/helpers.mts';
 import type {InputAxiom} from '../lib/structural/normalization-model.mjs';
@@ -44,7 +45,7 @@ const cls = (n: string) => E.owlClass(EX + n);
 const op = (n: string) => E.objectProperty(EX + n);
 const dp = (n: string) => E.dataProperty(EX + n);
 const ind = (n: string) => E.namedIndividual(EX + n);
-const decl = (e: import('../lib/structural/normalization-model.mjs').NormalizationAxiom<'Declaration'>['entity']) => ({ axiomType: "Declaration" as const, entity: e });
+const decl = (e: import('../lib/structural/normalization-model.mjs').NormalizationAxiom<typeof OWLCode.Declaration>['entity']) => ({ axiomType: OWLCode.Declaration, entity: e });
 
 const A = cls('A'), B = cls('B'), C = cls('C');
 const R = op('R'), hasAge = dp('hasAge');

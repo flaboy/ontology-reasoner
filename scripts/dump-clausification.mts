@@ -1,3 +1,4 @@
+import {Semantic as OWLCode} from '../lib/owl/SemanticVocabulary.mjs';
 import {errorValue} from '../test/helpers.mts';
 import * as E from '../lib/owl/OWLExpressions.mjs';
 import * as C from '../lib/structural/OWLClausification.mjs';
@@ -45,29 +46,29 @@ const scenarios: readonly (readonly [string, readonly import("../lib/structural/
   ['A ⊑ ∃R.{i}', [E.subclassOf(c('A'), E.objectSomeValuesFrom(p('R'), E.objectOneOf([ind('i')])))]],
   ['A ⊑ ∀R.{i}', [E.subclassOf(c('A'), E.objectAllValuesFrom(p('R'), E.objectOneOf([ind('i')])))]],
   ['A ⊑ ∀R.¬{i}', [E.subclassOf(c('A'), E.objectAllValuesFrom(p('R'), not(E.objectOneOf([ind('i')]))))]],
-  ['R ⊑ S', [{ axiomType: "SubObjectPropertyOf" as const, subProperty: p('R'), superProperty: p('S') }]],
-  ['R ⊑ S⁻', [{ axiomType: "SubObjectPropertyOf" as const, subProperty: p('R'), superProperty: inv(p('S')) }]],
-  ['R transitive', [{ axiomType: "TransitiveObjectProperty" as const, property: p('R') }]],
-  ['R∘S ⊑ T', [{ axiomType: "SubObjectPropertyChainOf" as const, propertyChain: [p('R'), p('S')], superProperty: p('T') }]],
-  ['R asymmetric', [{ axiomType: "AsymmetricObjectProperty" as const, property: p('R') }]],
-  ['R reflexive', [{ axiomType: "ReflexiveObjectProperty" as const, property: p('R') }]],
-  ['R irreflexive', [{ axiomType: "IrreflexiveObjectProperty" as const, property: p('R') }]],
-  ['R disjoint S', [{ axiomType: "DisjointObjectProperties" as const, properties: [p('R'), p('S')] }]],
-  ['R functional', [{ axiomType: "FunctionalObjectProperty" as const, property: p('R') }]],
-  ['R inverse-functional', [{ axiomType: "InverseFunctionalObjectProperty" as const, property: p('R') }]],
-  ['R symmetric', [{ axiomType: "SymmetricObjectProperty" as const, property: p('R') }]],
-  ['Domain(R,A)', [{ axiomType: "ObjectPropertyDomain" as const, property: p('R'), domain: c('A') }]],
-  ['Range(R,A)', [{ axiomType: "ObjectPropertyRange" as const, property: p('R'), range: c('A') }]],
-  ['d1 ⊑ d2', [{ axiomType: "SubDataPropertyOf" as const, subProperty: dp('d1'), superProperty: dp('d2') }]],
-  ['d1 disjoint d2', [{ axiomType: "DisjointDataProperties" as const, properties: [dp('d1'), dp('d2')] }]],
-  ['d1 functional', [{ axiomType: "FunctionalDataProperty" as const, property: dp('d1') }]],
+  ['R ⊑ S', [{ axiomType: OWLCode.SubObjectPropertyOf, subProperty: p('R'), superProperty: p('S') }]],
+  ['R ⊑ S⁻', [{ axiomType: OWLCode.SubObjectPropertyOf, subProperty: p('R'), superProperty: inv(p('S')) }]],
+  ['R transitive', [{ axiomType: OWLCode.TransitiveObjectProperty, property: p('R') }]],
+  ['R∘S ⊑ T', [{ axiomType: OWLCode.SubObjectPropertyChainOf, propertyChain: [p('R'), p('S')], superProperty: p('T') }]],
+  ['R asymmetric', [{ axiomType: OWLCode.AsymmetricObjectProperty, property: p('R') }]],
+  ['R reflexive', [{ axiomType: OWLCode.ReflexiveObjectProperty, property: p('R') }]],
+  ['R irreflexive', [{ axiomType: OWLCode.IrreflexiveObjectProperty, property: p('R') }]],
+  ['R disjoint S', [{ axiomType: OWLCode.DisjointObjectProperties, properties: [p('R'), p('S')] }]],
+  ['R functional', [{ axiomType: OWLCode.FunctionalObjectProperty, property: p('R') }]],
+  ['R inverse-functional', [{ axiomType: OWLCode.InverseFunctionalObjectProperty, property: p('R') }]],
+  ['R symmetric', [{ axiomType: OWLCode.SymmetricObjectProperty, property: p('R') }]],
+  ['Domain(R,A)', [{ axiomType: OWLCode.ObjectPropertyDomain, property: p('R'), domain: c('A') }]],
+  ['Range(R,A)', [{ axiomType: OWLCode.ObjectPropertyRange, property: p('R'), range: c('A') }]],
+  ['d1 ⊑ d2', [{ axiomType: OWLCode.SubDataPropertyOf, subProperty: dp('d1'), superProperty: dp('d2') }]],
+  ['d1 disjoint d2', [{ axiomType: OWLCode.DisjointDataProperties, properties: [dp('d1'), dp('d2')] }]],
+  ['d1 functional', [{ axiomType: OWLCode.FunctionalDataProperty, property: dp('d1') }]],
   ['A ⊑ ∃d.int', [E.subclassOf(c('A'), E.dataSomeValuesFrom(dp('d'), xsd('integer')))]],
   ['A ⊑ ∀d.int', [E.subclassOf(c('A'), E.dataAllValuesFrom(dp('d'), xsd('integer')))]],
   ['A ⊑ ≥2 d.str', [E.subclassOf(c('A'), E.dataMinCardinality(2, dp('d'), xsd('string')))]],
   ['A ⊑ ≤1 d.str', [E.subclassOf(c('A'), E.dataMaxCardinality(1, dp('d'), xsd('string')))]],
   ['A ⊑ ∃d.{"a"}', [E.subclassOf(c('A'), E.dataSomeValuesFrom(dp('d'), E.dataOneOf([E.literal('a', xsd('string'))])))]],
   ['A ⊑ ∀d.¬int', [E.subclassOf(c('A'), E.dataAllValuesFrom(dp('d'), E.dataComplementOf(xsd('integer'))))]],
-  ['Range(d,int)', [{ axiomType: "DataPropertyRange" as const, property: dp('d'), range: xsd('integer') }]],
+  ['Range(d,int)', [{ axiomType: OWLCode.DataPropertyRange, property: dp('d'), range: xsd('integer') }]],
   ['A(i)', [E.classAssertion(c('A'), ind('i'))]],
   ['¬A(i)', [E.classAssertion(not(c('A')), ind('i'))]],
   ['R(i,j)', [E.objectPropertyAssertion(p('R'), ind('i'), ind('j'))]],
@@ -82,10 +83,10 @@ const scenarios: readonly (readonly [string, readonly import("../lib/structural/
   ['Key(A, R)', [E.hasKey(c('A'), [p('R')])]],
   ['Key(⊤, d)', [E.hasKey(E.owlThing(), [dp('d')])]],
   ['DatatypeDefinition', [
-    { axiomType: "DatatypeDefinition" as const, datatype: E.datatype(EX + 'MyDT'), dataRange: xsd('integer') }
+    { axiomType: OWLCode.DatatypeDefinition, datatype: E.datatype(EX + 'MyDT'), dataRange: xsd('integer') }
   ]],
   ['A ⊑ ∃R.B + R transitive', [
-    { axiomType: "TransitiveObjectProperty" as const, property: p('R') },
+    { axiomType: OWLCode.TransitiveObjectProperty, property: p('R') },
     E.subclassOf(c('A'), E.objectSomeValuesFrom(p('R'), c('B')))
   ]]
 ];

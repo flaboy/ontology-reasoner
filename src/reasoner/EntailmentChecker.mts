@@ -1,3 +1,4 @@
+import {Semantic as S} from '../owl/SemanticVocabulary.mjs';
 function required<T,>(value:T|null|undefined):T {if(value===null||value===undefined)throw new Error('Missing entailment input or forest state');return value;}
 function itemAt<T,>(values:readonly T[],index:number):T {return required(values[index]);}
 function isAxiomList(value:InputAxiom|readonly InputAxiom[]|Set<InputAxiom>):value is readonly InputAxiom[] {return Array.isArray(value);}
@@ -5,7 +6,7 @@ import type * as E from '../owl/OWLExpressions.mjs';
 import type {Reasoner} from './Reasoner.mjs';
 import type {InputAxiom,NormalizationAxiom} from '../structural/normalization-model.mjs';
 import {isRule,axiomWithType} from '../structural/normalization-model.mjs';
-type AnonymousAxiom = NormalizationAxiom<'ClassAssertion'|'ObjectPropertyAssertion'|'DataPropertyAssertion'>;
+type AnonymousAxiom = NormalizationAxiom<typeof S.ClassAssertion|typeof S.ObjectPropertyAssertion|typeof S.DataPropertyAssertion>;
 
 // ---------------------------------------------------------------------------
 // reasoner/EntailmentChecker.js
@@ -245,7 +246,7 @@ class EntailmentChecker {
   // ---- assertions ----------------------------------------------------------
 
   /** `C(i)`. Anonymous subjects are buffered for the roll-up. */
-  _classAssertion(axiom: NormalizationAxiom<'ClassAssertion'>) : boolean {
+  _classAssertion(axiom: NormalizationAxiom<typeof S.ClassAssertion>) : boolean {
     const ind = axiom.individual;
     if (isAnonymousIndividual(ind)) {
       this.anonymousIndividualAxioms.add(axiom);
@@ -255,7 +256,7 @@ class EntailmentChecker {
   }
 
   /** `R(i, j)`. */
-  _objectPropertyAssertion(axiom: NormalizationAxiom<'ObjectPropertyAssertion'>) : boolean {
+  _objectPropertyAssertion(axiom: NormalizationAxiom<typeof S.ObjectPropertyAssertion>) : boolean {
     if (isAnonymousIndividual(axiom.subject) || isAnonymousIndividual(axiom.object)) {
       this.anonymousIndividualAxioms.add(axiom);
       return true;
@@ -265,7 +266,7 @@ class EntailmentChecker {
   }
 
   /** `¬R(i, j)` ≡ `i : ¬∃R.{j}`. */
-  _negativeObjectPropertyAssertion(axiom: NormalizationAxiom<'NegativeObjectPropertyAssertion'>) : boolean {
+  _negativeObjectPropertyAssertion(axiom: NormalizationAxiom<typeof S.NegativeObjectPropertyAssertion>) : boolean {
     const E = this.factory;
     // OWL 2 Syntax §11.2: negative assertions must not mention anonymous individuals.
     if (isAnonymousIndividual(axiom.subject) || isAnonymousIndividual(axiom.object)) {
@@ -279,7 +280,7 @@ class EntailmentChecker {
   }
 
   /** `dp(i, v)` ≡ `i : ∃dp.{v}`. */
-  _dataPropertyAssertion(axiom: NormalizationAxiom<'DataPropertyAssertion'>) : boolean {
+  _dataPropertyAssertion(axiom: NormalizationAxiom<typeof S.DataPropertyAssertion>) : boolean {
     const E = this.factory;
     if (isAnonymousIndividual(axiom.subject)) {
       this.anonymousIndividualAxioms.add(axiom);
@@ -290,7 +291,7 @@ class EntailmentChecker {
   }
 
   /** `¬dp(i, v)` ≡ `i : ¬∃dp.{v}`. */
-  _negativeDataPropertyAssertion(axiom: NormalizationAxiom<'NegativeDataPropertyAssertion'>) : boolean {
+  _negativeDataPropertyAssertion(axiom: NormalizationAxiom<typeof S.NegativeDataPropertyAssertion>) : boolean {
     const E = this.factory;
     if (isAnonymousIndividual(axiom.subject)) {
       throw new Error(
@@ -303,7 +304,7 @@ class EntailmentChecker {
   }
 
   /** `SameIndividual(i1 … in)` — pairwise `isSameIndividual` against the first. */
-  _sameIndividual(axiom: NormalizationAxiom<'SameIndividual'>) : boolean {
+  _sameIndividual(axiom: NormalizationAxiom<typeof S.SameIndividual>) : boolean {
     const individuals = axiom.individuals;
     for (const i of individuals) {
       if (isAnonymousIndividual(i)) {
@@ -321,7 +322,7 @@ class EntailmentChecker {
   }
 
   /** `DifferentIndividuals(i1 … in)` — pairwise `i : ¬{j}`. */
-  _differentIndividuals(axiom: NormalizationAxiom<'DifferentIndividuals'>) : boolean {
+  _differentIndividuals(axiom: NormalizationAxiom<typeof S.DifferentIndividuals>) : boolean {
     const E = this.factory;
     const list = axiom.individuals;
     for (const i of list) {
@@ -344,21 +345,21 @@ class EntailmentChecker {
   // ---- object properties ---------------------------------------------------
 
   /** `Domain(R, C)` ≡ `∃R.⊤ ⊑ C`. */
-  _objectPropertyDomain(axiom: NormalizationAxiom<'ObjectPropertyDomain'>) : boolean {
+  _objectPropertyDomain(axiom: NormalizationAxiom<typeof S.ObjectPropertyDomain>) : boolean {
     const E = this.factory;
     return this.reasoner.isSubClassOf(
       E.objectSomeValuesFrom(axiom.property, E.owlThing()), axiom.domain);
   }
 
   /** `Range(R, C)` ≡ `⊤ ⊑ ∀R.C`. */
-  _objectPropertyRange(axiom: NormalizationAxiom<'ObjectPropertyRange'>) : boolean {
+  _objectPropertyRange(axiom: NormalizationAxiom<typeof S.ObjectPropertyRange>) : boolean {
     const E = this.factory;
     return this.reasoner.isSubClassOf(
       E.owlThing(), E.objectAllValuesFrom(axiom.property, axiom.range));
   }
 
   /** `InverseObjectProperties(P1, P2)` ≡ `P1⁻ ≡ P2`. */
-  _inverseObjectProperties(axiom: NormalizationAxiom<'InverseObjectProperties'>) : boolean {
+  _inverseObjectProperties(axiom: NormalizationAxiom<typeof S.InverseObjectProperties>) : boolean {
     const E = this.factory;
     // protege-js names the fields property1/property2; OWL API uses
     // getFirstProperty()/getSecondProperty().
@@ -370,7 +371,7 @@ class EntailmentChecker {
   }
 
   /** `EquivalentObjectProperties(P1 … Pn)` — P1 against each of the rest, both ways. */
-  _equivalentObjectProperties(axiom: NormalizationAxiom<'EquivalentObjectProperties'>) : boolean {
+  _equivalentObjectProperties(axiom: NormalizationAxiom<typeof S.EquivalentObjectProperties>) : boolean {
     const props = axiom.properties;
     if (props.length === 0) return true;
     const first = itemAt(props,0);
@@ -381,16 +382,16 @@ class EntailmentChecker {
     return true;
   }
 
-  _subObjectPropertyOf(axiom: NormalizationAxiom<'SubObjectPropertyOf'>) : boolean {
+  _subObjectPropertyOf(axiom: NormalizationAxiom<typeof S.SubObjectPropertyOf>) : boolean {
     return this.reasoner.isSubObjectPropertyExpressionOf(axiom.subProperty, axiom.superProperty);
   }
 
   /** `SubObjectPropertyOf(chain P1∘…∘Pn, S)`. */
-  _subPropertyChainOf(axiom: NormalizationAxiom<'SubObjectPropertyChainOf'>) : boolean {
+  _subPropertyChainOf(axiom: NormalizationAxiom<typeof S.SubObjectPropertyChainOf>) : boolean {
     return this.reasoner.isSubObjectPropertyExpressionOf(axiom.propertyChain, axiom.superProperty);
   }
 
-  _disjointObjectProperties(axiom: NormalizationAxiom<'DisjointObjectProperties'>) : boolean {
+  _disjointObjectProperties(axiom: NormalizationAxiom<typeof S.DisjointObjectProperties>) : boolean {
     const props = axiom.properties;
     for (let i = 0; i < props.length - 1; i++) {
       for (let j = i + 1; j < props.length; j++) {
@@ -403,20 +404,20 @@ class EntailmentChecker {
   // ---- data properties -----------------------------------------------------
 
   /** `Domain(dp, C)` ≡ `∃dp.⊤ ⊑ C`. */
-  _dataPropertyDomain(axiom: NormalizationAxiom<'DataPropertyDomain'>) : boolean {
+  _dataPropertyDomain(axiom: NormalizationAxiom<typeof S.DataPropertyDomain>) : boolean {
     const E = this.factory;
     return this.reasoner.isSubClassOf(
       E.dataSomeValuesFrom(axiom.property, E.topDatatype()), axiom.domain);
   }
 
   /** `Range(dp, dr)` ≡ `⊤ ⊑ ∀dp.dr`. */
-  _dataPropertyRange(axiom: NormalizationAxiom<'DataPropertyRange'>) : boolean {
+  _dataPropertyRange(axiom: NormalizationAxiom<typeof S.DataPropertyRange>) : boolean {
     const E = this.factory;
     return this.reasoner.isSubClassOf(
       E.owlThing(), E.dataAllValuesFrom(axiom.property, axiom.range));
   }
 
-  _equivalentDataProperties(axiom: NormalizationAxiom<'EquivalentDataProperties'>) : boolean {
+  _equivalentDataProperties(axiom: NormalizationAxiom<typeof S.EquivalentDataProperties>) : boolean {
     const props = axiom.properties;
     if (props.length === 0) return true;
     const first = itemAt(props,0);
@@ -427,7 +428,7 @@ class EntailmentChecker {
     return true;
   }
 
-  _subDataPropertyOf(axiom: NormalizationAxiom<'SubDataPropertyOf'>) : boolean {
+  _subDataPropertyOf(axiom: NormalizationAxiom<typeof S.SubDataPropertyOf>) : boolean {
     return this.reasoner.isSubDataPropertyOf(axiom.subProperty, axiom.superProperty);
   }
 
@@ -443,7 +444,7 @@ class EntailmentChecker {
    * (a single individual sharing one data value between both properties) without
    * mentioning `owl:topDataProperty`.
    */
-  _disjointDataProperties(axiom: NormalizationAxiom<'DisjointDataProperties'>) : boolean {
+  _disjointDataProperties(axiom: NormalizationAxiom<typeof S.DisjointDataProperties>) : boolean {
     const props = axiom.properties;
     for (let i = 0; i < props.length - 1; i++) {
       for (let j = i + 1; j < props.length; j++) {
@@ -455,11 +456,11 @@ class EntailmentChecker {
 
   // ---- class axioms --------------------------------------------------------
 
-  _subClassOf(axiom: NormalizationAxiom<'SubClassOf'>) : boolean {
+  _subClassOf(axiom: NormalizationAxiom<typeof S.SubClassOf>) : boolean {
     return this.reasoner.isSubClassOf(axiom.subClass, axiom.superClass);
   }
 
-  _equivalentClasses(axiom: NormalizationAxiom<'EquivalentClasses'>) : boolean {
+  _equivalentClasses(axiom: NormalizationAxiom<typeof S.EquivalentClasses>) : boolean {
     const ces = axiom.classExpressions;
     if (ces.length === 0) return true;
     const first = itemAt(ces,0);
@@ -471,7 +472,7 @@ class EntailmentChecker {
   }
 
   /** `DisjointClasses(C1 … Cn)`: pairwise `Ci ⊑ ¬Cj`. */
-  _disjointClasses(axiom: NormalizationAxiom<'DisjointClasses'>) : boolean {
+  _disjointClasses(axiom: NormalizationAxiom<typeof S.DisjointClasses>) : boolean {
     const E = this.factory;
     const classes = axiom.classExpressions;
     for (let i = 0; i < classes.length - 1; i++) {
@@ -487,7 +488,7 @@ class EntailmentChecker {
    *   `(¬C ⊔ C1 ⊔ … ⊔ Cn) ⊓ (¬(C1 ⊔ … ⊔ Cn) ⊔ C) ⊓ ⋀_{i<j} (¬Ci ⊔ ¬Cj)`.
    * Entailed iff the complement of that conjunction is unsatisfiable.
    */
-  _disjointUnion(axiom: NormalizationAxiom<'DisjointUnion'>) : boolean {
+  _disjointUnion(axiom: NormalizationAxiom<typeof S.DisjointUnion>) : boolean {
     const E = this.factory;
     const c = axiom.owlClass;
     const descs = axiom.classExpressions;
@@ -516,7 +517,7 @@ class EntailmentChecker {
    * The definition is entailed iff that symmetric difference is empty, i.e. the
    * resulting tableau is unsatisfiable.
    */
-  _datatypeDefinition(axiom: NormalizationAxiom<'DatatypeDefinition'>) : boolean {
+  _datatypeDefinition(axiom: NormalizationAxiom<typeof S.DatatypeDefinition>) : boolean {
     const E = this.factory;
     this.reasoner.throwInconsistentOntologyExceptionIfNecessary();
     if (!this.reasoner.isConsistent()) return true;
@@ -549,7 +550,7 @@ class EntailmentChecker {
    * every key property and assert they are different. The key is entailed iff
    * that is unsatisfiable.
    */
-  _hasKey(axiom: NormalizationAxiom<'HasKey'>) : boolean {
+  _hasKey(axiom: NormalizationAxiom<typeof S.HasKey>) : boolean {
     const E = this.factory;
     this.reasoner.throwFreshEntityExceptionIfNecessary([axiom]);
     this.reasoner.throwInconsistentOntologyExceptionIfNecessary();
@@ -623,8 +624,8 @@ class AnonymousIndividualForestBuilder {
  readonly specialOPEdges:Map<string,Map<string,Set<E.ObjectPropertyExpression>>>;
  readonly nodelLabels:Map<string,Set<E.ClassExpression>>;
  readonly edgeOPLabels:Map<string,E.ObjectPropertyReference>;
- readonly anonIndAxioms:Set<E.Axiom<'ClassAssertion'>>;
- readonly anonNoNamedIndAxioms:Set<E.Axiom<'SubClassOf'>>;
+ readonly anonIndAxioms:Set<E.Axiom<typeof S.ClassAssertion>>;
+ readonly anonNoNamedIndAxioms:Set<E.Axiom<typeof S.SubClassOf>>;
   /** @param {typeof import('../owl/OWLExpressions')} factory */
   constructor(factory: typeof E) {
     this.factory = factory;

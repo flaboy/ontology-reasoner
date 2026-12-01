@@ -1,3 +1,4 @@
+import {Semantic as S} from '../../lib/owl/SemanticVocabulary.mjs';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import * as E from '../../lib/owl/OWLExpressions.mjs';
@@ -22,9 +23,9 @@ export function verifyWG909SingletonModel(){
  // restriction equivalence. No definition is discarded from the model proof.
  const expected=[eq(only,E.objectOneOf([d])),eq(only,E.objectMaxCardinality(1000000000,prop('invF-1-to-K'),E.owlThing())),eq(finite,exact(2,'invP-1-to-N')),eq(finite,exact(5,'invR-N-times-M-to-1')),eq(exact(5,'invR-N-times-M-to-1'),E.objectSomeValuesFrom(prop('f-K-to-1'),only)),eq(n,E.objectSomeValuesFrom(prop('p-N-to-1'),finite)),eq(n,exact(3,'invQ-1-to-M')),eq(nm,E.objectSomeValuesFrom(prop('q-M-to-1'),n)),eq(nm,E.objectSomeValuesFrom(prop('r-N-times-M-to-1'),finite))];
  const key=(expressions:readonly E.ClassExpression[])=>expressions.map(E.structuralKey).sort().join('\0');
- assert.deepEqual(axioms.filter(a=>a.axiomType==='EquivalentClasses').map(a=>key(a.classExpressions)).sort(),expected.map(a=>key(a.classExpressions)).sort());
- const counts=new Map<string,number>();for(const axiom of axioms)counts.set(axiom.axiomType,(counts.get(axiom.axiomType)??0)+1);
- assert.deepEqual(Object.fromEntries(counts),{FunctionalObjectProperty:4,Declaration:12,InverseObjectProperties:4,ObjectPropertyDomain:4,ObjectPropertyRange:4,EquivalentClasses:9,ClassAssertion:1});
+ assert.deepEqual(axioms.filter(a=>a.axiomType===S.EquivalentClasses).map(a=>key(a.classExpressions)).sort(),expected.map(a=>key(a.classExpressions)).sort());
+ const counts=new Map<number,number>();for(const axiom of axioms)counts.set(axiom.axiomType,(counts.get(axiom.axiomType)??0)+1);
+ assert.deepEqual(Object.fromEntries(counts),{[S.FunctionalObjectProperty]:4,[S.Declaration]:12,[S.InverseObjectProperties]:4,[S.ObjectPropertyDomain]:4,[S.ObjectPropertyRange]:4,[S.EquivalentClasses]:9,[S.ClassAssertion]:1});
  const classes=new Map([[base+'only-d',true],[base+'finite',false],[base+'cardinality-N',false],[base+'cardinality-N-times-M',false]]),model=singletonEmptyRoleModel(classes);
  const results=axioms.map((axiom,index)=>({index,axiomType:axiom.axiomType,satisfied:model.axiom(axiom)}));assert(results.every(row=>row.satisfied));
  assert.equal(model.axiom(E.classAssertion(finite,d)),false,'The countermodel must reject a nonempty finite class');

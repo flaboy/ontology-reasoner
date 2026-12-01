@@ -1,3 +1,4 @@
+import {Semantic as OWLCode} from '../lib/owl/SemanticVocabulary.mjs';
 import {parserSamples} from './parser-samples.mts';
 import {externalAxiom} from '../lib/owl/ExternalOntology.mjs';
 import type {NormalizationEntity} from '../lib/structural/normalization-model.mjs';
@@ -63,7 +64,7 @@ const cls = (n: string) => E.owlClass(EX + n);
 const op = (n: string) => E.objectProperty(EX + n);
 const dp = (n: string) => E.dataProperty(EX + n);
 const ind = (n: string) => E.namedIndividual(EX + n);
-const decl = (e: import('../lib/structural/normalization-model.mjs').NormalizationAxiom<'Declaration'>['entity']) => ({ axiomType: "Declaration" as const, entity: e });
+const decl = (e: import('../lib/structural/normalization-model.mjs').NormalizationAxiom<typeof OWLCode.Declaration>['entity']) => ({ axiomType: OWLCode.Declaration, entity: e });
 
 const A = cls('A'), B = cls('B'), C = cls('C'), D = cls('D');
 const R = op('R'), hasAge = dp('hasAge');
@@ -252,7 +253,7 @@ rb.dispose();
   const hasParent = E.objectProperty(EX + 'hasParent');
   const p = E.namedIndividual(EX + 'p');
   const q = E.namedIndividual(EX + 'q');
-  const decl = (entity: NormalizationEntity) => ({ axiomType: "Declaration" as const, entity });
+  const decl = (entity: NormalizationEntity) => ({ axiomType: OWLCode.Declaration, entity });
 
   // Build the rule with protege-js' OWN model classes.
   const vx = protege.constructModel('SWRLVariable', EX + 'x');

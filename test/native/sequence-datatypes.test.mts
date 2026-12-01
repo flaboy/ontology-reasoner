@@ -1,3 +1,4 @@
+import {Semantic as S} from '../../lib/owl/SemanticVocabulary.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { constantMembership, constantsEqual, checkConstraintsSatisfiable, enumerateFiniteSpace } from '../../lib/datatypes/DatatypeReasoning.mjs';
@@ -53,7 +54,7 @@ test('sequence facet and literal validation rejects invalid encoding and wrong b
     const i = E.namedIndividual('urn:seq:i'), p = E.dataProperty('urn:seq:p');
     for (const [lex, type] of [['ABC', hex], ['XX', hex], ['A===', base64], ['Cv9=', base64]] as const)
         assert.throws(() => createReasoner([E.dataPropertyAssertion(p, i, E.literal(lex, type))]), /Malformed sequence literal/);
-    assert.throws(() => createReasoner([{ axiomType: 'DataPropertyRange', property: p, range: E.datatypeRestriction(E.datatype(text), [{ facet: P.XSD + 'length', value: E.literal('2') }]) }]), /requires a nonnegative integer/);
+    assert.throws(() => createReasoner([{ axiomType: S.DataPropertyRange, property: p, range: E.datatypeRestriction(E.datatype(text), [{ facet: P.XSD + 'length', value: E.literal('2') }]) }]), /requires a nonnegative integer/);
 });
 test('IRI value-space automata accept RFC references and reject malformed authority and escapes', () => {
     const datatype = P.internLiteralDataRange(uri);

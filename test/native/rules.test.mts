@@ -1,3 +1,4 @@
+import {Semantic as S} from '../../lib/owl/SemanticVocabulary.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as E from '../../lib/owl/OWLExpressions.mjs';
@@ -37,8 +38,8 @@ test('empty-body SWRL facts preserve inverse roles and data assertions', () => {
   const role = E.objectProperty('urn:rules:r');
   converter.convert(objectPropertyAtom(E.objectInverseOf(role), a, b));
   converter.convert(dataPropertyAtom(E.dataProperty('urn:rules:p'), a, E.literal(1)));
-  assert.equal(axioms.facts[0]?.axiomType, 'ObjectPropertyAssertion');
-  assert.equal(axioms.facts[1]?.axiomType, 'DataPropertyAssertion');
+  assert.equal(axioms.facts[0]?.axiomType, S.ObjectPropertyAssertion);
+  assert.equal(axioms.facts[1]?.axiomType, S.DataPropertyAssertion);
   const first = axioms.facts[0];
-  if (first?.axiomType === 'ObjectPropertyAssertion') { assert.equal(first.subject, b); assert.equal(first.object, a); }
+  if (first?.axiomType === S.ObjectPropertyAssertion) { assert.equal(first.subject, b); assert.equal(first.object, a); }
 });

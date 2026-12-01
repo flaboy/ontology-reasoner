@@ -1,3 +1,4 @@
+import {Semantic as SemanticTags} from '../lib/owl/SemanticVocabulary.mjs';
 import type {ModelTerm} from '../lib/model/Term.mjs';
 import {invokeRuntimeGuard, constructRuntimeGuard} from './helpers.mts';
 import {required as fixtureValue} from './helpers.mts';
@@ -131,7 +132,7 @@ test('testEquality: a functional property merges, and answers use the representa
   // R(f,g) forces a, c, e and g into one equivalence class.
   const r = createReasoner(ontology([
     declaration(R),
-    { axiomType: "FunctionalObjectProperty" as const, property: R },
+    { axiomType: SemanticTags.FunctionalObjectProperty, property: R },
     E.objectPropertyAssertion(R, E.namedIndividual(NS + 'b'), E.namedIndividual(NS + 'a')),
     E.objectPropertyAssertion(R, E.namedIndividual(NS + 'b'), E.namedIndividual(NS + 'c')),
     E.objectPropertyAssertion(R, E.namedIndividual(NS + 'd'), E.namedIndividual(NS + 'c')),
@@ -279,7 +280,7 @@ test('materialize() is idempotent and keeps one tableau', () => {
 test('getEquivalenceClass returns a copy, so callers cannot corrupt the engine', () => {
   const r = createReasoner(ontology([
     declaration(R),
-    { axiomType: "FunctionalObjectProperty" as const, property: R },
+    { axiomType: SemanticTags.FunctionalObjectProperty, property: R },
     E.objectPropertyAssertion(R, E.namedIndividual(NS + 'b'), E.namedIndividual(NS + 'a')),
     E.objectPropertyAssertion(R, E.namedIndividual(NS + 'b'), E.namedIndividual(NS + 'c'))
   ]));
@@ -416,7 +417,7 @@ test('owl:Thing(X) collapses merged individuals onto their representative', () =
   // canonical node once, not once per pre-merge term.
   const r = createReasoner(ontology([
     declaration(R),
-    { axiomType: "FunctionalObjectProperty" as const, property: R },
+    { axiomType: SemanticTags.FunctionalObjectProperty, property: R },
     E.objectPropertyAssertion(R, E.namedIndividual(NS + 'b'), E.namedIndividual(NS + 'a')),
     E.objectPropertyAssertion(R, E.namedIndividual(NS + 'b'), E.namedIndividual(NS + 'c'))
   ]));

@@ -1,3 +1,4 @@
+import {Semantic as S,semanticName} from '../owl/SemanticVocabulary.mjs';
 // Reference: HermiT 94bdca96647789de51d9f8c47a20f4b0bb22d076; LGPL-3.0-or-later.
 
 import {Prefixes} from '../Prefixes.mjs';
@@ -231,10 +232,10 @@ export class RolePrinter<T extends Role = Role> implements HierarchyNodeVisitor<
     }
     if (!printSubPropertyOf && !printEquivalences && !printDeclarations) return;
 
-    const subKeyword = this.objectProperties ? 'SubObjectPropertyOf' : 'SubDataPropertyOf';
+    const subKeyword = semanticName(this.objectProperties ? S.SubObjectPropertyOf : S.SubDataPropertyOf);
     const equivKeyword = this.objectProperties
-      ? 'EquivalentObjectProperties' : 'EquivalentDataProperties';
-    const entityKeyword = this.objectProperties ? 'ObjectProperty' : 'DataProperty';
+      ? semanticName(S.EquivalentObjectProperties) : semanticName(S.EquivalentDataProperties);
+    const entityKeyword = semanticName(this.objectProperties ? S.ObjectProperty : S.DataProperty);
 
     const fragments: string[] = [];
     if (printSubPropertyOf) {

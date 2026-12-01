@@ -1,3 +1,4 @@
+import {Semantic as OWLCode} from '../lib/owl/SemanticVocabulary.mjs';
 import {required as fixtureValue} from '../test/helpers.mts';
 import {BackjumpRecorder} from '../test/helpers.mts';
 import {modelNode, checkpointPort, queuedEquality} from '../test/execution-fixtures.mts';
@@ -79,7 +80,7 @@ const cls = (n: string) => E.owlClass(EX + n);
 const op = (n: string) => E.objectProperty(EX + n);
 const ind = (n: string) => E.namedIndividual(EX + n);
 
-const declaration = (entity: NormalizationEntity) => ({ axiomType: "Declaration" as const, entity });
+const declaration = (entity: NormalizationEntity) => ({ axiomType: OWLCode.Declaration, entity });
 
 /** Minimal mutable ontology mock, same shape as the other smoke scripts use. */
 function ontology(axioms: InputAxiom[]) {
@@ -681,7 +682,7 @@ section('13. Datatype definitions must not wedge the disjunction loop');
   const XS = E.datatype(E.IRI_XSD_STRING);
   const MyDT = E.datatype(EX + 'MyDT');
   const dd = (datatype: E.OWLDatatype, dataRange: E.DataRange) =>
-    ({ axiomType: "DatatypeDefinition" as const, datatype, dataRange });
+    ({ axiomType: OWLCode.DatatypeDefinition, datatype, dataRange });
 
   const oneOf = E.dataOneOf([E.literal('red', XS), E.literal('green', XS)]);
   const { r } = recordingReasoner([declaration(MyDT), dd(MyDT, oneOf)]);

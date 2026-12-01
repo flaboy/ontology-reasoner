@@ -1,3 +1,4 @@
+import {Semantic as OWLCode} from '../../../lib/owl/SemanticVocabulary.mjs';
 // Typed construction adapter for the OWLAPI locality source tests; no expected answers.
 import * as E from '../../../lib/owl/OWLExpressions.mjs';
 import type {NormalizationAxiom,NormalizationEntity} from '../../../lib/structural/normalization-model.mjs';
@@ -13,7 +14,7 @@ function literal(value:E.LexicalValue,datatypeOrLanguage?:E.IRIInput):E.OWLLiter
   if(datatypeOrLanguage!==undefined){const iri=E.iriString(datatypeOrLanguage);if(iri===null)throw new TypeError('Literal datatype or language is invalid');return iri.includes(':')?E.literal(value,iri):E.literal(value,null,iri);}
   return E.literal(value,typeof value==='boolean'?E.XSD_NS+'boolean':typeof value==='number'?E.XSD_NS+(Number.isInteger(value)?'integer':'double'):typeof value==='bigint'?E.XSD_NS+'integer':null);
 }
-function objectCharacteristic<K extends 'FunctionalObjectProperty'|'InverseFunctionalObjectProperty'|'SymmetricObjectProperty'|'TransitiveObjectProperty'|'ReflexiveObjectProperty'|'IrreflexiveObjectProperty'|'AsymmetricObjectProperty'>(kind:K,property:E.ObjectPropertyExpression):{axiomType:K;property:E.ObjectPropertyExpression}{return {axiomType:kind,property};}
+function objectCharacteristic<K extends typeof OWLCode.FunctionalObjectProperty|typeof OWLCode.InverseFunctionalObjectProperty|typeof OWLCode.SymmetricObjectProperty|typeof OWLCode.TransitiveObjectProperty|typeof OWLCode.ReflexiveObjectProperty|typeof OWLCode.IrreflexiveObjectProperty|typeof OWLCode.AsymmetricObjectProperty>(kind:K,property:E.ObjectPropertyExpression):{axiomType:K;property:E.ObjectPropertyExpression}{return {axiomType:kind,property};}
 function sourceDatatypeRestriction(datatype:E.OWLDatatype,facets:readonly E.FacetInput[]):E.OWLDatatypeRestriction;
 function sourceDatatypeRestriction(datatype:E.OWLDatatype,first:E.FacetInput,...rest:E.FacetInput[]):E.OWLDatatypeRestriction;
 function sourceDatatypeRestriction(datatype:E.OWLDatatype,facet:E.IRIInput,value:E.OWLLiteral):E.OWLDatatypeRestriction;
@@ -40,36 +41,36 @@ export const localityFactory={
   getOWLDataComplementOf:E.dataComplementOf,getOWLDataOneOf:(...values:(E.OWLLiteral|readonly E.OWLLiteral[]|Set<E.OWLLiteral>)[])=>E.dataOneOf(elements(values)),getOWLLiteral:literal,
   getOWLSubClassOfAxiom:E.subclassOf,getOWLClassAssertionAxiom:E.classAssertion,
   getOWLEquivalentClassesAxiom:(...values:Parameters<typeof classes>[0])=>E.equivalentClasses(classes(values)),getOWLDisjointClassesAxiom:(...values:Parameters<typeof classes>[0])=>E.disjointClasses(classes(values)),
-  getOWLDisjointUnionAxiom:(owlClass:E.OWLClass,...values:Parameters<typeof classes>[0]):NormalizationAxiom<'DisjointUnion'>=>({axiomType:'DisjointUnion',owlClass,classExpressions:classes(values)}),
+  getOWLDisjointUnionAxiom:(owlClass:E.OWLClass,...values:Parameters<typeof classes>[0]):NormalizationAxiom<typeof OWLCode.DisjointUnion>=>({axiomType:OWLCode.DisjointUnion,owlClass,classExpressions:classes(values)}),
   getOWLObjectPropertyAssertionAxiom:E.objectPropertyAssertion,getOWLNegativeObjectPropertyAssertionAxiom:E.negativeObjectPropertyAssertion,getOWLDataPropertyAssertionAxiom:E.dataPropertyAssertion,getOWLNegativeDataPropertyAssertionAxiom:E.negativeDataPropertyAssertion,
   getOWLSameIndividualAxiom:(...values:Parameters<typeof people>[0])=>E.sameIndividual(people(values)),getOWLDifferentIndividualsAxiom:(...values:Parameters<typeof people>[0])=>E.differentIndividuals(people(values)),
-  getOWLSubObjectPropertyOfAxiom:(subProperty:E.ObjectPropertyExpression,superProperty:E.ObjectPropertyExpression):NormalizationAxiom<'SubObjectPropertyOf'>=>({axiomType:'SubObjectPropertyOf',subProperty,superProperty}),
-  getOWLSubDataPropertyOfAxiom:(subProperty:E.OWLDataProperty,superProperty:E.OWLDataProperty):NormalizationAxiom<'SubDataPropertyOf'>=>({axiomType:'SubDataPropertyOf',subProperty,superProperty}),
-  getOWLSubPropertyChainOfAxiom:(propertyChain:readonly E.ObjectPropertyExpression[],superProperty:E.ObjectPropertyExpression):NormalizationAxiom<'SubObjectPropertyChainOf'>=>({axiomType:'SubObjectPropertyChainOf',propertyChain,superProperty}),
-  getOWLInverseObjectPropertiesAxiom:(firstProperty:E.ObjectPropertyExpression,secondProperty:E.ObjectPropertyExpression):NormalizationAxiom<'InverseObjectProperties'>=>({axiomType:'InverseObjectProperties',firstProperty,secondProperty}),
-  getOWLEquivalentObjectPropertiesAxiom:(...values:Parameters<typeof objects>[0]):NormalizationAxiom<'EquivalentObjectProperties'>=>({axiomType:'EquivalentObjectProperties',properties:objects(values)}),
-  getOWLDisjointObjectPropertiesAxiom:(...values:Parameters<typeof objects>[0]):NormalizationAxiom<'DisjointObjectProperties'>=>({axiomType:'DisjointObjectProperties',properties:objects(values)}),
-  getOWLEquivalentDataPropertiesAxiom:(...values:Parameters<typeof datas>[0]):NormalizationAxiom<'EquivalentDataProperties'>=>({axiomType:'EquivalentDataProperties',properties:datas(values)}),
-  getOWLDisjointDataPropertiesAxiom:(...values:Parameters<typeof datas>[0]):NormalizationAxiom<'DisjointDataProperties'>=>({axiomType:'DisjointDataProperties',properties:datas(values)}),
-  getOWLObjectPropertyDomainAxiom:(property:E.ObjectPropertyExpression,domain:E.ClassExpression):NormalizationAxiom<'ObjectPropertyDomain'>=>({axiomType:'ObjectPropertyDomain',property,domain}),
-  getOWLObjectPropertyRangeAxiom:(property:E.ObjectPropertyExpression,range:E.ClassExpression):NormalizationAxiom<'ObjectPropertyRange'>=>({axiomType:'ObjectPropertyRange',property,range}),
-  getOWLDataPropertyDomainAxiom:(property:E.OWLDataProperty,domain:E.ClassExpression):NormalizationAxiom<'DataPropertyDomain'>=>({axiomType:'DataPropertyDomain',property,domain}),
-  getOWLDataPropertyRangeAxiom:(property:E.OWLDataProperty,range:E.DataRange):NormalizationAxiom<'DataPropertyRange'>=>({axiomType:'DataPropertyRange',property,range}),
-  getOWLFunctionalObjectPropertyAxiom:(property:E.ObjectPropertyExpression)=>objectCharacteristic('FunctionalObjectProperty',property),getOWLInverseFunctionalObjectPropertyAxiom:(property:E.ObjectPropertyExpression)=>objectCharacteristic('InverseFunctionalObjectProperty',property),
-  getOWLSymmetricObjectPropertyAxiom:(property:E.ObjectPropertyExpression)=>objectCharacteristic('SymmetricObjectProperty',property),getOWLTransitiveObjectPropertyAxiom:(property:E.ObjectPropertyExpression)=>objectCharacteristic('TransitiveObjectProperty',property),
-  getOWLReflexiveObjectPropertyAxiom:(property:E.ObjectPropertyExpression)=>objectCharacteristic('ReflexiveObjectProperty',property),getOWLIrreflexiveObjectPropertyAxiom:(property:E.ObjectPropertyExpression)=>objectCharacteristic('IrreflexiveObjectProperty',property),getOWLAsymmetricObjectPropertyAxiom:(property:E.ObjectPropertyExpression)=>objectCharacteristic('AsymmetricObjectProperty',property),
-  getOWLFunctionalDataPropertyAxiom:(property:E.OWLDataProperty):NormalizationAxiom<'FunctionalDataProperty'>=>({axiomType:'FunctionalDataProperty',property}),
+  getOWLSubObjectPropertyOfAxiom:(subProperty:E.ObjectPropertyExpression,superProperty:E.ObjectPropertyExpression):NormalizationAxiom<typeof OWLCode.SubObjectPropertyOf>=>({axiomType:OWLCode.SubObjectPropertyOf,subProperty,superProperty}),
+  getOWLSubDataPropertyOfAxiom:(subProperty:E.OWLDataProperty,superProperty:E.OWLDataProperty):NormalizationAxiom<typeof OWLCode.SubDataPropertyOf>=>({axiomType:OWLCode.SubDataPropertyOf,subProperty,superProperty}),
+  getOWLSubPropertyChainOfAxiom:(propertyChain:readonly E.ObjectPropertyExpression[],superProperty:E.ObjectPropertyExpression):NormalizationAxiom<typeof OWLCode.SubObjectPropertyChainOf>=>({axiomType:OWLCode.SubObjectPropertyChainOf,propertyChain,superProperty}),
+  getOWLInverseObjectPropertiesAxiom:(firstProperty:E.ObjectPropertyExpression,secondProperty:E.ObjectPropertyExpression):NormalizationAxiom<typeof OWLCode.InverseObjectProperties>=>({axiomType:OWLCode.InverseObjectProperties,firstProperty,secondProperty}),
+  getOWLEquivalentObjectPropertiesAxiom:(...values:Parameters<typeof objects>[0]):NormalizationAxiom<typeof OWLCode.EquivalentObjectProperties>=>({axiomType:OWLCode.EquivalentObjectProperties,properties:objects(values)}),
+  getOWLDisjointObjectPropertiesAxiom:(...values:Parameters<typeof objects>[0]):NormalizationAxiom<typeof OWLCode.DisjointObjectProperties>=>({axiomType:OWLCode.DisjointObjectProperties,properties:objects(values)}),
+  getOWLEquivalentDataPropertiesAxiom:(...values:Parameters<typeof datas>[0]):NormalizationAxiom<typeof OWLCode.EquivalentDataProperties>=>({axiomType:OWLCode.EquivalentDataProperties,properties:datas(values)}),
+  getOWLDisjointDataPropertiesAxiom:(...values:Parameters<typeof datas>[0]):NormalizationAxiom<typeof OWLCode.DisjointDataProperties>=>({axiomType:OWLCode.DisjointDataProperties,properties:datas(values)}),
+  getOWLObjectPropertyDomainAxiom:(property:E.ObjectPropertyExpression,domain:E.ClassExpression):NormalizationAxiom<typeof OWLCode.ObjectPropertyDomain>=>({axiomType:OWLCode.ObjectPropertyDomain,property,domain}),
+  getOWLObjectPropertyRangeAxiom:(property:E.ObjectPropertyExpression,range:E.ClassExpression):NormalizationAxiom<typeof OWLCode.ObjectPropertyRange>=>({axiomType:OWLCode.ObjectPropertyRange,property,range}),
+  getOWLDataPropertyDomainAxiom:(property:E.OWLDataProperty,domain:E.ClassExpression):NormalizationAxiom<typeof OWLCode.DataPropertyDomain>=>({axiomType:OWLCode.DataPropertyDomain,property,domain}),
+  getOWLDataPropertyRangeAxiom:(property:E.OWLDataProperty,range:E.DataRange):NormalizationAxiom<typeof OWLCode.DataPropertyRange>=>({axiomType:OWLCode.DataPropertyRange,property,range}),
+  getOWLFunctionalObjectPropertyAxiom:(property:E.ObjectPropertyExpression)=>objectCharacteristic(OWLCode.FunctionalObjectProperty,property),getOWLInverseFunctionalObjectPropertyAxiom:(property:E.ObjectPropertyExpression)=>objectCharacteristic(OWLCode.InverseFunctionalObjectProperty,property),
+  getOWLSymmetricObjectPropertyAxiom:(property:E.ObjectPropertyExpression)=>objectCharacteristic(OWLCode.SymmetricObjectProperty,property),getOWLTransitiveObjectPropertyAxiom:(property:E.ObjectPropertyExpression)=>objectCharacteristic(OWLCode.TransitiveObjectProperty,property),
+  getOWLReflexiveObjectPropertyAxiom:(property:E.ObjectPropertyExpression)=>objectCharacteristic(OWLCode.ReflexiveObjectProperty,property),getOWLIrreflexiveObjectPropertyAxiom:(property:E.ObjectPropertyExpression)=>objectCharacteristic(OWLCode.IrreflexiveObjectProperty,property),getOWLAsymmetricObjectPropertyAxiom:(property:E.ObjectPropertyExpression)=>objectCharacteristic(OWLCode.AsymmetricObjectProperty,property),
+  getOWLFunctionalDataPropertyAxiom:(property:E.OWLDataProperty):NormalizationAxiom<typeof OWLCode.FunctionalDataProperty>=>({axiomType:OWLCode.FunctionalDataProperty,property}),
   getOWLHasKeyAxiom:(expression:E.ClassExpression,...properties:(E.ObjectPropertyExpression|E.OWLDataProperty|readonly (E.ObjectPropertyExpression|E.OWLDataProperty)[]|Set<E.ObjectPropertyExpression|E.OWLDataProperty>)[])=>E.hasKey(expression,elements(properties)),
-  getOWLDeclarationAxiom:(entity:NormalizationEntity):NormalizationAxiom<'Declaration'>=>({axiomType:'Declaration',entity}),
-  getOWLDatatypeDefinitionAxiom:(datatype:E.OWLDatatype,dataRange:E.DataRange):NormalizationAxiom<'DatatypeDefinition'>=>({axiomType:'DatatypeDefinition',datatype,dataRange}),
+  getOWLDeclarationAxiom:(entity:NormalizationEntity):NormalizationAxiom<typeof OWLCode.Declaration>=>({axiomType:OWLCode.Declaration,entity}),
+  getOWLDatatypeDefinitionAxiom:(datatype:E.OWLDatatype,dataRange:E.DataRange):NormalizationAxiom<typeof OWLCode.DatatypeDefinition>=>({axiomType:OWLCode.DatatypeDefinition,datatype,dataRange}),
   getOWLFacetRestriction:(facet:E.IRIInput,value:E.OWLLiteral):E.FacetInput=>({facet,value}),
   getOWLDatatypeRestriction:sourceDatatypeRestriction,
   getOWLDatatypeMinMaxInclusiveRestriction:(minimum:number,maximum:number)=>E.datatypeRestriction(E.datatype(E.XSD_NS+'integer'),[{facet:E.XSD_NS+'minInclusive',value:literal(minimum)},{facet:E.XSD_NS+'maxInclusive',value:literal(maximum)}]),
-  getRDFSLabel:()=>new E.OWLEntity(E.RDFS_NS+'label','AnnotationProperty'),getRDFSComment:()=>new E.OWLEntity(E.RDFS_NS+'comment','AnnotationProperty'),
+  getRDFSLabel:()=>new E.OWLEntity(E.RDFS_NS+'label',OWLCode.AnnotationProperty),getRDFSComment:()=>new E.OWLEntity(E.RDFS_NS+'comment',OWLCode.AnnotationProperty),
   getOWLAnnotation:(property:E.IRIInput,value:E.OWLAnnotation['value']):E.OWLAnnotation=>({property,value}),
-  getOWLAnnotationAssertionAxiom:(property:E.IRIInput,subject:E.IRIInput|E.OWLAnonymousIndividual,value:E.IRIInput|E.OWLLiteral|E.OWLAnonymousIndividual):NormalizationAxiom<'AnnotationAssertion'>=>({axiomType:'AnnotationAssertion',property,subject,value}),
-  getOWLAnnotationPropertyDomainAxiom:(property:E.IRIInput,domain:E.IRIInput):NormalizationAxiom<'AnnotationPropertyDomain'>=>({axiomType:'AnnotationPropertyDomain',property,domain}),
-  getOWLAnnotationPropertyRangeAxiom:(property:E.IRIInput,range:E.IRIInput):NormalizationAxiom<'AnnotationPropertyRange'>=>({axiomType:'AnnotationPropertyRange',property,range}),
+  getOWLAnnotationAssertionAxiom:(property:E.IRIInput,subject:E.IRIInput|E.OWLAnonymousIndividual,value:E.IRIInput|E.OWLLiteral|E.OWLAnonymousIndividual):NormalizationAxiom<typeof OWLCode.AnnotationAssertion>=>({axiomType:OWLCode.AnnotationAssertion,property,subject,value}),
+  getOWLAnnotationPropertyDomainAxiom:(property:E.IRIInput,domain:E.IRIInput):NormalizationAxiom<typeof OWLCode.AnnotationPropertyDomain>=>({axiomType:OWLCode.AnnotationPropertyDomain,property,domain}),
+  getOWLAnnotationPropertyRangeAxiom:(property:E.IRIInput,range:E.IRIInput):NormalizationAxiom<typeof OWLCode.AnnotationPropertyRange>=>({axiomType:OWLCode.AnnotationPropertyRange,property,range}),
   getSWRLVariable:(iri:E.IRIInput)=>new SWRLVariable(E.iriString(iri)??''),
   getSWRLClassAtom:(classExpression:E.ClassExpression,arg:IndividualArgument):SWRLAtom=>({type:'ClassAtom',classExpression,arg}),
   getSWRLRule:(body:Iterable<SWRLAtom>,head:Iterable<SWRLAtom>):SWRLRule=>({type:'SWRLRule',body:[...body],head:[...head]})

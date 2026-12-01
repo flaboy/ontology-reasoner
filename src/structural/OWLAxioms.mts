@@ -1,3 +1,4 @@
+import {Semantic as S} from '../owl/SemanticVocabulary.mjs';
 // ---------------------------------------------------------------------------
 // structural/OWLAxioms.mts — the intermediate representation produced by
 // OWLNormalization and consumed by OWLClausification.
@@ -15,7 +16,7 @@
 import * as E from '../owl/OWLExpressions.mjs';
 import type {ClassExpression, DataRange, ObjectPropertyExpression, ObjectPropertyReference, OWLDataProperty, Individual, OWLClass, IRIInput, Axiom} from '../owl/OWLExpressions.mjs';
 import type {SWRLAtom} from '../owl/SWRLModel.mjs';
-export type Fact = Axiom<'ClassAssertion' | 'ObjectPropertyAssertion' | 'NegativeObjectPropertyAssertion' | 'DataPropertyAssertion' | 'NegativeDataPropertyAssertion' | 'SameIndividual' | 'DifferentIndividuals'>;
+export type Fact = Axiom<typeof S.ClassAssertion | typeof S.ObjectPropertyAssertion | typeof S.NegativeObjectPropertyAssertion | typeof S.DataPropertyAssertion | typeof S.NegativeDataPropertyAssertion | typeof S.SameIndividual | typeof S.DifferentIndividuals>;
 
 /** `R1∘…∘Rn ⊑ S`. The single-argument form is the transitivity axiom R∘R ⊑ R. */
 export class ComplexObjectPropertyInclusion {
@@ -71,7 +72,7 @@ export class OWLAxioms {
   dataPropertyInclusions: [OWLDataProperty, OWLDataProperty][];
   disjointDataProperties: OWLDataProperty[][];
   facts: Fact[];
-  hasKeys: Axiom<'HasKey'>[];
+  hasKeys: Axiom<typeof S.HasKey>[];
   definedDatatypesIRIs: Set<string>;
   rules: DisjunctiveRule[];
 
@@ -185,7 +186,7 @@ export class OWLAxioms {
   }
 
   addFact(fact: Fact): this { this.facts.push(fact); return this; }
-  addHasKey(hasKey: Axiom<'HasKey'>): this { this.hasKeys.push(hasKey); return this; }
+  addHasKey(hasKey: Axiom<typeof S.HasKey>): this { this.hasKeys.push(hasKey); return this; }
   addDefinedDatatype(iri: IRIInput): this { this.definedDatatypesIRIs.add(E.iriString(iri)); return this; }
   addRule(rule: DisjunctiveRule): this { this.rules.push(rule); return this; }
 

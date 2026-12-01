@@ -1,3 +1,5 @@
+import {semanticName} from '../../../lib/owl/SemanticVocabulary.mjs';
+import {Semantic as OWLCode} from '../../../lib/owl/SemanticVocabulary.mjs';
 import {readXMLDocument} from '../../../lib/owl/XMLDocument.mjs';
 import {readOWLXMLDeclarations} from '../../../lib/owl/OWLXML.mjs';
 // Source ontology manager: offline IRI mapping, cyclic imports and owned models.
@@ -43,7 +45,7 @@ export class SourceResourceManager {
   for(const location of closure){const document=this.#documents.get(location);if(!document)throw new Error('Missing source document');
    if(document.graph){for(const triple of document.graph.triples())if(triple.subject.termType==='NamedNode'&&triple.predicate.value===RDF_NAMESPACE+'type'&&triple.object.termType==='NamedNode'){
     const types:Readonly<Record<string,string>>={[E.OWL_NS+'ObjectProperty']:'ObjectProperty',[E.OWL_NS+'DatatypeProperty']:'DataProperty',[E.OWL_NS+'AnnotationProperty']:'AnnotationProperty',[E.RDFS_NS+'Datatype']:'Datatype',[E.OWL_NS+'Datatype']:'Datatype'};const kind=types[triple.object.value];if(kind)declare(kind,triple.subject.value);
-   }}else if(document.model)for(const value of document.model.getAxioms()){const axiom=externalAxiom(value);if('axiomType'in axiom&&axiom.axiomType==='Declaration')declare(axiom.entity.entityType,axiom.entity.iri);}
+   }}else if(document.model)for(const value of document.model.getAxioms()){const axiom=externalAxiom(value);if('axiomType'in axiom&&axiom.axiomType===OWLCode.Declaration)declare(semanticName(axiom.entity.entityType),axiom.entity.iri);}
   }
   const pending=new Map<string,FixtureOntology>();
   try{

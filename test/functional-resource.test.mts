@@ -1,3 +1,4 @@
+import {Semantic as S} from '../lib/owl/SemanticVocabulary.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {modelForFunctionalAxioms,modelForFunctionalDocument} from './hermit-source/support/functional-model.ts';
@@ -5,7 +6,7 @@ import {FixtureOntology} from './hermit-source/support/fixture-ontology.ts';
 import {externalAxiom} from '../lib/owl/ExternalOntology.mjs';
 import * as E from '../lib/owl/OWLExpressions.mjs';
 const base='https://example.org/source.owl';
-function declarationIRI(value:unknown):string|null{const axiom=externalAxiom(value);assert('axiomType'in axiom&&axiom.axiomType==='Declaration');return E.iriString(axiom.entity);}
+function declarationIRI(value:unknown):string|null{const axiom=externalAxiom(value);assert('axiomType'in axiom&&axiom.axiomType===S.Declaration);return E.iriString(axiom.entity);}
 test('Functional document prefixes are local to one parse and do not alter raw source fixtures',()=>{
  const first=modelForFunctionalDocument('Prefix(:=<urn:first#>) Ontology(<urn:first> Declaration(Class(:A)))',base);assert.equal(declarationIRI(first.getAxioms()[0]),'urn:first#A');
  const second=modelForFunctionalDocument('Prefix(:=<urn:second#>) Ontology(<urn:second> Declaration(Class(:A)))',base);assert.equal(declarationIRI(second.getAxioms()[0]),'urn:second#A');assert.equal(declarationIRI(modelForFunctionalAxioms('Declaration(Class(:A))').getAxioms()[0]),'file:/c/test.owl#A');
@@ -21,7 +22,7 @@ test('Functional imports, nested annotations and annotated axioms remain availab
  const imports=fixture.getImports();imports.length=0;assert.equal(fixture.getImports().length,1);fixture.add(modelForFunctionalAxioms('Declaration(Class(:B))').getAxioms());assert.equal(fixture.getAnnotations().length,1);assert.equal(fixture.getAxioms().length,2);
 });
 test('Functional literal escapes preserve Unicode, embedded newlines and language tags',()=>{
- const model=modelForFunctionalDocument('Prefix(:=<urn:test#>) Ontology(DataPropertyAssertion(:p :i "\\u4E2D\\U0001F600\\nline"@ZH-CN))',base),axiom=externalAxiom(model.getAxioms()[0]);assert('axiomType'in axiom&&axiom.axiomType==='DataPropertyAssertion');assert(axiom.object!==undefined);const literal=E.literal(axiom.object);assert.equal(literal.lexicalValue,'中😀\nline');assert.equal(literal.lang?.toLowerCase(),'zh-cn');
+ const model=modelForFunctionalDocument('Prefix(:=<urn:test#>) Ontology(DataPropertyAssertion(:p :i "\\u4E2D\\U0001F600\\nline"@ZH-CN))',base),axiom=externalAxiom(model.getAxioms()[0]);assert('axiomType'in axiom&&axiom.axiomType===S.DataPropertyAssertion);assert(axiom.object!==undefined);const literal=E.literal(axiom.object);assert.equal(literal.lexicalValue,'中😀\nline');assert.equal(literal.lang?.toLowerCase(),'zh-cn');
 });
 test('Functional resource parsing rejects unsupported trailing constructs instead of dropping them',()=>{
  assert.throws(()=>modelForFunctionalDocument('Ontology() Ontology()',base),/Expected one/);assert.throws(()=>modelForFunctionalDocument('Ontology(<urn:test> UnsupportedAxiom(<urn:x>))',base),/unsupported fixture axiom/);assert.throws(()=>modelForFunctionalDocument('Ontology(DataPropertyAssertion(<urn:p> <urn:i> "\\U00110000"))',base),/Invalid Unicode literal escape/);
@@ -40,5 +41,5 @@ test('Functional document prefix declarations can override implicit vocabulary p
 });
 test('Functional annotation property declarations and nested annotations use the native entity factory',()=>{
  const model=modelForFunctionalDocument('Prefix(:=<urn:annotation#>) Ontology(Declaration(AnnotationProperty(:author)) Annotation(Annotation(:author "a") :author "b"))',base);
- const axiom=externalAxiom(model.getAxioms()[0]);assert('axiomType'in axiom&&axiom.axiomType==='Declaration');assert.equal(axiom.entity.entityType,'AnnotationProperty');assert.equal(axiom.entity.iri,'urn:annotation#author');assert.equal(model.getAnnotations?.().length,1);
+ const axiom=externalAxiom(model.getAxioms()[0]);assert('axiomType'in axiom&&axiom.axiomType===S.Declaration);assert.equal(axiom.entity.entityType,S.AnnotationProperty);assert.equal(axiom.entity.iri,'urn:annotation#author');assert.equal(model.getAnnotations?.().length,1);
 });

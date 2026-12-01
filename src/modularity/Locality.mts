@@ -1,6 +1,6 @@
 // OWLAPI locality contracts, adapted under Apache-2.0; see THIRD_PARTY_NOTICES.
 import {createReasoner} from '../reasoner/Reasoner.mjs';
-import type {ClassExpression} from '../owl/OWLExpressions.mjs';
+import type {ClassExpression,AxiomKind} from '../owl/OWLExpressions.mjs';
 import type {InputAxiom,OntologyDocument,NormalizationEntity} from '../structural/normalization-model.mjs';
 export const LocalityClass=Object.freeze({BOTTOM:'BOTTOM',STAR:'STAR',TOP:'TOP'} as const);
 export type LocalityKind=typeof LocalityClass[keyof typeof LocalityClass];
@@ -26,7 +26,7 @@ export class LocalityOntologyManager {
 export interface LocalityReasoner {
   isSatisfiable(expression:ClassExpression):boolean;
   isEntailed(axiom:InputAxiom):boolean;
-  isEntailmentCheckingSupported(kind:string):boolean;
+  isEntailmentCheckingSupported(kind:AxiomKind):boolean;
   getFreshEntityPolicy():string;
   dispose():void;
 }

@@ -1,3 +1,4 @@
+import {Semantic as S} from '../../lib/owl/SemanticVocabulary.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as E from '../../lib/owl/OWLExpressions.mjs';
@@ -32,9 +33,9 @@ test('OWL literals, data ranges and facets retain their effective datatypes and 
 test('OWL compatibility entry points preserve external IRI and expression field conventions', () => {
   assert.equal(E.iriString({getIRI: () => ({_iri: 'urn:external:iri'})}), 'urn:external:iri');
   const a = E.owlClass('urn:owl-test:A'), b = E.owlClass('urn:owl-test:B');
-  assert.equal(E.structuralKey({type: 'ObjectIntersectionOf', classExpressions: [b, a]}), E.structuralKey(E.objectIntersectionOf([a, b])));
-  assert.equal(E.exprType({entityType: 'Class'}), 'OWLClass');
-  const externalProperty = {entityType: 'ObjectProperty', iri: {_iri: 'urn:external:r'}, getShortForm: () => 'r'};
+  assert.equal(E.structuralKey({type: S.ObjectIntersectionOf, classExpressions: [b, a]}), E.structuralKey(E.objectIntersectionOf([a, b])));
+  assert.equal(E.exprType({entityType: S.Class}), S.OWLClass);
+  const externalProperty = {entityType: S.ObjectProperty, iri: {_iri: 'urn:external:r'}, getShortForm: () => 'r'};
   const inverse = E.inversePropertyOf(externalProperty);
   assert.equal(E.namedPropertyOf(inverse), externalProperty);
   assert.equal(E.inversePropertyOf(inverse), externalProperty);
@@ -43,11 +44,11 @@ test('OWL compatibility entry points preserve external IRI and expression field 
 test('OWL axiom factory retains concrete fields, defensive array copies and assertion literals', () => {
   const a = E.owlClass('urn:owl-test:A'), b = E.owlClass('urn:owl-test:B');
   const classes = [a, b], axiom = E.equivalentClasses(classes); classes.pop();
-  assert.equal(axiom.axiomType, 'EquivalentClasses'); assert.equal(axiom.classExpressions.length, 2);
+  assert.equal(axiom.axiomType, S.EquivalentClasses); assert.equal(axiom.classExpressions.length, 2);
   const individual = E.namedIndividual('urn:owl-test:a'), value = E.literal(1);
   assert.equal(E.assertionLiteral(E.dataPropertyAssertion(E.dataProperty('urn:owl-test:age'), individual, value)), value);
   assert.equal(E.subclassOf(a, b).superClass, b);
 });
 test('Annotation properties have their own interned native entity type',()=>{
- const annotation=E.annotationProperty('urn:owl-test:note');assert(annotation instanceof E.OWLAnnotationProperty);assert.equal(annotation,E.annotationProperty('urn:owl-test:note'));assert.equal(annotation.getEntityType(),'AnnotationProperty');assert(annotation.isOWLAnnotationProperty());assert.notEqual(annotation,E.objectProperty('urn:owl-test:note'));assert.equal(annotation.isOWLClass(),false);
+ const annotation=E.annotationProperty('urn:owl-test:note');assert(annotation instanceof E.OWLAnnotationProperty);assert.equal(annotation,E.annotationProperty('urn:owl-test:note'));assert.equal(annotation.getEntityType(),S.AnnotationProperty);assert(annotation.isOWLAnnotationProperty());assert.notEqual(annotation,E.objectProperty('urn:owl-test:note'));assert.equal(annotation.isOWLClass(),false);
 });

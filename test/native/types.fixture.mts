@@ -1,3 +1,4 @@
+import {Semantic as S} from '../../lib/owl/SemanticVocabulary.mjs';
 import {Graph} from '../../lib/graph/Graph.mjs';
 import {SetFactory} from '../../lib/blocking/SetFactory.mjs';
 import {DependencySetFactory} from '../../lib/tableau/DependencySetFactory.mjs';
@@ -78,9 +79,9 @@ OWL.dataPropertyAssertion(dataRole, OWL.namedIndividual('urn:a'), owlClass);
 // @ts-expect-error negative type oracle: subclass axioms require class expressions
 OWL.subclassOf(OWL.datatype(OWL.XSD_NS + 'integer'), owlClass);
 // @ts-expect-error negative type oracle: cardinality discriminants cannot be changed
-OWL.objectMinCardinality(1, objectRole).type = 'DataMinCardinality';
+OWL.objectMinCardinality(1, objectRole).type = S.DataMinCardinality;
 
-const unknownExternalExpression: unknown = {type: 'OWLClass'};
+const unknownExternalExpression: unknown = {type: S.OWLClass};
 if (OWL.isNamedClass(unknownExternalExpression)) {
   // @ts-expect-error negative type oracle: a parser tag alone does not validate unknown model fields
   void unknownExternalExpression.iri;
@@ -128,7 +129,7 @@ const typedNormalization = new TypedNormalization(normalized);
 // @ts-expect-error negative type oracle: datatype ranges cannot be class definitions
  typedNormalization.getClassFor(OWL.datatype(OWL.XSD_NS + 'integer'));
 // @ts-expect-error negative type oracle: malformed subclass fields are rejected
- typedNormalization.processAxioms([{axiomType: 'SubClassOf', subClass: OWL.literal(1), superClass: owlClass}]);
+ typedNormalization.processAxioms([{axiomType: S.SubClassOf, subClass: OWL.literal(1), superClass: owlClass}]);
 // @ts-expect-error negative type oracle: class and data worklists cannot be swapped
  typedNormalization.normalizeInclusions([[OWL.datatype(OWL.XSD_NS + 'integer')]], []);
 
@@ -153,7 +154,7 @@ import {DataRangeConverter as TypedDataRangeConverter, OWLClausification as Type
 // @ts-expect-error negative type oracle: atom arguments use model terms, not OWL individuals
  typedGetRoleAtom(OWL.objectProperty('urn:valid:role'), OWL.namedIndividual('urn:invalid:term'), createVariable('X'));
 // @ts-expect-error negative type oracle: fact class expressions cannot be literals
- new TypedFactClausifier(new TypedDataRangeConverter(), new Set(), new Set()).visit({axiomType: 'ClassAssertion', classExpression: OWL.literal(1), individual: OWL.namedIndividual('urn:a')});
+ new TypedFactClausifier(new TypedDataRangeConverter(), new Set(), new Set()).visit({axiomType: S.ClassAssertion, classExpression: OWL.literal(1), individual: OWL.namedIndividual('urn:a')});
 // @ts-expect-error negative type oracle: replacement index is numeric
  new TypedClausification().preprocessAndClausify([], {firstReplacementIndex: 'invalid'});
 

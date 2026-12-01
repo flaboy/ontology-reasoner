@@ -1,3 +1,4 @@
+import {Semantic as OWLCode} from '../lib/owl/SemanticVocabulary.mjs';
 import {errorValue} from '../test/helpers.mts';
 import {required as fixtureValue} from '../test/helpers.mts';
 
@@ -60,50 +61,50 @@ const ind = (n: string) => E.namedIndividual(EX + n);
 
 // Axiom types with no factory in OWLExpressions.js are built as plain objects.
 const AT = E.AxiomType;
-const declaration = (entity: NormalizationEntity) => ({ axiomType: "Declaration" as const, entity });
-const subObjectPropertyOf = (subProperty: import('../lib/structural/normalization-model.mjs').NormalizationAxiom<'SubObjectPropertyOf'>['subProperty'], superProperty: import('../lib/structural/normalization-model.mjs').NormalizationAxiom<'SubObjectPropertyOf'>['superProperty']) =>
-  ({ axiomType: "SubObjectPropertyOf" as const, subProperty, superProperty });
-const transitiveObjectProperty = (property: import('../lib/structural/normalization-model.mjs').NormalizationAxiom<'TransitiveObjectProperty'>['property']) =>
-  ({ axiomType: "TransitiveObjectProperty" as const, property });
-const functionalObjectProperty = (property: import('../lib/structural/normalization-model.mjs').NormalizationAxiom<'FunctionalObjectProperty'>['property']) =>
-  ({ axiomType: "FunctionalObjectProperty" as const, property });
-const inverseFunctionalObjectProperty = (property: import('../lib/structural/normalization-model.mjs').NormalizationAxiom<'InverseFunctionalObjectProperty'>['property']) =>
-  ({ axiomType: "InverseFunctionalObjectProperty" as const, property });
-const symmetricObjectProperty = (property: import('../lib/structural/normalization-model.mjs').NormalizationAxiom<'SymmetricObjectProperty'>['property']) =>
-  ({ axiomType: "SymmetricObjectProperty" as const, property });
-const asymmetricObjectProperty = (property: import('../lib/structural/normalization-model.mjs').NormalizationAxiom<'AsymmetricObjectProperty'>['property']) =>
-  ({ axiomType: "AsymmetricObjectProperty" as const, property });
-const reflexiveObjectProperty = (property: import('../lib/structural/normalization-model.mjs').NormalizationAxiom<'ReflexiveObjectProperty'>['property']) =>
-  ({ axiomType: "ReflexiveObjectProperty" as const, property });
-const irreflexiveObjectProperty = (property: import('../lib/structural/normalization-model.mjs').NormalizationAxiom<'IrreflexiveObjectProperty'>['property']) =>
-  ({ axiomType: "IrreflexiveObjectProperty" as const, property });
-const objectPropertyDomain = (property: import('../lib/structural/normalization-model.mjs').NormalizationAxiom<'ObjectPropertyDomain'>['property'], domain: import('../lib/structural/normalization-model.mjs').NormalizationAxiom<'ObjectPropertyDomain'>['domain']) =>
-  ({ axiomType: "ObjectPropertyDomain" as const, property, domain });
-const objectPropertyRange = (property: import('../lib/structural/normalization-model.mjs').NormalizationAxiom<'ObjectPropertyRange'>['property'], range: import('../lib/structural/normalization-model.mjs').NormalizationAxiom<'ObjectPropertyRange'>['range']) =>
-  ({ axiomType: "ObjectPropertyRange" as const, property, range });
+const declaration = (entity: NormalizationEntity) => ({ axiomType: OWLCode.Declaration, entity });
+const subObjectPropertyOf = (subProperty: import('../lib/structural/normalization-model.mjs').NormalizationAxiom<typeof OWLCode.SubObjectPropertyOf>['subProperty'], superProperty: import('../lib/structural/normalization-model.mjs').NormalizationAxiom<typeof OWLCode.SubObjectPropertyOf>['superProperty']) =>
+  ({ axiomType: OWLCode.SubObjectPropertyOf, subProperty, superProperty });
+const transitiveObjectProperty = (property: import('../lib/structural/normalization-model.mjs').NormalizationAxiom<typeof OWLCode.TransitiveObjectProperty>['property']) =>
+  ({ axiomType: OWLCode.TransitiveObjectProperty, property });
+const functionalObjectProperty = (property: import('../lib/structural/normalization-model.mjs').NormalizationAxiom<typeof OWLCode.FunctionalObjectProperty>['property']) =>
+  ({ axiomType: OWLCode.FunctionalObjectProperty, property });
+const inverseFunctionalObjectProperty = (property: import('../lib/structural/normalization-model.mjs').NormalizationAxiom<typeof OWLCode.InverseFunctionalObjectProperty>['property']) =>
+  ({ axiomType: OWLCode.InverseFunctionalObjectProperty, property });
+const symmetricObjectProperty = (property: import('../lib/structural/normalization-model.mjs').NormalizationAxiom<typeof OWLCode.SymmetricObjectProperty>['property']) =>
+  ({ axiomType: OWLCode.SymmetricObjectProperty, property });
+const asymmetricObjectProperty = (property: import('../lib/structural/normalization-model.mjs').NormalizationAxiom<typeof OWLCode.AsymmetricObjectProperty>['property']) =>
+  ({ axiomType: OWLCode.AsymmetricObjectProperty, property });
+const reflexiveObjectProperty = (property: import('../lib/structural/normalization-model.mjs').NormalizationAxiom<typeof OWLCode.ReflexiveObjectProperty>['property']) =>
+  ({ axiomType: OWLCode.ReflexiveObjectProperty, property });
+const irreflexiveObjectProperty = (property: import('../lib/structural/normalization-model.mjs').NormalizationAxiom<typeof OWLCode.IrreflexiveObjectProperty>['property']) =>
+  ({ axiomType: OWLCode.IrreflexiveObjectProperty, property });
+const objectPropertyDomain = (property: import('../lib/structural/normalization-model.mjs').NormalizationAxiom<typeof OWLCode.ObjectPropertyDomain>['property'], domain: import('../lib/structural/normalization-model.mjs').NormalizationAxiom<typeof OWLCode.ObjectPropertyDomain>['domain']) =>
+  ({ axiomType: OWLCode.ObjectPropertyDomain, property, domain });
+const objectPropertyRange = (property: import('../lib/structural/normalization-model.mjs').NormalizationAxiom<typeof OWLCode.ObjectPropertyRange>['property'], range: import('../lib/structural/normalization-model.mjs').NormalizationAxiom<typeof OWLCode.ObjectPropertyRange>['range']) =>
+  ({ axiomType: OWLCode.ObjectPropertyRange, property, range });
 const inverseObjectProperties = (firstProperty: E.ObjectPropertyExpression, secondProperty: E.ObjectPropertyExpression) =>
-  ({ axiomType: "InverseObjectProperties" as const, firstProperty, secondProperty,
+  ({ axiomType: OWLCode.InverseObjectProperties, firstProperty, secondProperty,
      property1: firstProperty, property2: secondProperty });
-const disjointObjectProperties = (properties: import('../lib/structural/normalization-model.mjs').NormalizationAxiom<'DisjointObjectProperties'>['properties']) =>
-  ({ axiomType: "DisjointObjectProperties" as const, properties: properties.slice() });
-const subDataPropertyOf = (subProperty: import('../lib/structural/normalization-model.mjs').NormalizationAxiom<'SubDataPropertyOf'>['subProperty'], superProperty: import('../lib/structural/normalization-model.mjs').NormalizationAxiom<'SubDataPropertyOf'>['superProperty']) =>
-  ({ axiomType: "SubDataPropertyOf" as const, subProperty, superProperty });
-const dataPropertyDomain = (property: import('../lib/structural/normalization-model.mjs').NormalizationAxiom<'DataPropertyDomain'>['property'], domain: import('../lib/structural/normalization-model.mjs').NormalizationAxiom<'DataPropertyDomain'>['domain']) =>
-  ({ axiomType: "DataPropertyDomain" as const, property, domain });
-const functionalDataProperty = (property: import('../lib/structural/normalization-model.mjs').NormalizationAxiom<'FunctionalDataProperty'>['property']) =>
-  ({ axiomType: "FunctionalDataProperty" as const, property });
-const disjointDataProperties = (properties: import('../lib/structural/normalization-model.mjs').NormalizationAxiom<'DisjointDataProperties'>['properties']) =>
-  ({ axiomType: "DisjointDataProperties" as const, properties: properties.slice() });
-const equivalentObjectProperties = (properties: import('../lib/structural/normalization-model.mjs').NormalizationAxiom<'EquivalentObjectProperties'>['properties']) =>
-  ({ axiomType: "EquivalentObjectProperties" as const, properties: properties.slice() });
-const equivalentDataProperties = (properties: import('../lib/structural/normalization-model.mjs').NormalizationAxiom<'EquivalentDataProperties'>['properties']) =>
-  ({ axiomType: "EquivalentDataProperties" as const, properties: properties.slice() });
-const subPropertyChainOf = (propertyChain: import('../lib/structural/normalization-model.mjs').NormalizationAxiom<'SubObjectPropertyChainOf'>['propertyChain'], superProperty: import('../lib/structural/normalization-model.mjs').NormalizationAxiom<'SubObjectPropertyChainOf'>['superProperty']) =>
-  ({ axiomType: "SubObjectPropertyChainOf" as const, propertyChain: propertyChain.slice(), superProperty });
-const dataPropertyRange = (property: import('../lib/structural/normalization-model.mjs').NormalizationAxiom<'DataPropertyRange'>['property'], range: import('../lib/structural/normalization-model.mjs').NormalizationAxiom<'DataPropertyRange'>['range']) =>
-  ({ axiomType: "DataPropertyRange" as const, property, range });
-const datatypeDefinition = (datatype: import('../lib/structural/normalization-model.mjs').NormalizationAxiom<'DatatypeDefinition'>['datatype'], dataRange: import('../lib/structural/normalization-model.mjs').NormalizationAxiom<'DatatypeDefinition'>['dataRange']) =>
-  ({ axiomType: "DatatypeDefinition" as const, datatype, dataRange });
+const disjointObjectProperties = (properties: import('../lib/structural/normalization-model.mjs').NormalizationAxiom<typeof OWLCode.DisjointObjectProperties>['properties']) =>
+  ({ axiomType: OWLCode.DisjointObjectProperties, properties: properties.slice() });
+const subDataPropertyOf = (subProperty: import('../lib/structural/normalization-model.mjs').NormalizationAxiom<typeof OWLCode.SubDataPropertyOf>['subProperty'], superProperty: import('../lib/structural/normalization-model.mjs').NormalizationAxiom<typeof OWLCode.SubDataPropertyOf>['superProperty']) =>
+  ({ axiomType: OWLCode.SubDataPropertyOf, subProperty, superProperty });
+const dataPropertyDomain = (property: import('../lib/structural/normalization-model.mjs').NormalizationAxiom<typeof OWLCode.DataPropertyDomain>['property'], domain: import('../lib/structural/normalization-model.mjs').NormalizationAxiom<typeof OWLCode.DataPropertyDomain>['domain']) =>
+  ({ axiomType: OWLCode.DataPropertyDomain, property, domain });
+const functionalDataProperty = (property: import('../lib/structural/normalization-model.mjs').NormalizationAxiom<typeof OWLCode.FunctionalDataProperty>['property']) =>
+  ({ axiomType: OWLCode.FunctionalDataProperty, property });
+const disjointDataProperties = (properties: import('../lib/structural/normalization-model.mjs').NormalizationAxiom<typeof OWLCode.DisjointDataProperties>['properties']) =>
+  ({ axiomType: OWLCode.DisjointDataProperties, properties: properties.slice() });
+const equivalentObjectProperties = (properties: import('../lib/structural/normalization-model.mjs').NormalizationAxiom<typeof OWLCode.EquivalentObjectProperties>['properties']) =>
+  ({ axiomType: OWLCode.EquivalentObjectProperties, properties: properties.slice() });
+const equivalentDataProperties = (properties: import('../lib/structural/normalization-model.mjs').NormalizationAxiom<typeof OWLCode.EquivalentDataProperties>['properties']) =>
+  ({ axiomType: OWLCode.EquivalentDataProperties, properties: properties.slice() });
+const subPropertyChainOf = (propertyChain: import('../lib/structural/normalization-model.mjs').NormalizationAxiom<typeof OWLCode.SubObjectPropertyChainOf>['propertyChain'], superProperty: import('../lib/structural/normalization-model.mjs').NormalizationAxiom<typeof OWLCode.SubObjectPropertyChainOf>['superProperty']) =>
+  ({ axiomType: OWLCode.SubObjectPropertyChainOf, propertyChain: propertyChain.slice(), superProperty });
+const dataPropertyRange = (property: import('../lib/structural/normalization-model.mjs').NormalizationAxiom<typeof OWLCode.DataPropertyRange>['property'], range: import('../lib/structural/normalization-model.mjs').NormalizationAxiom<typeof OWLCode.DataPropertyRange>['range']) =>
+  ({ axiomType: OWLCode.DataPropertyRange, property, range });
+const datatypeDefinition = (datatype: import('../lib/structural/normalization-model.mjs').NormalizationAxiom<typeof OWLCode.DatatypeDefinition>['datatype'], dataRange: import('../lib/structural/normalization-model.mjs').NormalizationAxiom<typeof OWLCode.DatatypeDefinition>['dataRange']) =>
+  ({ axiomType: OWLCode.DatatypeDefinition, datatype, dataRange });
 const anon = (nodeId: string | number) => E.anonymousIndividual(nodeId);
 
 /**

@@ -1,3 +1,4 @@
+import type {AxiomKind} from '../owl/OWLExpressions.mjs';
 import type {Reasoner,AxiomChange} from '../reasoner/Reasoner.mjs';
 import type {ConfigurationOptions} from '../Configuration.mjs';
 import type {ClausificationInput} from '../structural/OWLClausification.mjs';
@@ -299,7 +300,7 @@ class ProtegeAdapter {
    */
   isEntailed(axiom: InputAxiom | readonly InputAxiom[] | Set<InputAxiom>) { return this.reasoner.isEntailed(axiom); }
 
-  isEntailmentCheckingSupported(axiomType: string) {
+  isEntailmentCheckingSupported(axiomType: AxiomKind) {
     return this.reasoner.isEntailmentCheckingSupported(axiomType);
   }
 

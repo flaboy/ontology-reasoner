@@ -1,3 +1,4 @@
+import {Semantic as S} from '../owl/SemanticVocabulary.mjs';
 import {internAtMostDataRange} from '../model/AtMostDataRange.mjs';
 import {internAtMostConcept} from '../model/AtMostConcept.mjs';
 import type {DescriptionGraph} from '../model/DescriptionGraph.mjs';
@@ -570,7 +571,7 @@ export class NormalizedAxiomClausifier {
     }
   }
 
-  _visitObjectMinCardinality(object: OWLObjectCardinalityRestriction<'ObjectMinCardinality'>): void {
+  _visitObjectMinCardinality(object: OWLObjectCardinalityRestriction<typeof S.ObjectMinCardinality>): void {
     const toConcept = getLiteralConcept(E.cardinalityFiller(object, false));
     const onRole = getRole(object.property);
     const atLeastConcept = P.internAtLeastConcept(object.cardinality, onRole, toConcept);
@@ -582,7 +583,7 @@ export class NormalizedAxiomClausifier {
    * are all C must be pairwise equal. The extra Y variables are guarded by
    * node-id ordering atoms so the clause is deterministic.
    */
-  _visitObjectMaxCardinality(object: OWLObjectCardinalityRestriction<'ObjectMaxCardinality'>): void {
+  _visitObjectMaxCardinality(object: OWLObjectCardinalityRestriction<typeof S.ObjectMaxCardinality>): void {
     const cardinality = object.cardinality;
     // Small clauses retain their source layout; large bounds have constant-size
     // definitional labels and are enforced against actual live successors.
@@ -660,7 +661,7 @@ export class NormalizedAxiomClausifier {
     }
   }
 
-  _visitDataMinCardinality(object: OWLDataCardinalityRestriction<'DataMinCardinality'>): void {
+  _visitDataMinCardinality(object: OWLDataCardinalityRestriction<typeof S.DataMinCardinality>): void {
     if (E.isBottomDataProperty(object.property) && object.cardinality !== 0) return;
     const atomicRole = getAtomicRole(object.property);
     const literalRange = this.dataRangeConverter.convertDataRange(
@@ -669,7 +670,7 @@ export class NormalizedAxiomClausifier {
     if (!atLeast.isAlwaysFalse()) this.headAtoms.push(createAtom(atLeast, X));
   }
 
-  _visitDataMaxCardinality(object: OWLDataCardinalityRestriction<'DataMaxCardinality'>): void {
+  _visitDataMaxCardinality(object: OWLDataCardinalityRestriction<typeof S.DataMaxCardinality>): void {
     const number = object.cardinality;
     if(number>32){this.headAtoms.push(createAtom(internAtMostDataRange(number,getAtomicRole(object.property),this.dataRangeConverter.convertDataRange(E.cardinalityFiller(object,true))),X));return;}
     const negatedDataRange = this.dataRangeConverter
@@ -841,7 +842,7 @@ export class FactClausifier {
     }
   }
 
-  _visitClassAssertion(object: Axiom<'ClassAssertion'>): void {
+  _visitClassAssertion(object: Axiom<typeof S.ClassAssertion>): void {
     const description = object.classExpression;
     const individual = getIndividual(object.individual);
 
@@ -1274,7 +1275,7 @@ export function clausifyComplexObjectPropertyInclusions(complexObjectPropertyInc
  *   ← internal:nam#Named(X1) ∧ internal:nam#Named(X2) ∧ C(X1) ∧ C(X2)
  *     ∧ op(X1,Yk) ∧ op(X2,Yk) ∧ internal:nam#Named(Yk) ∧ …
  */
-export function clausifyKey(object: Axiom<'HasKey'>): DLClause {
+export function clausifyKey(object: Axiom<typeof S.HasKey>): DLClause {
   const headAtoms: Atom[] = [];
   const bodyAtoms: Atom[] = [];
   const X1 = createVariable('X1');

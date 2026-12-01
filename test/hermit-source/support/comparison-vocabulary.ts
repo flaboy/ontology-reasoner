@@ -1,3 +1,4 @@
+import {Semantic as SemanticTags} from '../../../lib/owl/SemanticVocabulary.mjs';
 // HermiT comparison Vocabulary 94bdca96; LGPL-3.0-or-later.
 import * as E from '../../../lib/owl/OWLExpressions.mjs';
 import type {InputAxiom,NormalizationEntity} from '../../../lib/structural/normalization-model.mjs';
@@ -25,17 +26,17 @@ type ObjectValues=(E.ObjectPropertyExpression|readonly E.ObjectPropertyExpressio
 type DataValues=(E.OWLDataProperty|readonly E.OWLDataProperty[]|Set<E.OWLDataProperty>)[];
 export const F={...localityFactory,
   getStringOWLDatatype:()=>E.datatype(E.XSD_NS+'string'),getBooleanOWLDatatype:()=>E.datatype(E.XSD_NS+'boolean'),getIntegerOWLDatatype:()=>E.datatype(E.XSD_NS+'integer'),
-  getOWLAnnotationProperty:(value:E.IRIInput)=>new E.OWLEntity(E.iriString(value)??'','AnnotationProperty'),
-  getOWLSubAnnotationPropertyOfAxiom:(subProperty:E.IRIInput,superProperty:E.IRIInput)=>({axiomType:'SubAnnotationPropertyOf' as const,subProperty,superProperty}),
+  getOWLAnnotationProperty:(value:E.IRIInput)=>new E.OWLEntity(E.iriString(value)??'',SemanticTags.AnnotationProperty),
+  getOWLSubAnnotationPropertyOfAxiom:(subProperty:E.IRIInput,superProperty:E.IRIInput)=>({axiomType:SemanticTags.SubAnnotationPropertyOf,subProperty,superProperty}),
   getSWRLIndividualArgument:(value:E.Individual):IndividualArgument=>value,
   getOWLObjectIntersectionOf:(...values:ClassValues)=>E.objectIntersectionOf(ordered(flatten(values))),
   getOWLObjectUnionOf:(...values:ClassValues)=>E.objectUnionOf(ordered(flatten(values))),
   getOWLEquivalentClassesAxiom:(...values:ClassValues)=>E.equivalentClasses(ordered(flatten(values))),
   getOWLDisjointClassesAxiom:(...values:ClassValues)=>E.disjointClasses(ordered(flatten(values))),
-  getOWLEquivalentObjectPropertiesAxiom:(...values:ObjectValues)=>({axiomType:'EquivalentObjectProperties' as const,properties:ordered(flatten(values))}),
-  getOWLDisjointObjectPropertiesAxiom:(...values:ObjectValues)=>({axiomType:'DisjointObjectProperties' as const,properties:ordered(flatten(values))}),
-  getOWLEquivalentDataPropertiesAxiom:(...values:DataValues)=>({axiomType:'EquivalentDataProperties' as const,properties:ordered(flatten(values))}),
-  getOWLDisjointDataPropertiesAxiom:(...values:DataValues)=>({axiomType:'DisjointDataProperties' as const,properties:ordered(flatten(values))}),
+  getOWLEquivalentObjectPropertiesAxiom:(...values:ObjectValues)=>({axiomType:SemanticTags.EquivalentObjectProperties,properties:ordered(flatten(values))}),
+  getOWLDisjointObjectPropertiesAxiom:(...values:ObjectValues)=>({axiomType:SemanticTags.DisjointObjectProperties,properties:ordered(flatten(values))}),
+  getOWLEquivalentDataPropertiesAxiom:(...values:DataValues)=>({axiomType:SemanticTags.EquivalentDataProperties,properties:ordered(flatten(values))}),
+  getOWLDisjointDataPropertiesAxiom:(...values:DataValues)=>({axiomType:SemanticTags.DisjointDataProperties,properties:ordered(flatten(values))}),
 };
 export const thing=E.owlThing,nothing=E.owlNothing,sub=E.subclassOf,not=E.objectComplementOf;
 export const disjoint=(...values:E.ClassExpression[])=>F.getOWLDisjointClassesAxiom(...values);

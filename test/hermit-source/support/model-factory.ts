@@ -1,3 +1,4 @@
+import {Semantic as OWLCode} from '../../../lib/owl/SemanticVocabulary.mjs';
 import {AssertionError} from 'node:assert';
 import {FixtureOntology} from './fixture-ontology.ts';
 import type {PrintWriter} from '../../../lib/cli/Writer.mjs';
@@ -108,7 +109,7 @@ function nodeSetResult<T,>(nodes:NodeSet<T>,decode:(value:unknown)=>T):ResultNod
  return {getFlattened:()=>new Set<unknown>(nodes.getFlattened()),getNodes:()=>new Set([...nodes.getNodes()].map(node=>nodeResult(node,decode))),containsEntity:value=>nodes.containsEntity(decode(value)),isEmpty:()=>nodes.isEmpty()};
 }
 const dataProperty=(value:unknown)=>library.E.dataProperty(iri(value));
-function namedClass(value:unknown):library.OWLClass {const expression=externalClassExpression(value);if(expression.type!=='OWLClass')throw new AdapterNotSupportedError('named class required');return expression;}
+function namedClass(value:unknown):library.OWLClass {const expression=externalClassExpression(value);if(expression.type!==OWLCode.OWLClass)throw new AdapterNotSupportedError('named class required');return expression;}
 
 export function sourceIndividualNode(node: Node<library.OWLNamedIndividual>): ResultNode { return nodeResult(node, named); }
 

@@ -1,3 +1,4 @@
+import {Semantic as S} from '../owl/SemanticVocabulary.mjs';
 // FaCT++AD cardinality visitors, OWLAPI dee53400; Apache-2.0 alternative.
 import * as E from '../owl/OWLExpressions.mjs';
 import type {NormalizationAxiom} from '../structural/normalization-model.mjs';
@@ -5,7 +6,7 @@ import {FactLocalityEvaluator,FactSignature,factProperty} from './FactLocalityEv
 import type {FactExpression} from './FactLocalityEvaluator.mjs';
 import {entityKey} from './Signature.mjs';
 export type FactBoundKind='UD'|'UC'|'LD'|'LC';
-export type FactCountingExpression=FactExpression|NormalizationAxiom<'SubObjectPropertyChainOf'>;
+export type FactCountingExpression=FactExpression|NormalizationAxiom<typeof S.SubObjectPropertyChainOf>;
 type Property=E.ObjectPropertyExpression|E.OWLDataProperty;
 type Range=E.ClassExpression|E.DataRange;
 const integer=(n:number)=>n|0;
@@ -98,25 +99,25 @@ export class FactCardinalityEvaluators {
     if('axiomType'in value)return this.chain(kind,value.propertyChain);
     if(value instanceof E.OWLLiteral){switch(kind){case 'UD':case 'LC':return 1;case 'UC':return -1;case 'LD':return 0;}}
     switch(value.type){
-      case 'OWLClass':case 'ObjectProperty':case 'DataProperty':return this.entity(kind,value);
-      case 'ObjectInverseOf':return this.getValue(kind,factProperty(value.property));
-      case 'ObjectComplementOf':return this.classBound(kind==='UD'?'UC':kind==='UC'?'UD':kind==='LD'?'LC':'LD',value.operand);
-      case 'DataComplementOf':return this.getValue(kind==='UD'?'UC':kind==='UC'?'UD':kind==='LD'?'LC':'LD',value.operand);
-      case 'ObjectIntersectionOf':case 'DataIntersectionOf':return this.and(kind,value.operands);
-      case 'ObjectUnionOf':case 'DataUnionOf':return this.or(kind,value.operands);
-      case 'ObjectOneOf':return this.nominal(kind,value.individuals.length);
-      case 'DataOneOf':return this.nominal(kind,value.values.length);
-      case 'ObjectHasSelf':case 'ObjectHasValue':case 'DataHasValue':return this.bool(kind,kind==='UD'||kind==='LC'?this.bot(factProperty(value.property)):this.top(factProperty(value.property)));
-      case 'ObjectSomeValuesFrom':case 'DataSomeValuesFrom':return this.min(kind,1,value.property,value.filler);
-      case 'ObjectAllValuesFrom':case 'DataAllValuesFrom':return this.forall(kind,value.property,value.filler);
-      case 'ObjectMinCardinality':return this.min(kind,value.cardinality,value.property,E.cardinalityFiller(value,false));
-      case 'DataMinCardinality':return this.min(kind,value.cardinality,value.property,E.cardinalityFiller(value,true));
-      case 'ObjectMaxCardinality':return this.max(kind,value.cardinality,value.property,E.cardinalityFiller(value,false));
-      case 'DataMaxCardinality':return this.max(kind,value.cardinality,value.property,E.cardinalityFiller(value,true));
-      case 'ObjectExactCardinality':return this.exact(kind,value.cardinality,value.property,E.cardinalityFiller(value,false));
-      case 'DataExactCardinality':return this.exact(kind,value.cardinality,value.property,E.cardinalityFiller(value,true));
+      case S.OWLClass:case S.ObjectProperty:case S.DataProperty:return this.entity(kind,value);
+      case S.ObjectInverseOf:return this.getValue(kind,factProperty(value.property));
+      case S.ObjectComplementOf:return this.classBound(kind==='UD'?'UC':kind==='UC'?'UD':kind==='LD'?'LC':'LD',value.operand);
+      case S.DataComplementOf:return this.getValue(kind==='UD'?'UC':kind==='UC'?'UD':kind==='LD'?'LC':'LD',value.operand);
+      case S.ObjectIntersectionOf:case S.DataIntersectionOf:return this.and(kind,value.operands);
+      case S.ObjectUnionOf:case S.DataUnionOf:return this.or(kind,value.operands);
+      case S.ObjectOneOf:return this.nominal(kind,value.individuals.length);
+      case S.DataOneOf:return this.nominal(kind,value.values.length);
+      case S.ObjectHasSelf:case S.ObjectHasValue:case S.DataHasValue:return this.bool(kind,kind==='UD'||kind==='LC'?this.bot(factProperty(value.property)):this.top(factProperty(value.property)));
+      case S.ObjectSomeValuesFrom:case S.DataSomeValuesFrom:return this.min(kind,1,value.property,value.filler);
+      case S.ObjectAllValuesFrom:case S.DataAllValuesFrom:return this.forall(kind,value.property,value.filler);
+      case S.ObjectMinCardinality:return this.min(kind,value.cardinality,value.property,E.cardinalityFiller(value,false));
+      case S.DataMinCardinality:return this.min(kind,value.cardinality,value.property,E.cardinalityFiller(value,true));
+      case S.ObjectMaxCardinality:return this.max(kind,value.cardinality,value.property,E.cardinalityFiller(value,false));
+      case S.DataMaxCardinality:return this.max(kind,value.cardinality,value.property,E.cardinalityFiller(value,true));
+      case S.ObjectExactCardinality:return this.exact(kind,value.cardinality,value.property,E.cardinalityFiller(value,false));
+      case S.DataExactCardinality:return this.exact(kind,value.cardinality,value.property,E.cardinalityFiller(value,true));
       // Only UC and LD override these visitors in the fixed Java source.
-      case 'Datatype':case 'DatatypeRestriction':return kind==='UC'?-1:kind==='LD'?0:this.#values[kind];
+      case S.Datatype:case S.DatatypeRestriction:return kind==='UC'?-1:kind==='LD'?0:this.#values[kind];
     }
   }
 }

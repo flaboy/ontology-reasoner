@@ -1,3 +1,4 @@
+import {Semantic as OWLCode} from '../../../lib/owl/SemanticVocabulary.mjs';
 // TestOntologies corpus inputs. Construction parses source resources, never queries a reasoner.
 // LGPL-3.0-or-later; resource fingerprints are checked by source-integrity validation.
 import * as E from '../../../lib/owl/OWLExpressions.mjs';
@@ -22,7 +23,7 @@ function load(name:string,file:string,seeds:readonly string[]):ComparisonCorpus{
  try{
   const ontology=manager.load(new URL('../resources/modularity-comparison/'+file,import.meta.url).href);
   const allAxioms=unique(ontology.getImportsClosure().flatMap(model=>model.getAxioms()).map(externalAxiom));
-  const logicalAxioms=new Set([...allAxioms].filter(axiom=>!('axiomType'in axiom)||!['Declaration','AnnotationAssertion','SubAnnotationPropertyOf','AnnotationPropertyDomain','AnnotationPropertyRange'].includes(axiom.axiomType)));
+  const logicalAxioms=new Set([...allAxioms].filter(axiom=>!('axiomType'in axiom)||!new Set<number|string>([OWLCode.Declaration,OWLCode.AnnotationAssertion,OWLCode.SubAnnotationPropertyOf,OWLCode.AnnotationPropertyDomain,OWLCode.AnnotationPropertyRange]).has(axiom.axiomType)));
   // OWLOntology.signature() is local here; Imports.INCLUDED applies only to the axiom base.
   const entities=signature(ontology.getAxioms().map(externalAxiom)),signatures=new Map<string,ReadonlySet<NormalizationEntity>>();
   for(const seed of seeds){const sigma=new Map<string,NormalizationEntity>();for(const local of seed.split(',')){

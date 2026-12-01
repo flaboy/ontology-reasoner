@@ -1,3 +1,4 @@
+import {Semantic as S} from '../lib/owl/SemanticVocabulary.mjs';
 import {required as fixtureValue} from './helpers.mts';
 import {errorValue} from './helpers.mts';
 import type {Reasoner} from '../lib/reasoner/Reasoner.mjs';
@@ -118,7 +119,7 @@ const c = (n: string) => E.owlClass(NS + n);
 const op = (n: string) => E.objectProperty(NS + n);
 const dpn = (n: string) => E.dataProperty(NS + n);
 const ni = (n: string) => E.namedIndividual(NS + n);
-const declaration = (entity: NormalizationEntity) => ({ axiomType: "Declaration" as const, entity });
+const declaration = (entity: NormalizationEntity) => ({ axiomType: S.Declaration, entity });
 
 /** Declare every entity in one flat call, mirroring OWL API auto-declaration. */
 const decls = (...entities: NormalizationEntity[]) => entities.map(declaration);
@@ -147,8 +148,8 @@ const rule = (body: readonly SWRLAtom[], head: readonly SWRLAtom[]) => ({ body: 
 
 // Property-characteristic axioms have no factory in OWLExpressions, so they are
 // hand-built in the exact shape `OWLNormalization` reads.
-const transitive = (x: import('../lib/structural/normalization-model.mjs').NormalizationAxiom<'TransitiveObjectProperty'>['property']) => ({ axiomType: "TransitiveObjectProperty" as const, property: x });
-const func = (x: import('../lib/structural/normalization-model.mjs').NormalizationAxiom<'FunctionalObjectProperty'>['property']) => ({ axiomType: "FunctionalObjectProperty" as const, property: x });
+const transitive = (x: import('../lib/structural/normalization-model.mjs').NormalizationAxiom<typeof S.TransitiveObjectProperty>['property']) => ({ axiomType: S.TransitiveObjectProperty, property: x });
+const func = (x: import('../lib/structural/normalization-model.mjs').NormalizationAxiom<typeof S.FunctionalObjectProperty>['property']) => ({ axiomType: S.FunctionalObjectProperty, property: x });
 
 // ---- reasoner construction -------------------------------------------------
 

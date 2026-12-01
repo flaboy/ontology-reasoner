@@ -33,7 +33,7 @@ import {isAxiomArray, isRule, axiomWithType, axiomKindOf, hasEntityType} from '.
 import type {NormalizationEntity, InputAxiom, NormalizationState, OntologyInput, OntologyDocument} from './normalization-model.mjs';
 type Expression = ClassExpression | DataRange;
 
-const NON_LOGICAL_TYPES: ReadonlySet<string> = E.NON_LOGICAL_AXIOM_TYPES;
+const NON_LOGICAL_TYPES: ReadonlySet<number|string> = E.NON_LOGICAL_AXIOM_TYPES;
 const T = E.ClassExpressionType;
 const AT = E.AxiomType;
 

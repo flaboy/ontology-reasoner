@@ -1,3 +1,4 @@
+import {Semantic as OWLCode} from '../lib/owl/SemanticVocabulary.mjs';
 import {errorValue} from '../test/helpers.mts';
 
 // ---------------------------------------------------------------------------
@@ -201,82 +202,82 @@ check('A ⊑ ∀R.¬{i}',
 
 // ---- 15. simple role inclusions -------------------------------------------
 check('R ⊑ S',
-  [{ axiomType: "SubObjectPropertyOf" as const, subProperty: p('R'), superProperty: p('S') }],
+  [{ axiomType: OWLCode.SubObjectPropertyOf, subProperty: p('R'), superProperty: p('S') }],
   ['http://ex.org#S(X, Y) :- http://ex.org#R(X, Y)']);
 
 // `R ⊑ S⁻` swaps the arguments of the head atom.
 check('R ⊑ S⁻',
-  [{ axiomType: "SubObjectPropertyOf" as const, subProperty: p('R'), superProperty: E.objectInverseOf(p('S')) }],
+  [{ axiomType: OWLCode.SubObjectPropertyOf, subProperty: p('R'), superProperty: E.objectInverseOf(p('S')) }],
   ['http://ex.org#S(Y, X) :- http://ex.org#R(X, Y)']);
 
 // ---- 16. transitivity → role automaton --------------------------------------
 const transitiveResult = check('R transitive',
-  [{ axiomType: "TransitiveObjectProperty" as const, property: p('R') }],
+  [{ axiomType: OWLCode.TransitiveObjectProperty, property: p('R') }],
   []);
 checkAutomaton('transitive role automaton', transitiveResult, p('R'));
 
 // ---- 17. property chain ----------------------------------------------------
 const chainResult = check('R∘S ⊑ T',
-  [{ axiomType: "SubObjectPropertyChainOf" as const, propertyChain: [p('R'), p('S')], superProperty: p('T') }],
+  [{ axiomType: OWLCode.SubObjectPropertyChainOf, propertyChain: [p('R'), p('S')], superProperty: p('T') }],
   []);
 checkAutomaton('chain superproperty automaton', chainResult, p('T'));
 
 // ---- 18. asymmetric --------------------------------------------------------
 check('R asymmetric',
-  [{ axiomType: "AsymmetricObjectProperty" as const, property: p('R') }],
+  [{ axiomType: OWLCode.AsymmetricObjectProperty, property: p('R') }],
   [' :- http://ex.org#R(X, Y) ^ http://ex.org#R(Y, X)']);
 
 // ---- 19. reflexive ---------------------------------------------------------
 check('R reflexive',
-  [{ axiomType: "ReflexiveObjectProperty" as const, property: p('R') }],
+  [{ axiomType: OWLCode.ReflexiveObjectProperty, property: p('R') }],
   ['http://ex.org#R(X, X) :- http://www.w3.org/2002/07/owl#Thing(X)']);
 
 // ---- 20. irreflexive -------------------------------------------------------
 check('R irreflexive',
-  [{ axiomType: "IrreflexiveObjectProperty" as const, property: p('R') }],
+  [{ axiomType: OWLCode.IrreflexiveObjectProperty, property: p('R') }],
   [' :- http://ex.org#R(X, X)']);
 
 // ---- 21. disjoint properties ----------------------------------------------
 check('R disjoint S',
-  [{ axiomType: "DisjointObjectProperties" as const, properties: [p('R'), p('S')] }],
+  [{ axiomType: OWLCode.DisjointObjectProperties, properties: [p('R'), p('S')] }],
   [' :- http://ex.org#R(X, Y) ^ http://ex.org#S(X, Y)']);
 
 // ---- 21b. functional / inverse-functional / symmetric ---------------------
 check('R functional',
-  [{ axiomType: "FunctionalObjectProperty" as const, property: p('R') }],
+  [{ axiomType: OWLCode.FunctionalObjectProperty, property: p('R') }],
   ['=[1 http://ex.org#R http://www.w3.org/2002/07/owl#Thing](Y1, Y2, X) :- '
    + 'http://ex.org#R(X, Y1) ^ http://ex.org#R(X, Y2)']);
 
 check('R inverse-functional',
-  [{ axiomType: "InverseFunctionalObjectProperty" as const, property: p('R') }],
+  [{ axiomType: OWLCode.InverseFunctionalObjectProperty, property: p('R') }],
   ['=[1 inv(http://ex.org#R) http://www.w3.org/2002/07/owl#Thing](Y1, Y2, X) :- '
    + 'http://ex.org#R(Y1, X) ^ http://ex.org#R(Y2, X)']);
 
 check('R symmetric',
-  [{ axiomType: "SymmetricObjectProperty" as const, property: p('R') }],
+  [{ axiomType: OWLCode.SymmetricObjectProperty, property: p('R') }],
   ['http://ex.org#R(Y, X) :- http://ex.org#R(X, Y)']);
 
 // ---- 21c. domain / range --------------------------------------------------
 check('Domain(R, A)',
-  [{ axiomType: "ObjectPropertyDomain" as const, property: p('R'), domain: c('A') }],
+  [{ axiomType: OWLCode.ObjectPropertyDomain, property: p('R'), domain: c('A') }],
   ['http://ex.org#A(X) :- http://ex.org#R(X, Y)']);
 
 check('Range(R, A)',
-  [{ axiomType: "ObjectPropertyRange" as const, property: p('R'), range: c('A') }],
+  [{ axiomType: OWLCode.ObjectPropertyRange, property: p('R'), range: c('A') }],
   ['http://ex.org#A(Y) :- http://ex.org#R(X, Y)']);
 
 // ---- 22. disjoint data properties -----------------------------------------
 check('d1 disjoint d2',
-  [{ axiomType: "DisjointDataProperties" as const, properties: [dp('d1'), dp('d2')] }],
+  [{ axiomType: OWLCode.DisjointDataProperties, properties: [dp('d1'), dp('d2')] }],
   ['!=(Y, Z) :- http://ex.org#d1(X, Y) ^ http://ex.org#d2(X, Z)']);
 
 // ---- 23. data property inclusion ------------------------------------------
 check('d1 ⊑ d2',
-  [{ axiomType: "SubDataPropertyOf" as const, subProperty: dp('d1'), superProperty: dp('d2') }],
+  [{ axiomType: OWLCode.SubDataPropertyOf, subProperty: dp('d1'), superProperty: dp('d2') }],
   ['http://ex.org#d2(X, Y) :- http://ex.org#d1(X, Y)']);
 
 check('d1 functional',
-  [{ axiomType: "FunctionalDataProperty" as const, property: dp('d1') }],
+  [{ axiomType: OWLCode.FunctionalDataProperty, property: dp('d1') }],
   ['=(Y1, Y2) :- http://ex.org#d1(X, Y1) ^ http://www.w3.org/2000/01/rdf-schema#Literal(Y1) '
    + '^ http://ex.org#d1(X, Y2) ^ http://www.w3.org/2000/01/rdf-schema#Literal(Y2)']);
 
@@ -310,7 +311,7 @@ check('A ⊑ ∀d.¬xsd:integer',
   ['not(http://www.w3.org/2001/XMLSchema#integer[])(Y) :- http://ex.org#d(X, Y) ^ http://ex.org#A(X)']);
 
 check('Range(d, xsd:integer)',
-  [{ axiomType: "DataPropertyRange" as const, property: dp('d'), range: xsd('integer') }],
+  [{ axiomType: OWLCode.DataPropertyRange, property: dp('d'), range: xsd('integer') }],
   ['http://www.w3.org/2001/XMLSchema#integer[](Y) :- http://ex.org#d(X, Y)']);
 
 // ---- 25. datatype definition ----------------------------------------------
@@ -318,7 +319,7 @@ check('Range(d, xsd:integer)',
 // `axioms.dataRangeInclusions` (there is no data-range-inclusion axiom type).
 // Normalization emits two disjunctions, hence two clauses.
 check('DatatypeDefinition(MyDT, xsd:integer)',
-  [{ axiomType: "DatatypeDefinition" as const, datatype: E.datatype(EX + 'MyDT'), dataRange: xsd('integer') }],
+  [{ axiomType: OWLCode.DatatypeDefinition, datatype: E.datatype(EX + 'MyDT'), dataRange: xsd('integer') }],
   ['http://ex.org#MyDT(X) v not(http://www.w3.org/2001/XMLSchema#integer[])(X) :- '
    + 'http://www.w3.org/2000/01/rdf-schema#Literal(X)',
    'http://www.w3.org/2001/XMLSchema#integer[](X) :- http://ex.org#MyDT(X)']);
@@ -417,13 +418,13 @@ checkThrows('unsupported datatype throws',
 
 // ---- 30. irregular hierarchy ----------------------------------------------
 checkThrows('irregular hierarchy throws',
-  [{ axiomType: "SubObjectPropertyChainOf" as const, propertyChain: [p('R'), p('R'), p('R')], superProperty: p('R') }],
+  [{ axiomType: OWLCode.SubObjectPropertyChainOf, propertyChain: [p('R'), p('R'), p('R')], superProperty: p('R') }],
   'not regular');
 
 // ---- 31. non-simple role in a cardinality restriction ---------------------
 checkThrows('transitive in ≤1 R throws',
   [
-    { axiomType: "TransitiveObjectProperty" as const, property: p('R') },
+    { axiomType: OWLCode.TransitiveObjectProperty, property: p('R') },
     E.subclassOf(c('A'), E.objectMaxCardinality(1, p('R')))
   ],
   'Non-simple property');
@@ -448,10 +449,10 @@ checkThrows('transitive in ≤1 R throws',
 // ---- 33. signature completeness -------------------------------------------
 {
   const r = clausesOf([
-    { axiomType: "Declaration" as const, entity: c('Unused') },
-    { axiomType: "Declaration" as const, entity: p('UnusedR') },
-    { axiomType: "Declaration" as const, entity: dp('UnusedD') },
-    { axiomType: "Declaration" as const, entity: ind('UnusedI') },
+    { axiomType: OWLCode.Declaration, entity: c('Unused') },
+    { axiomType: OWLCode.Declaration, entity: p('UnusedR') },
+    { axiomType: OWLCode.Declaration, entity: dp('UnusedD') },
+    { axiomType: OWLCode.Declaration, entity: ind('UnusedI') },
     E.subclassOf(c('A'), c('B'))
   ]);
   const o = r.dlOntology;

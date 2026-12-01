@@ -1,3 +1,4 @@
+import {Semantic as OWLCode} from '../lib/owl/SemanticVocabulary.mjs';
 import {parserSamples} from './parser-samples.mts';
 import {BackjumpRecorder} from '../test/helpers.mts';
 import type {InputAxiom} from '../lib/structural/normalization-model.mjs';
@@ -85,7 +86,7 @@ function ladderAxioms(K: E.ClassExpression) {
   const { B1, B2, B3, C1, C2, C3 } = LADDER;
   return [
     ...[B1, B2, B3, C1, C2, C3].map((entity: NormalizationEntity) =>
-      ({ axiomType: "Declaration" as const, entity })),
+      ({ axiomType: OWLCode.Declaration, entity })),
     E.subclassOf(K, E.objectUnionOf([B1, C1])),
     E.subclassOf(B1, E.objectUnionOf([B2, C2])),
     E.subclassOf(B2, E.objectUnionOf([B3, C3])),

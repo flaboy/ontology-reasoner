@@ -1,3 +1,4 @@
+import {Semantic as S} from '../../lib/owl/SemanticVocabulary.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as E from '../../lib/owl/OWLExpressions.mjs';
@@ -12,9 +13,9 @@ test('FaCT standard retains its data cardinality, data intersection and unhandle
  const fact=new FactLocalityEvaluator(),tools=new ToolsLocalityEvaluator(),minimum=E.subclassOf(E.owlThing(),E.dataMinCardinality(2,d,E.datatype(E.XSD_NS+'integer')));
  assert(!fact.isLocal(minimum,[],true));assert(tools.isLocal(minimum,[],true));
  assert(fact.top(E.dataIntersectionOf([E.datatype(E.XSD_NS+'integer'),E.datatype(E.XSD_NS+'string')])));
- const definition={axiomType:'DatatypeDefinition' as const,datatype:E.datatype('urn:fact:datatype'),dataRange:E.datatype(E.XSD_NS+'integer')};
+ const definition={axiomType:S.DatatypeDefinition,datatype:E.datatype('urn:fact:datatype'),dataRange:E.datatype(E.XSD_NS+'integer')};
  assert(!fact.isLocal(E.differentIndividuals([i,j]),[]));assert(!fact.isLocal(definition,[]));assert(tools.isLocal(definition,[]));
- assert(fact.isLocal({axiomType:'Declaration',entity:A},[]));assert(fact.isLocal(definition,[]));
+ assert(fact.isLocal({axiomType:S.Declaration,entity:A},[]));assert(fact.isLocal(definition,[]));
 });
 test('FaCT counting evaluators retain four separate bound fields and nominal lower/upper asymmetry',()=>{
  const signature=new FactSignature(),bounds=new FactCardinalityEvaluators(signature),nominal=E.objectOneOf([i,j]);signature.set([],false);
